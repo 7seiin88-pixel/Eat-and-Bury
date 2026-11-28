@@ -22,6 +22,7 @@ class FileStore {
   async init() {}
   async byToken(h) { const id = this.tok.get(h); return id ? JSON.parse(JSON.stringify(this.map.get(id))) : null }
   async byId(id) { const a = this.map.get(id); return a ? JSON.parse(JSON.stringify(a)) : null }
+  async del(id) { const a = this.map.get(id); if (!a) return; this.map.delete(id); for (const [t, v] of [...this.tok]) if (v === id) this.tok.delete(t); try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify([...this.map.values()])) } catch (e) {} }
   async top(n) { return [...this.map.values()].sort((x, y) => (y.st.rp || 0) - (x.st.rp || 0)).slice(0, n) }
   async above(rp) { let k = 0; for (const a of this.map.values()) if ((a.st.rp || 0) > rp) k++; return k }
   async put(a) { this.map.set(a.id, JSON.parse(JSON.stringify(a))); this.tok.set(a.token, a.id); (a.tk2 || []).forEach(t => this.tok.set(t, a.id)); if (!this.t) this.t = setTimeout(() => { this.t = null; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify([...this.map.values()])) } catch (e) { console.error('save', e) } }, 500) }
@@ -32,6 +33,7 @@ class PgStore {
   async byToken(h) { let r = await this.pool.query('SELECT data FROM accounts WHERE token=$1', [h]); if (!r.rows[0]) { try { r = await this.pool.query("SELECT data FROM accounts WHERE data->'tk2' @> $1::jsonb LIMIT 1", [JSON.stringify([h])]) } catch (e) { console.error('tk2 lookup', e.message); return null } } /* if this new lookup ever fails, the answer is the same as before it existed: key not found */ return r.rows[0] ? r.rows[0].data : null } // tk2: the keys of the other devices signed in to this account
   async byGid(g) { const r = await this.pool.query("SELECT data FROM accounts WHERE data->>'gid'=$1 LIMIT 1", [g]); return r.rows[0] ? r.rows[0].data : null } // only ever called by the Google sign-in
   async byId(id) { const r = await this.pool.query('SELECT data FROM accounts WHERE id=$1', [id]); return r.rows[0] ? r.rows[0].data : null }
+  async del(id) { await this.pool.query('DELETE FROM accounts WHERE id=$1', [id]) }
   async top(n) { const r = await this.pool.query("SELECT data FROM accounts ORDER BY COALESCE((data->'st'->>'rp')::int,0) DESC LIMIT $1", [n]); return r.rows.map(x => x.data) }
   async above(rp) { const r = await this.pool.query("SELECT count(*)::int AS n FROM accounts WHERE COALESCE((data->'st'->>'rp')::int,0) > $1", [rp]); return r.rows[0].n }
   async put(a) { await this.pool.query('INSERT INTO accounts (id, token, data, updated) VALUES ($1,$2,$3,now()) ON CONFLICT (id) DO UPDATE SET data=$3, token=$2, updated=now()', [a.id, a.token, a]) }
@@ -113,15 +115,46 @@ function levelUp(a, xpBefore) { const out = [], now = levelOf(a.st.xp);
     a.w.tokens += r; out.push({ lv: L, r, items }) }
   return out }
 function checkAch(a) { const got = []; for (const x of ACH) if (!a.st.ach[x.id] && x.ok(a.st)) { a.st.ach[x.id] = Date.now(); a.w.tokens += x.r; got.push({ id: x.id, r: x.r }) } return got }
-function daily(a) { const d = today(); if (a.w.day !== d) { a.w.day = d; const g = DAILY * (isVip(a) ? 2 : 1); a.w.tokens += g; return g } return 0 }
+// ---------- daily offers (round 337): three things the player does not own, 20% off, new ones every day ----------
+// Picked by the server and remembered on the account for the day, so the price the phone shows is the price the server charges.
+const OFFER_OFF = 0.2, OFFER_N = 3;
+const offerPrice = id => Math.max(10, Math.round((CAT.items[id] || 0) * (1 - OFFER_OFF) / 10) * 10);
+function offersOf(a) {
+  try {
+    const d = today();
+    if (a.w.ofDay !== d || !Array.isArray(a.w.of)) {
+      const vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
+      const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !a.w.owned.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
+      const key = id => crypto.createHash('sha1').update(a.id + '|' + d + '|' + id).digest('hex');
+      a.w.of = pool.map(id => [key(id), id]).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(0, OFFER_N).map(x => x[1]); a.w.ofDay = d;
+    }
+    const ends = Date.parse(d + 'T00:00:00Z') + 864e5, prices = {}, was = {};
+    a.w.of.forEach(id => { prices[id] = offerPrice(id); was[id] = CAT.items[id] });
+    return { ids: a.w.of.slice(), prices, was, ends, off: OFFER_OFF };
+  } catch (e) { return { ids: [], prices: {}, was: {}, ends: 0, off: OFFER_OFF } }
+}
+// ---------- money-exchange offers (round 340) ----------
+// What well-run games do (sources in the project notes): sales are rare (at most twice a month), on weekends, short, shown with a countdown,
+// and they give EXTRA currency rather than a lower price. So: on the first and the third weekend of each month (Friday + Saturday, Kuwait time)
+// every pack gives +20% rupees; and the very first top-up of an account is doubled, once.
+const CASH_BONUS = 0.2, CASH_PACKS = [500, 1200, 3000, 8000, 20000, 60000];
+function cashSale(now) { // -> { bonus, ends } while a weekend sale runs, else null
+  const k = new Date((now || Date.now()) + 3 * 36e5), dow = k.getUTCDay(); if (dow !== 5 && dow !== 6) return null;
+  const fri = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - (dow === 6 ? 1 : 0))), nth = Math.floor((fri.getUTCDate() - 1) / 7);
+  if (nth !== 0 && nth !== 2) return null;
+  return { bonus: CASH_BONUS, ends: fri.getTime() + 2 * 864e5 - 3 * 36e5 };
+}
+function cashierOf(a) { const s = cashSale(); return { packs: CASH_PACKS, first: !a.w.topped, bonus: s ? s.bonus : 0, ends: s ? s.ends : 0 } }
+const cashGives = (a, n) => { const c = cashierOf(a); return Math.round(n * (c.first ? 2 : 1 + c.bonus)) }; // the first top-up is doubled; the weekend bonus does not stack on it
+function daily(a) { const d = today(); if (a.w.day !== d) { a.w.day = d; try { require('./stats').cameBack(a.created) } catch (e) {} const g = DAILY * (isVip(a) ? 2 : 1); a.w.tokens += g; return g } return 0 }
 // what the phone gets
 const maskMail = m => { m = String(m || ''); const k = m.indexOf('@'); return k < 1 ? '' : m[0] + '***' + m.slice(k) };
-function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || 'google') : '', verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp) }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0 }, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
+function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp) }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0 }, offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
 function pub(a) { return { id: a.id, name: a.prof.name, av: a.prof.av, flag: a.prof.flag, frame: a.prof.frame, efx: a.prof.efx, sfx: a.prof.sfx || 'plain', bub: a.prof.bub || 'plain', hit: a.prof.hit || 'classic', kit: { theme: (a.prof.prefs || {}).theme || '', back: (a.prof.prefs || {}).back || '', face: (a.prof.prefs || {}).face || '', joker: (a.prof.prefs || {}).joker || '' }, auto: a.prof.auto, level: levelOf(a.st.xp), games: a.st.games, wins: a.st.wins, wars: a.st.wars, rp: a.st.rp, streak: a.st.streak, tauf: a.st.tauf, bestStreak: a.st.bestStreak || 0, last: a.st.last || [], fav: favOf(a.st), bd: (a.w.owned || []).filter(x => /^bd-/.test(x)).map(x => x.slice(3)).slice(0, 80), vip: isVip(a), verified: !!a.verified, title: titleOf(a) } }
 
 // ---------- what a phone may ask ----------
 async function load(token) { await ready; if (!token) return null; return store.byToken(hash(token)) }
-async function create(local) { await ready; const a = fresh(local), token = crypto.randomBytes(24).toString('base64url'); a.token = hash(token); daily(a); await store.put(a); try { require('./stats').bump('newAcc') } catch (e) {} return { token, a } }
+async function create(local) { await ready; const a = fresh(local), token = crypto.randomBytes(24).toString('base64url'); a.token = hash(token); daily(a); await store.put(a); try { const S = require('./stats'); S.newAccDay(); S.bump('newAcc') } catch (e) {} return { token, a } }
 // The phone sends what it thinks it has. Only buying (with rupees the server knows about) and spending are accepted;
 // anything that would add rupees is ignored, because the server gives every reward itself.
 async function sync(a, body) {
@@ -129,7 +162,8 @@ async function sync(a, body) {
   const want = Array.isArray(wal.owned) ? [...new Set(wal.owned)].filter(id => typeof id === 'string' && CAT.items[id] != null && !a.w.owned.includes(id)) : [];
   let tokens = a.w.tokens;
   // cards and jokers that match a theme the player owns cost less (same rule as the shop)
-  const priceOf = id => { const c = CAT.items[id]; if (!c || !CAT.match) return c;
+  const ofr = offersOf(a);
+  const priceOf = id => { const c0 = CAT.items[id]; /* today's offer: 20% off, and never dearer than the theme-match price */ const c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (!c || !CAT.match) return c;
     for (const [th, m] of Object.entries(CAT.match)) { if (!m.includes(id)) continue; const vipT = (CAT.vipThemes || []).includes(th);
       if (vipT ? isVip(a) : (CAT.items[th] > 0 && a.w.owned.includes(th))) return Math.round(c * (1 - (CAT.off || 0)) / 10) * 10 }
     return c };
@@ -231,6 +265,20 @@ async function gVerify(jwt, aud = GOOGLE_ID) { const p = String(jwt || '').split
   let ok = false; try { ok = crypto.verify('RSA-SHA256', Buffer.from(p[0] + '.' + p[1]), crypto.createPublicKey({ key: jwk, format: 'jwk' }), b64u(p[2])) } catch (e) { ok = false }
   if (!ok || c.aud !== aud || !['accounts.google.com', 'https://accounts.google.com'].includes(c.iss) || !(c.exp * 1000 > Date.now()) || !c.sub) return null;
   if (c.email && c.email_verified === false) return null; return { sub: String(c.sub), email: String(c.email || '').slice(0, 120), name: String(c.name || '').slice(0, 40) } }
+// ---------- Sign in with Apple (round 349) ----------
+// APPLE_CLIENT_ID on Render: the app's bundle id and/or the web Services ID, separated by commas. Empty = the Apple button does not show.
+// An Apple identity is kept in the same field as a Google one, as "apple:<sub>", so everything else (bring my account back, move to this phone) works the same.
+const APPLE_IDS = String(process.env.APPLE_CLIENT_ID || '').split(',').map(x => x.trim()).filter(Boolean);
+let ACERT = { at: 0, keys: [] };
+function aCerts() { if (Date.now() - ACERT.at < 3600e3 && ACERT.keys.length) return Promise.resolve(ACERT.keys);
+  return new Promise((res, rej) => { require('https').get('https://appleid.apple.com/auth/keys', r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { const k = JSON.parse(b).keys || []; if (k.length) ACERT = { at: Date.now(), keys: k }; res(ACERT.keys) } catch (e) { ACERT.keys.length ? res(ACERT.keys) : rej(e) } }) }).on('error', e => ACERT.keys.length ? res(ACERT.keys) : rej(e)) }) }
+if (process.env.APPLE_FAKE === '1' && process.env.APPLE_TEST_JWK) { try { ACERT = { at: Date.now() + 1e12, keys: [JSON.parse(process.env.APPLE_TEST_JWK)] } } catch (e) {} } // tests only: never set on the real server
+async function aVerify(jwt) { const p = String(jwt || '').split('.'); if (p.length !== 3 || !APPLE_IDS.length) return null;
+  let h, c; try { h = JSON.parse(b64u(p[0])); c = JSON.parse(b64u(p[1])) } catch (e) { return null }
+  if (h.alg !== 'RS256') return null; const jwk = (await aCerts()).find(k => k.kid === h.kid); if (!jwk) return null;
+  let ok = false; try { ok = crypto.verify('RSA-SHA256', Buffer.from(p[0] + '.' + p[1]), crypto.createPublicKey({ key: jwk, format: 'jwk' }), b64u(p[2])) } catch (e) { ok = false }
+  if (!ok || c.iss !== 'https://appleid.apple.com' || !APPLE_IDS.includes(String(c.aud)) || !(c.exp * 1000 > Date.now()) || !c.sub) return null;
+  return { sub: 'apple:' + String(c.sub), email: String(c.email || '').slice(0, 120), name: '' } }
 // what to do with a proven Google identity, given the account this phone is using now (cur may be null)
 async function gSignIn(g, cur, force) { await ready; const has = await store.byGid(g.sub);
   if (has) { if (cur && cur.id === has.id) return { ok: true, linked: true, same: true, me: me(has) };
@@ -247,11 +295,23 @@ async function http(req, res, url) {
   const tok = String(req.headers.authorization || '').replace(/^Bearer /, '');
   try {
     if (url === '/api/guest' && req.method === 'POST') { const { token, a } = await create(body.local); return send(200, { token, me: me(a, { welcome: true }) }) }
+    // ---------- round 348, for the App Store ----------
+    // the player deletes his own account: everything the server keeps about him goes (the account, his friends list, his private messages, his place in other players' lists)
+    if (url === '/api/delete' && req.method === 'POST') { const a = await load(tok); if (!a) return send(401, { err: 'auth' }); if (body.sure !== 'DELETE') return send(400, { err: 'sure' });
+      try { require('./social').forget(a.id) } catch (e) { console.error('forget', e.message) } await store.del(a.id); console.log('ACCOUNT DELETED', a.id); return send(200, { ok: true }) }
+    // the player agreed to the terms of use (no abuse in chat, voice and names)
+    if (url === '/api/terms' && req.method === 'POST') { const a = await load(tok); if (!a) return send(401, { err: 'auth' }); a.terms = Date.now(); await store.put(a); return send(200, me(a)) }
+    // the owner removes an abusive player: no rooms, chat or voice until the date (days: 0 lifts it, 3650 is for good). ADMIN_KEY only.
+    if (url === '/api/admin/ban' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
+      const t = await store.byId(String(body.id || '')); if (!t) return send(404, { err: 'nf' }); const days = Math.max(0, Math.min(3650, +body.days || 0)); t.ban = days ? Date.now() + days * 864e5 : 0; await store.put(t); console.log('BAN', t.id, days, 'days'); return send(200, { ok: true, ban: t.ban }) }
     if (url === '/api/admin/verify' && req.method === 'POST') { // you give the blue check yourself: ADMIN_KEY on Render, then the player's account number
       if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
       const t = await store.byId(String(body.id || '')); if (!t) return send(404, { err: 'nf' }); t.verified = body.on !== false; await store.put(t); return send(200, { ok: true, verified: t.verified }) }
     // move an account to another phone or browser: the old one asks for a 6-digit code (10 minutes, one use), the new one types it and gets the same account
-    if (url === '/api/auth/config') return send(200, { google: GOOGLE_ID, main: MAIN_HOST });
+    if (url === '/api/auth/config') return send(200, { google: GOOGLE_ID, apple: APPLE_IDS[APPLE_IDS.length - 1] || '', main: MAIN_HOST });
+    if (url === '/api/auth/apple' && req.method === 'POST') { if (!APPLE_IDS.length) return send(503, { err: 'off' });
+      let g = null; try { g = await aVerify(body.credential) } catch (e) { console.error('apple', e); return send(502, { err: 'apple' }) } if (!g) return send(401, { err: 'bad' });
+      g.name = short(body.name, 16).trim(); const cur = tok ? await load(tok) : null; return send(200, await gSignIn(g, cur, !!body.force)) }
     if (url === '/api/auth/google' && req.method === 'POST') { if (!GOOGLE_ID) return send(503, { err: 'off' });
       let g = null; try { g = await gVerify(body.credential) } catch (e) { console.error('google', e); return send(502, { err: 'google' }) } if (!g) return send(401, { err: 'bad' });
       const cur = tok ? await load(tok) : null; return send(200, await gSignIn(g, cur, !!body.force)) }
@@ -272,8 +332,8 @@ async function http(req, res, url) {
     if (url === '/api/challenge' && req.method === 'POST') return send(200, await challenge(a, body));
     if (url === '/api/boost' && req.method === 'POST') return send(200, await buyBoost(a));
     if (url === '/api/test/topup' && req.method === 'POST') { // testing only (round 196): the money-exchange packs add rupees for free while the game is being tried; off when TEST_MODE is off
-      if (!TEST_MODE) return send(403, { err: 'store' }); const n = Math.floor(+(body && body.n)); if (![500, 1200, 3000, 8000].includes(n)) return send(400, { err: 'pack' });
-      a.w.tokens = Math.min(1000000, a.w.tokens + n); await store.put(a); return send(200, me(a, { topup: n })); }
+      if (!TEST_MODE) return send(403, { err: 'store' }); const n = Math.floor(+(body && body.n)); if (!CASH_PACKS.includes(n)) return send(400, { err: 'pack' });
+      const got = cashGives(a, n); a.w.topped = (a.w.topped || 0) + 1; a.w.tokens = Math.min(1000000, a.w.tokens + got); await store.put(a); return send(200, me(a, { topup: got })); }
     if (url === '/api/vip/test' && req.method === 'POST') { // testing only: buy a month of VIP with rupees (the real one is bought in the App Store)
       if (!TEST_MODE) return send(403, { err: 'store' }); if (a.w.tokens < VIP_TEST_PRICE) return send(200, me(a, { refused: ['vip'] }));
       a.w.tokens -= VIP_TEST_PRICE; const now = Date.now(); if (!isVip(a)) a.vipStart = now; a.vip = Math.max(a.vip || 0, now) + VIP_DAYS * 864e5; await store.put(a); return send(200, me(a, { vip: true })) }

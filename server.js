@@ -161,9 +161,12 @@ const token = () => crypto.randomBytes(12).toString('hex');
 const toRoom = (r, type, data) => r.members.forEach(m => send(clients.get(m.sid), type, data));
 
 function onMessage(c, msg) { try { return onMessage2(c, msg) } catch (e) { console.error('message', msg && msg.type, e) } }
-function onMessage2(c, { type, data = {}, rid }) {
+function onMessage2(c, { type, data = {}, rid }, past) {
   const reply = res => sendFrame(c, JSON.stringify({ type: 'reply', rid, data: res }));
   const r = rooms.get(c.room);
+  // round 348: a player the owner removed for abuse cannot open or enter rooms, write or speak
+  // (the account is read a moment after the phone connects, so these messages wait for it)
+  if (!past && ['create', 'join', 'quick', 'lchat', 'chat', 'emote', 'mic', 'rtc'].includes(type)) { const go = () => { try { if (c.ban && c.ban > Date.now()) return rid ? reply({ ok: false, err: 'banned' }) : undefined; return onMessage2(c, { type, data, rid }, true) } catch (e) { console.error('message', type, e) } }; return c.authP ? c.authP.then(go, go) : go() }
   switch (type) {
     case 'create': {
       return whenAuthed(c, () => {
@@ -263,7 +266,7 @@ function onMessage2(c, { type, data = {}, rid }) {
     }
     case 'auth': { // link this player to their account (rank, rupees and rewards come from the server)
       const tok = String(data.token || '').slice(0, 80); c.atoken = tok;
-      c.authP = ACC.load(tok).then(a => { if (!a) { c.atoken = null; return } goOnline(c, a.id); c.rp = a.st.rp || 0; c.pubProf = ACC.pub(a); const rr = rooms.get(c.room); const m = rr && rr.members.find(x => x.sid === c.id);
+      c.authP = ACC.load(tok).then(a => { if (!a) { c.atoken = null; return } goOnline(c, a.id); c.ban = a.ban && a.ban > Date.now() ? a.ban : 0; c.rp = a.st.rp || 0; c.pubProf = ACC.pub(a); const rr = rooms.get(c.room); const m = rr && rr.members.find(x => x.sid === c.id);
         if (m) { m.atoken = tok; m.aid = a.id; m.prof = ACC.pub(a); if (a.prof.name) m.name = clean(a.prof.name); if (rr.game) rr.game.syncSeats(); toRoom(rr, 'room', pub(rr)) } }).catch(() => {});
       return reply && rid ? reply({ ok: true }) : undefined; }
     case 'rset': { // round 161: the host sets the room's theme (everyone plays on it) and whether the room has voice chat

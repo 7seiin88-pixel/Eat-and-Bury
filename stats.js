@@ -25,6 +25,10 @@ const ready = (async () => {
 setInterval(() => { const cut = DAY(Date.now() - 95 * 864e5); for (const k of days.keys()) if (k < cut) days.delete(k) }, 6 * 3600e3).unref();
 
 // ---------- counting ----------
+// round 342: who comes back. An account that plays again exactly 1, 7 or 30 days after it was made is counted on the day it was MADE,
+// so "of the players who joined that day, how many came back a week later" is r7 / newAcc of that day.
+function newAccDay() { try { const d = day(); if (!d.ret1st) { d.ret1st = 1; touch() } } catch (e) {} } // days whose new accounts were all made before this update cannot be judged
+function cameBack(created) { try { const born = DAY(created), age = Math.round((Date.parse(DAY()) - Date.parse(born)) / 864e5), f = age === 1 ? 'r1' : age === 7 ? 'r7' : age === 30 ? 'r30' : ''; if (!f || !days.has(born)) return; const d = day(born); d.ret = d.ret || {}; d.ret[f] = (d.ret[f] || 0) + 1; touch(born) } catch (e) {} }
 function bump(field, n = 1, sub) { const d = day(); if (sub) d[field][sub] = (d[field][sub] || 0) + n; else d[field] = (d[field] || 0) + n; touch() }
 function player(id) { if (!id) return; const d = day(), h = H(id); if (d.players.length < 20000 && !d.players.includes(h)) { d.players.push(h); touch() } }
 function gameStart(kind) { bump('games', 1, kind); hourBump('g') }
@@ -72,10 +76,13 @@ function report(live, n = 30) {
   const games = []; out.slice(0, 3).forEach(o => { const d = days.get(o.day); if (d && d.list) d.list.forEach(x => games.push(x)) }); games.sort((a, b) => b.t - a.t);
   const top = (field, m) => { const acc = {}, nms = {}; out.slice(0, m).forEach(o => { const d = days.get(o.day); if (!d) return; Object.assign(nms, d.nm || {}); for (const [k, v] of Object.entries(d[field] || {})) acc[k] = (acc[k] || 0) + v }); return Object.entries(acc).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([id, n]) => ({ id, n, name: nms[id] || id })) };
   const shop = { bought: top('buy', 30), used: top('use', 30), fire: top('fireU', 30) };
-  return { shop, now: { open: seen.size, ...live }, last12: since(12 * 3600e3), last24: since(24 * 3600e3), today: { ...span(1), rooms: (days.get(DAY()) || {}).rooms || 0 }, week: span(7), month: span(30), hours, games: games.slice(0, 150), days: out, errors: { phone: errs('cerr'), server: errs('serr') }, at: Date.now() };
+  // of the accounts made on days old enough to be judged: the share that came back after 1, 7 and 30 days
+  const keep = (age, f) => { let n = 0, b = 0; for (let i = age; i < age + 30; i++) { const d = days.get(DAY(Date.now() - i * 864e5)); if (!d || !d.newAcc || !d.ret1st) continue; n += d.newAcc; b += (d.ret || {})[f] || 0 } return { joined: n, back: b, pct: n ? Math.round(b / n * 1000) / 10 : null } };
+  const retention = { d1: keep(1, 'r1'), d7: keep(7, 'r7'), d30: keep(30, 'r30') };
+  return { shop, retention, now: { open: seen.size, ...live }, last12: since(12 * 3600e3), last24: since(24 * 3600e3), today: { ...span(1), rooms: (days.get(DAY()) || {}).rooms || 0 }, week: span(7), month: span(30), hours, games: games.slice(0, 150), days: out, errors: { phone: errs('cerr'), server: errs('serr') }, at: Date.now() };
 }
-function summary(d) { return { games: (d.games.online || 0) + (d.games.quick || 0) + (d.games.offline || 0), online: (d.games.online || 0) + (d.games.quick || 0), quick: d.games.quick || 0, offline: d.games.offline || 0, finished: (d.done.online || 0) + (d.done.offline || 0), avgMin: d.durN ? Math.round(d.durS / d.durN / 6) / 10 : 0, players: d.players.length, newAcc: d.newAcc || 0, fire: d.fire || 0, gifts: d.gifts || 0, spent: d.spent || 0, drops: d.drops || 0, back: d.back || 0, peak: d.peak || 0, cerrN: Object.values(d.cerr).reduce((s, x) => s + x.n, 0), serrN: Object.values(d.serr).reduce((s, x) => s + x.n, 0) } }
+function summary(d) { return { games: (d.games.online || 0) + (d.games.quick || 0) + (d.games.offline || 0), online: (d.games.online || 0) + (d.games.quick || 0), quick: d.games.quick || 0, offline: d.games.offline || 0, finished: (d.done.online || 0) + (d.done.offline || 0), avgMin: d.durN ? Math.round(d.durS / d.durN / 6) / 10 : 0, players: d.players.length, newAcc: d.newAcc || 0, fire: d.fire || 0, gifts: d.gifts || 0, spent: d.spent || 0, drops: d.drops || 0, back: d.back || 0, r1: (d.ret || {}).r1 || 0, r7: (d.ret || {}).r7 || 0, r30: (d.ret || {}).r30 || 0, peak: d.peak || 0, cerrN: Object.values(d.cerr).reduce((s, x) => s + x.n, 0), serrN: Object.values(d.serr).reduce((s, x) => s + x.n, 0) } }
 function peak(open, rooms) { const d = day(); if (open > d.peak) { d.peak = open; touch() } if (rooms > d.peakRooms) { d.peakRooms = rooms; touch() } }
 const okKey = req => { const k = req.headers['x-admin-key'] || req.headers['x-stats-key'] || ''; return !!k && ((process.env.ADMIN_KEY && k === process.env.ADMIN_KEY) || (process.env.STATS_KEY && k === process.env.STATS_KEY)) };
 
-module.exports = { bought, used, fired, ready, bump, player, gameStart, gameEnd, err, ping, report, peak, okKey, seen, roomMade, addGame, endGameRec, DAY };
+module.exports = { cameBack, newAccDay, bought, used, fired, ready, bump, player, gameStart, gameEnd, err, ping, report, peak, okKey, seen, roomMade, addGame, endGameRec, DAY };
