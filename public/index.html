@@ -1,4 +1,4 @@
-<!doctype html><html><head><style>html:not(.rdy167) #home{opacity:0!important}#home{transition:opacity .25s}html:not(.rdy167) body>*:not(#ldTips){visibility:hidden!important}html:not(.rdy167),html:not(.rdy167) body{background:#120a07!important}html:not(.rdy167) body::before{content:"حفر ودفن";position:fixed;inset:0;z-index:99990;display:grid;place-items:center;padding-bottom:12vh;background:radial-gradient(circle at 50% 40%,#2a1a10,#120a07 70%);color:#f2d27a;font:900 46px Tahoma,Arial,sans-serif;visibility:visible}html:not(.rdy167) body::after{content:"";position:fixed;left:50%;top:58%;width:38px;height:38px;margin-left:-19px;border-radius:50%;border:4px solid rgba(242,210,122,.25);border-top-color:#f2d27a;z-index:99991;visibility:visible;animation:spl167 .9s linear infinite}@keyframes spl167{to{transform:rotate(360deg)}}</style><script>setTimeout(function(){document.documentElement.classList.add("rdy167")},25000)</script><script>// ===================== Round 153: one shared timer =====================
+<!doctype html><html><head><style>html:not(.rdy167) #home{opacity:0!important}#home{transition:opacity .25s}html:not(.rdy167) body>*:not(#ldTips){visibility:hidden!important}html:not(.rdy167),html:not(.rdy167) body{background:#120a07!important}html:not(.rdy167) body::before{content:"";position:fixed;inset:0;z-index:99990;display:grid;place-items:center;padding-bottom:12vh;background:radial-gradient(circle at 50% 40%,#2a1a10,#120a07 70%);color:#f2d27a;font:900 46px Tahoma,Arial,sans-serif;visibility:visible}html:not(.rdy167) body::after{content:"";position:fixed;left:50%;top:58%;width:38px;height:38px;margin-left:-19px;border-radius:50%;border:4px solid rgba(242,210,122,.25);border-top-color:#f2d27a;z-index:99991;visibility:visible;animation:spl167 .9s linear infinite}@keyframes spl167{to{transform:rotate(360deg)}}</style><script>setTimeout(function(){document.documentElement.classList.add("rdy167")},25000)</script><script>// ===================== Round 153: one shared timer =====================
 // The game had about 57 small repeating timers ("is it my turn?", "is anyone under attack?", "what does the ring show?"...), each waking the
 // phone on its own: about 130 wake-ups a second even when nothing changes. They now all ride on one timer that ticks 20 times a second and runs
 // whichever of them is due. Each still runs as often as before (within 50 ms); the phone wakes about 30 times a second instead of 130.
@@ -7,9 +7,7 @@ function tick(){const now=performance.now();M.forEach(o=>{if(now-o.last>=o.ms-6)
 window.setInterval=function(fn,ms){ms=+ms||0;if(typeof fn!=='function'||ms<60||ms>1000)return si.apply(window,arguments);const id=++seq;M.set(id,{fn,ms,args:[].slice.call(arguments,2),last:performance.now()});if(!master)master=si(tick,TICK);return id};
 window.clearInterval=function(id){if(M.has(id)){M.delete(id);return}return ci.apply(window,arguments)};window.__coal152=M}catch(e){}})();
 </script><script>window.__errs=[];addEventListener('error',function(e){try{__errs.push((e.message||'error')+' @'+(e.lineno||'?')+':'+(e.colno||'?'))}catch(_){}});setTimeout(function(){try{if(!__errs.length)return;var d=document.createElement('div');d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:999999;background:#b3150c;color:#fff;font:12px/1.4 Tahoma,sans-serif;padding:8px 10px;border-radius:10px;direction:ltr;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.5)';d.textContent='Error ('+navigator.userAgent.replace(/.*(Android [^;]*).*?(Chrome\/[0-9.]+|SamsungBrowser\/[0-9.]+|Version\/[0-9.]+).*/,'$1 $2')+'): '+__errs.slice(0,3).join(' | ');d.onclick=function(){d.remove()};document.body.appendChild(d)}catch(_){}},3000)</script><meta name="color-scheme" content="dark only"><meta name="darkreader-lock"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><script>document.documentElement.classList.add('booting');(function(){var off=function(){document.documentElement.classList.remove('booting')};document.addEventListener('DOMContentLoaded',function(){setTimeout(off,4000)});setTimeout(off,45000)})()</script><style>html.booting,html.booting body{background:#140a08!important}html.booting body>*{visibility:hidden!important}html.booting::after{content:"حفر ودفن";position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:900 44px Cairo,Tahoma,sans-serif;color:#e2b54e;text-shadow:0 2px 18px rgba(226,181,78,.35);animation:bootIn .9s ease-out both}@keyframes bootIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}</style><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<div id="ldTips" style="position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse 80% 60% at 50% 35%,#24120c,#0e0705 70%);color:#f4e6cf;font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:center;transition:opacity .5s">
-<div class="ldIn" style="font-size:44px;font-weight:900;color:#e7bf63;letter-spacing:1px;text-shadow:0 3px 14px rgba(0,0,0,.5)">حفر ودفن</div>
-<div class="ldIn" style="width:46px;height:46px;border-radius:50%;border:4px solid rgba(231,191,99,.25);border-top-color:#e7bf63;animation:ldspin 1s linear infinite"></div>
+<div id="ldTips" style="position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(58vh + 64px) 24px 24px;box-sizing:border-box;background:transparent;pointer-events:none;color:#f4e6cf;font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:center;transition:opacity .5s">
 <div id="ldTip" class="ldIn" style="max-width:420px;min-height:66px;font-size:16px;line-height:1.7;color:#f4e6cf;opacity:.95;transition:opacity .4s"></div>
 <style>@keyframes ldspin{to{transform:rotate(360deg)}}#ldTips .ldIn{opacity:0;transition:opacity .4s}#ldTips.show .ldIn{opacity:1}#ldTips:not(.show) #ldTip{opacity:0!important}#ldTips{transition:opacity .35s}</style>
 <script>(function(){var T=[
@@ -29,15 +27,15 @@ window.clearInterval=function(id){if(M.has(id)){M.delete(id);return}return ci.ap
 "🎖️ إنجازاتك تعطيك ميداليات حربية تبين بملفك.",
 "⏱️ عندك ١٠ ثواني بدورك، بعدها الكمبيوتر يلعب عنك.",
 "🎁 أرسل هدية لأي لاعب من صورته، أو للكل مرة وحدة.",
-"🚪 من «الغرف» سوّ غرفة خاصة وادعُ ربعك بالرابط أو الكود.",
+"🚪 من «الغرف» سوّ غرفة خاصة وادعُ صاحبك بالرابط أو الكود.",
 "🌀 التطويف: إذا اللي وراك بيسحب ٥، اقطع وطوّف دوره. ولو صاحبك رد معاك بنفس الحرب، تنحسب لكم الاثنين ونقاطها مضاعفة.",
 "🛡️ الفزعة: اقطع حرب على كومة صاحبك وأنقذها. وكل ما كانت الكومة أكبر زادت نقاطك.",
 "🔥 الفوز المتتالي يكبّر نقاط رتبتك: كل فوز ورا الثاني يزيدها لين تصير ×٢.٥.",
 "🃏 تكتيك آخر القيم: لا تاكل ولا تقطع لين الخصوم يخلّصون أوراقهم، خصوصاً إذا عندك جوكر. خلهم يفتحون كوماتهم وبعدين اضرب.",
 "🎖️ كل شعار تاخذه باللعبة (تطويف، فزعة، حرب طويلة، غنيمة كبيرة) يزيد نقاطك بنهاية القيم."];
 var i=Math.floor(Math.random()*T.length),el=document.getElementById('ldTip');function show(){el.style.opacity=0;setTimeout(function(){el.textContent=T[i%T.length];el.style.opacity=.95;i++},350)}show();
-var iv=setInterval(show,4200),sh=setTimeout(function(){var d=document.getElementById('ldTips');d&&d.classList.add('show')},700);window.__ldDone=function(){var d=document.getElementById('ldTips');if(!d)return;clearInterval(iv);clearTimeout(sh);d.style.opacity=0;setTimeout(function(){d.remove()},400)};
-addEventListener('load',function(){setTimeout(function(){window.__ldDone&&window.__ldDone()},document.getElementById('ldTips')&&document.getElementById('ldTips').classList.contains('show')?900:150)});setTimeout(function(){window.__ldDone&&window.__ldDone()},20000)})();</script>
+var iv=setInterval(show,4200),sh=setTimeout(function(){var d=document.getElementById('ldTips');d&&d.classList.add('show')},700);window.__ldDone=function(){var d=document.getElementById('ldTips');if(!d)return;clearInterval(iv);clearTimeout(sh);d.style.opacity=0;setTimeout(function(){d.remove()},300)};
+setTimeout(function(){window.__ldDone&&window.__ldDone()},20000)})();</script>
 </div>
 
 <title>حفر ودفن</title>
@@ -8027,9 +8025,15 @@ slapFx=(function(prev){return function(card,from,power){if(power===3&&window.__e
 if(typeof fireSlam==='function')fireSlam=(function(prev){return function(i){mark(i);return prev.apply(this,arguments)}})(fireSlam);
 runEfx=(function(prev){return function(id,box,at,p){const r=prev.apply(this,arguments);
   try{if(p===3&&pend&&performance.now()-pend.t<1500&&S&&S.players){const i=pend.i;pend=null;const now=performance.now(),war=!!S.war;
-    if(war&&last&&now-last.t<8000&&last.i!==i&&S.players[last.i]&&S.players[i]&&S.players[last.i].team!==S.players[i].team&&!(typeof calm!=='undefined'&&calm)){const a=last;last=null;window.__clashAt=performance.now();setTimeout(()=>window.effectClash(a.i,a.id,i,id||'plain'),120)}
+    /* round 357 (owner: the power clash was drawn between ME and the opponent, though the war by then was between my friend and him): the clash is only between the player who was leading the war with his fire and the one who has just cut him. If someone else cut in between (even without fire), the earlier player is out of it. */const led=(window.__cuts357||[]).slice(-2),okPair=led.length<2||(led[1]===i&&led[0]===last.i)||led[1]!==i;
+    if(war&&last&&okPair&&now-last.t<8000&&last.i!==i&&S.players[last.i]&&S.players[i]&&S.players[last.i].team!==S.players[i].team&&!(typeof calm!=='undefined'&&calm)){const a=last;last=null;window.__clashAt=performance.now();setTimeout(()=>window.effectClash(a.i,a.id,i,id||'plain'),120)}
     else last=war?{i,id:id||'plain',t:now}:null}}catch(e){}
   return r}})(runEfx);
+// who cut, in order, during the current war (against the computer and online)
+try{window.__cuts357=[];const note357=i=>{try{if(i==null)return;const c=window.__cuts357;if(c[c.length-1]!==i)c.push(i);if(c.length>12)c.shift()}catch(e){}};
+ if(typeof declareEat==='function')declareEat=(function(p){return function(i){window.__cuts357=[];try{last=null}catch(e){}note357(i);return p.apply(this,arguments)}})(declareEat);
+ if(typeof intercept==='function')intercept=(function(p){return function(j){note357(j);return p.apply(this,arguments)}})(intercept);
+ if(typeof playFx==='function')playFx=(function(p){return function(e){try{if(e&&e.t==='eat'){window.__cuts357=[];try{last=null}catch(x){}note357(e.s)}else if(e&&e.t==='cut')note357(e.s)}catch(x){}return p.apply(this,arguments)}})(playFx)}catch(e){}
 })();
 }catch(e){try{console.error('extras77.js',e)}catch(_){}}
 
@@ -9131,8 +9135,8 @@ addEventListener('click',e=>{const btn=e.target.closest&&e.target.closest('#setu
     catch(err){showErr('deal: '+(err&&err.message||err))}},1100)},true);
 function showErr(m){try{let d=document.getElementById('errBar');if(!d){d=document.createElement('div');d.id='errBar';d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:999999;background:#b3150c;color:#fff;font:12px/1.4 Tahoma,sans-serif;padding:8px 10px;border-radius:10px;direction:ltr;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.5)';d.onclick=()=>d.remove();document.body.appendChild(d)}d.textContent='Error: '+m}catch(_){}}
 window.showErr=showErr;
-addEventListener('error',e=>{if(!e.message)return;showErr(e.message+' @'+(e.lineno||'?'))});
-addEventListener('unhandledrejection',e=>{const r=e.reason;if(!r)return;const m=String(r&&r.message||r);if(/fetch|network|load|abort|play\(\)|NotAllowed/i.test(m))return;showErr(m)});
+addEventListener('error',e=>{if(!e.message||/AudioContext/i.test(e.message))return;showErr(e.message+' @'+(e.lineno||'?'))});
+addEventListener('unhandledrejection',e=>{const r=e.reason;if(!r)return;const m=String(r&&r.message||r);if(/fetch|network|load|abort|play\(\)|NotAllowed|AudioContext|audio/i.test(m))return;/* round 352: a sound engine the phone closed is rebuilt quietly; it is not the player's business (red bar seen on the Galaxy) */showErr(m)});
 })();
 // your own message bubble (أكل, phrases…) stays in its usual place to your right, but above your cards so they never hide it
 (function(){
@@ -10151,7 +10155,7 @@ addEventListener('pageshow',e=>{if(e.persisted){need=true;hard=true}});
 try{const _i=SND.init;SND.init=function(){_i.apply(this,arguments);try{const c=this.ctx;if(c&&!c.__eb100){c.__eb100=1;c.addEventListener('statechange',()=>{if(c.state!=='running')need=true})}}catch(e){}}}catch(e){}
 function rebuild(){try{const old=SND.ctx;const musicOn=typeof MUSIC!=='undefined'&&MUSIC.playing;
   if(typeof MUSIC!=='undefined'){try{clearInterval(MUSIC.timer)}catch(e){}MUSIC.playing=false;MUSIC.bus=null;MUSIC.vol=null;MUSIC.lim=null}
-  SND.ctx=null;SND.master=null;SND.nb=null;try{old&&old.close()}catch(e){}
+  SND.ctx=null;SND.master=null;SND.nb=null;try{if(old&&old.state!=='closed'){const q=old.close();q&&q.catch&&q.catch(()=>{})}}catch(e){}
   SND.init();if(typeof wakeAudio==='function')wakeAudio();
   if(musicOn)setTimeout(()=>{try{MUSIC.start()}catch(e){}},120)}catch(e){}}
 function fix(){if(!need||typeof SND==='undefined'||!SND.on)return;need=false;const wasHard=hard;hard=false;const c=SND.ctx;if(!c){SND.init();return}
@@ -15634,11 +15638,19 @@ window.addEventListener('click',e=>{try{if(typeof S==='undefined'||!S||e.target.
 
 // ===================== Round 167: the home page appears once it is finished (the green button and the four squares together) =====================
 (function(){try{const root=document.documentElement,t0=Date.now();let last='',since=Date.now();
-const iv=setInterval(()=>{try{if(root.classList.contains('rdy167')){clearInterval(iv);return}const h=document.getElementById('home'),now=Date.now();
+// round 352: the home page used to appear in the stand-in letters and then change to the real ones a moment later (the logo was seen in two shapes, and the rank card and
+// the buttons twitched when the letters changed width). The page now waits for its letter files before it shows (three seconds at most; no wait at all without internet).
+let f0=0,fdone=false;const fok=now=>{if(fdone||window.__no352)return true;if(!f0){f0=now;try{if(navigator.onLine===false||!document.fonts||!document.fonts.load){fdone=true;return true}
+  const L=['400 16px Cairo','600 16px Cairo','700 16px Cairo','800 16px Cairo','900 16px Cairo','700 16px "Aref Ruqaa"','500 16px "Reem Kufi"','700 16px "Reem Kufi"','700 16px Orbitron','16px Marcellus','700 16px "Bodoni Moda"'];
+  let went=false;const run=()=>Promise.all(L.map(f=>document.fonts.load(f,'حفر ودفن ١٢٣ Aa1').catch(()=>0))).then(()=>{fdone=true},()=>{fdone=true});
+  window.__f352=()=>{if(went)return;const links=[...document.querySelectorAll('link[href*="fonts.googleapis"]')];if(links.every(l=>{try{return !!l.sheet}catch(e){return true}})||Date.now()-f0>1500){went=true;run()}}}catch(e){fdone=true;return true}}
+  try{window.__f352&&window.__f352()}catch(e){fdone=true}
+  return now-f0>3000};
+const iv=setInterval(()=>{try{if(root.classList.contains('rdy167')){clearInterval(iv);try{window.__ldDone&&window.__ldDone()}catch(e){}return}const h=document.getElementById('home'),now=Date.now();
   if(h){const sig=h.querySelectorAll('button').length+'|'+!!h.querySelector('.go')+'|'+h.querySelectorAll('.sq148').length;if(sig!==last){last=sig;since=now}
-    const ok=h.querySelector('.go')&&h.querySelectorAll('.sq148').length===4;if(ok&&now-since>350){root.classList.add('rdy167');clearInterval(iv);return}}
+    const ok=h.querySelector('.go')&&h.querySelectorAll('.sq148').length===4;if(ok&&now-since>350&&fok(now)){root.classList.add('rdy167');try{window.__ldDone&&window.__ldDone()}catch(e){};clearInterval(iv);return}}
   try{const vis=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&e.offsetParent!==null};if((!h||h.hidden)&&now-t0>500&&(vis('lobbySheet')||vis('setupForm')||document.querySelector('.tut,.tutov,#tut:not([hidden])'))){root.classList.add('rdy167');clearInterval(iv);return}}catch(x){}
-  if(now-t0>4500){root.classList.add('rdy167');clearInterval(iv)}}catch(e){root.classList.add('rdy167');clearInterval(iv)}},50)}catch(e){document.documentElement.classList.add('rdy167')}})();
+  if(now-t0>8000){root.classList.add('rdy167');clearInterval(iv)}}catch(e){root.classList.add('rdy167');clearInterval(iv)}},50)}catch(e){document.documentElement.classList.add('rdy167')}})();
 
 // ===================== Round 167: "Leave your room first" had no way to get back to the room. Now it asks: go back to it, or leave it and carry on. =====================
 (function(){try{
@@ -17807,7 +17819,7 @@ async function encoder(){if(typeof VideoEncoder==='undefined'||typeof VideoFrame
     try{const r=await VideoEncoder.isConfigSupported(cfg);if(r&&r.supported)return cfg}catch(e){}}return null}
 function mime(){if(typeof MediaRecorder==='undefined')return null;for(const m of ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return ''}
 async function make(P,how){const r=P.r,cv=document.createElement('canvas');cv.width=W*Q;cv.height=H*Q;const c=cv.getContext('2d');
-  let acx=null;try{acx=new (window.AudioContext||window.webkitAudioContext)();acx.resume()}catch(e){} // opened while the finger is on the button (a phone allows sound only then)
+  let acx=null;try{acx=new (window.AudioContext||window.webkitAudioContext)();const q=acx.resume();q&&q.catch&&q.catch(()=>{})}catch(e){} // opened while the finger is on the button (a phone allows sound only then)
   await preload(r);
   const spd=P.spd>=1?P.spd:1,from=Math.max(0,P.cut[0]-OPEN),to=Math.max(from+1000,P.cut[1]-OPEN),head=OPEN; // every video (a cut part too) opens with the date and the names
   const tail=P.cut[1]>=r.T+OPEN-1?2200:0,len=head+(to-from)/spd+tail; // the opening and the closing score play at normal speed
@@ -17836,7 +17848,7 @@ async function make(P,how){const r=P.r,cv=document.createElement('canvas');cv.wi
     const a0=src?acx.currentTime:0,p0=performance.now(),now=()=>src?(acx.currentTime-a0)*1000:performance.now()-p0,t0=0;const G1=geo(r),fxm=(r.fx||[]).filter(e=>e.at>=from&&e.at<=to).map(e=>({...e,vt:head+(e.at-from)/spd}));let fj=0;
     await new Promise(res=>{const step=()=>{if(gone()){res();return}const el=now();if(el>=len){paint(c,r,to,1);res();return}while(fj<fxm.length&&fxm[fj].vt<=el)fxFire(r,fxm[fj++],G1);quake(c,()=>paint(c,r,posAt(el),spdAt(el)));fxDraw(c,G1);bar(el/len);setTimeout(step,1000/30)};step()});
     await new Promise(res=>setTimeout(res,300));rec.stop();await done;blob=new Blob(parts,{type:(rec.mimeType||m||'video/webm').split(';')[0]})}
-  try{acx&&acx.close()}catch(e){}mk.remove();if(gone()||!blob)return;
+  try{if(acx&&acx.state!=='closed'){const q=acx.close();q&&q.catch&&q.catch(()=>{})}}catch(e){}mk.remove();if(gone()||!blob)return;
   const type=blob.type||'video/mp4',ext=type.includes('mp4')?'mp4':'webm',d=new Date(r.meta.at),nm=`hafr-w-dafn-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.${ext}`;
   const file=new File([blob],nm,{type});
   if(how==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:L('Eat & Bury game','قيم حفر ودفن')});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -18337,11 +18349,17 @@ try{(function(){let since=0;setInterval(()=>{try{if(typeof S==='undefined'||!S||
 try{(function(){let last='';let lastH=0,back=0,seenW=0;
  /* round 232: coming back to the game from another app, the phone reports a shorter screen for a moment, so the table (and every card on it) shrank and grew back over a few seconds.
     For 3 seconds after coming back, with the screen the same width as before, a SMALLER table height is not taken; if it really is smaller it is taken after that. */
- const upd=()=>{try{const t=document.querySelector('.table');if(!t)return;const h=t.clientHeight;if(h<40)return;if(lastH&&h<lastH*.985&&performance.now()-back<3000&&innerWidth===seenW)return;lastH=h;seenW=innerWidth;const v=(h/100).toFixed(3)+'px';if(v!==last||t.style.getPropertyValue('--q1')!==v){last=v;t.style.setProperty('--q1',v)}}catch(e){}};
+ const upd=()=>{try{const t=document.querySelector('.table');if(!t)return;const h=t.clientHeight;if(h<40)return;if(lastH&&h<lastH*.985&&performance.now()-back<3000&&innerWidth===seenW)return;/* round 356: one pixel more or less (my corner box grows half a pixel when my turn clock shows) is not a new table: every picture on the table used to change size by a hair at each turn change (seen in the owner's video as the side pictures shifting) */if(lastH&&Math.abs(h-lastH)<=1&&innerWidth===seenW&&last)return;lastH=h;seenW=innerWidth;const v=(h/100).toFixed(3)+'px';if(v!==last||t.style.getPropertyValue('--q1')!==v){last=v;t.style.setProperty('--q1',v)}}catch(e){}};
  const start=()=>{upd();try{const t=document.querySelector('.table');if(t&&window.ResizeObserver)new ResizeObserver(upd).observe(t)}catch(e){}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
  const came=()=>{back=performance.now();setTimeout(upd,3100)};addEventListener('resize',upd);addEventListener('pageshow',came);document.addEventListener('visibilitychange',()=>{if(!document.hidden)came()});setInterval(upd,1500);
- try{render=(function(p){return function(){upd();return p.apply(this,arguments)}})(render)}catch(e){}})();
+ /* round 356: the number was written one picture late. When a game starts the table gets shorter (your hand row appears), so the first picture of the game was drawn with the old number
+    and everything on the table (players, deck, carpet) changed size a moment later: that was the table "blinking" at the start. It is now measured again right after each draw, before the picture is shown,
+    and once more if that itself changed the table's height. */
+ const settle=()=>{try{for(let k=0;k<3;k++){const b4=last;upd();if(last===b4)break}}catch(e){}};window.__q1=settle;
+ try{render=(function(p){return function(){upd();const r=p.apply(this,arguments);settle();return r}})(render)}catch(e){}
+ /* the page's own classes change the table's height too (a game starting, a war, sideways): measured in the same step, before the picture is shown */
+ try{new MutationObserver(settle).observe(document.documentElement,{attributes:true,attributeFilter:['class']})}catch(e){}})();
 }catch(e){try{console.error('q1table231.js',e)}catch(_){}}
 
 // round 231: sideways the game table is not in the middle of the screen (the buttons take the left side), but the top message was centred on the screen,
@@ -18836,9 +18854,9 @@ try{(function(){if(typeof rankIcon!=='function')return;
  // round 281, template 1 chosen by the user: on the side players the shield hangs at the bottom middle of the picture like a medal, and the name plate under it has ONE width for everybody
  // (the width of the picture), whatever the length of the name: a long name gets smaller letters, so the table looks even.
  const plate=()=>{try{/* window.__topBeside (test switch, off): the top player's name beside his picture as before round 306 *//* owner's decision 28-11: SIDEWAYS the top player's name is under his picture (new plate); UPRIGHT it stays beside the picture as it always was (upright is not to be changed) */const side=document.documentElement.classList.contains('land205')&&!window.__topBeside;if(!side)document.querySelectorAll('#seats .seat.s-top.np281').forEach(se=>{se.classList.remove('np281');const n=se.querySelector('.who>.name');if(n){n.style.removeProperty('width');n.style.removeProperty('padding-top');delete n.dataset.np281}});/* 28-11, approved by the owner from pictures: UPRIGHT the top player's name stays beside his picture but wears the same plate as the others (it comes out from behind the picture, the shield sits on the joint), and his face-up pile card sits a little lower */
-   document.querySelectorAll('#seats .seat.s-top').forEach(se=>{try{const tw=se.querySelector('.tilewrap'),n=se.querySelector('.who>.name');if(!tw||!n)return;const on=!side&&se.classList.contains('up187');if(se.classList.contains('npb311')!==on)se.classList.toggle('npb311',on);const z=parseFloat(getComputedStyle(n).zoom)||1,T=tw.offsetWidth,k=on?T+'|'+tw.offsetLeft+'|'+tw.offsetTop+'|'+z:'';if(se.dataset.npb311===k)return;se.dataset.npb311=k;if(on){/* the name is zoomed on big screens: its own lengths are given in its own units */n.style.setProperty('--T311',(T/z).toFixed(1)+'px');n.style.setProperty('--L311',(tw.offsetLeft/z).toFixed(1)+'px');n.style.setProperty('--Y311',(tw.offsetTop/z).toFixed(1)+'px')}}catch(e){}});
-   document.querySelectorAll(!side?'#seats .seat.s-left,#seats .seat.s-right':'#seats .seat.s-left,#seats .seat.s-right,#seats .seat.s-top').forEach(se=>{const n=se.querySelector('.who>.name'),tw=se.querySelector('.tilewrap');if(!n||!tw)return;const T=tw.getBoundingClientRect().width;if(!T)return;
-   if(!se.classList.contains('np281'))se.classList.add('np281');const z=parseFloat(getComputedStyle(n).zoom)||1,key='b'+Math.round(T)+'/'+z;if(n.dataset.np281===key)return;n.dataset.np281=key;
+   document.querySelectorAll('#seats .seat.s-top').forEach(se=>{try{const tw=se.querySelector('.tilewrap'),n=se.querySelector('.who>.name');if(!tw||!n)return;const on=!side&&se.classList.contains('up187');if(se.classList.contains('npb311')!==on)se.classList.toggle('npb311',on);const z=parseFloat(getComputedStyle(n).zoom)||1;let T=tw.offsetWidth,k=on?T+'|'+tw.offsetLeft+'|'+tw.offsetTop+'|'+z:'';if(se.dataset.npb311===k)return;/* round 356: a pixel or two is not a new place (the plate used to change size a moment after the game started) */if(on){const M=window.__T311||(window.__T311={}),id=innerWidth+'x'+innerHeight+'|'+((typeof S!=='undefined'&&S&&S.players)?S.players.length:0),prev=M[id];if(prev){const o=prev.split('|'),c=k.split('|');if(o.length===4&&o[3]===c[3]&&Math.abs(o[0]-c[0])<=3&&Math.abs(o[1]-c[1])<=3&&Math.abs(o[2]-c[2])<=3){if(se.dataset.npb311===prev)return;k=prev;T=+o[0]}else M[id]=k}else M[id]=k}se.dataset.npb311=k;if(on){/* the name is zoomed on big screens: its own lengths are given in its own units */n.style.setProperty('--T311',(T/z).toFixed(1)+'px');const q311=k.split('|');n.style.setProperty('--L311',((+q311[1])/z).toFixed(1)+'px');n.style.setProperty('--Y311',((+q311[2])/z).toFixed(1)+'px')}}catch(e){}});
+   document.querySelectorAll(!side?'#seats .seat.s-left,#seats .seat.s-right':'#seats .seat.s-left,#seats .seat.s-right,#seats .seat.s-top').forEach(se=>{const n=se.querySelector('.who>.name'),tw=se.querySelector('.tilewrap');if(!n||!tw)return;let T=tw.getBoundingClientRect().width;if(!T)return;/* round 356: the names are drawn anew at every move; each new one measured the picture again, and the picture is a hair bigger or smaller while it pulses or the table shakes. The first size measured for a seat on this screen is the one used from then on (unless the picture really changes size, by 4% or more). */try{const M=window.__T281||(window.__T281={}),id=innerWidth+'x'+innerHeight+'|'+((typeof S!=='undefined'&&S&&S.players)?S.players.length:0)+'|'+se.dataset.seat,o=M[id];if(o&&Math.abs(T-o)/o<.04)T=o;else M[id]=T}catch(e){}
+   if(!se.classList.contains('np281'))se.classList.add('np281');const z=parseFloat(getComputedStyle(n).zoom)||1,key='b'+Math.round(T)+'/'+z;if(n.dataset.np281===key)return;/* round 356: the picture is measured as drawn, and it is drawn a hair smaller or bigger while it pulses (its turn) or the table shakes; a difference under 4% is not a new size, so the name plate keeps its width (it used to change width a moment after the game started) */{const m=/^b(\d+)\/(.+)$/.exec(n.dataset.np281||'');if(m&&m[2]===String(z)&&Math.abs(T-(+m[1]))/(+m[1])<.04&&n.style.width)return}n.dataset.np281=key;
    n.style.setProperty('width',(T*.84/z).toFixed(1)+'px','important');n.style.setProperty('padding-top',(T*.22/z).toFixed(1)+'px','important');
    /* zoom is set in more than one place on big screens: the real width is read back and corrected once */const w=n.getBoundingClientRect().width;if(w&&Math.abs(w-T*.84)>1.5){const k=T*.84/w;n.style.setProperty('width',(T*.84/z*k).toFixed(1)+'px','important');n.style.setProperty('padding-top',(T*.22/z*k).toFixed(1)+'px','important')}})}catch(e){}};
  if(typeof render==='function')render=(function(p){return function(){const r=p.apply(this,arguments);fix();return r}})(render);
@@ -19522,9 +19540,131 @@ window.__apple349={done};
 })();
 }catch(e){try{console.error('applein349.js',e)}catch(_){}}
 
+try{(()=>{if(window.__no350)return;
+// round 350, reported by the owner on the live site (iPad upright): players move, badges show on the right and not on the left.
+// Measured with the real fonts and real play:
+// 1) my pile box under the table was 124px empty and 146px with a card (iPad; 70/80 on the Duo): when my pile got its first card the bar grew, the table shrank 22px
+//    and the side players moved 10px. An older fix remembered the taller height only AFTER it had happened once on that screen. The empty box now has the card's size from the first frame.
+// 2) the badge of a side player hung OUTSIDE his picture on the outer side: 6px to 16px off the screen on the left on the iPad, 4px off on the right on a phone.
+//    It now sits on the corner of the picture that faces the table, on every screen.
+const st=document.createElement('style');st.textContent=`
+html body #mebox .pilebox>.nopile{display:none!important}
+html body #mebox .pilebox>.card.ghost350{background:none!important;box-shadow:none!important;border:1.5px dashed rgba(224,180,90,.4)!important;box-sizing:border-box!important;pointer-events:none}html body #mebox .pilebox>.card.ghost350>*{display:none!important}
+html body #seats .seat.s-left .tile .flg174{left:auto!important;right:-8%!important;translate:calc(var(--tile,70px) * -.06) -7px!important}
+html body #seats .seat.s-right .tile .flg174{right:auto!important;left:-8%!important;translate:calc(var(--tile,70px) * .06) -7px!important}
+`;document.head.appendChild(st);
+/* the empty box holds a see-through card, sized by the very rules that size the real one, so the two can never differ on any screen. Put in during the draw itself, not after it. */
+function ghost(){try{const pb=document.querySelector('#mebox .pilebox');if(!pb)return;const real=pb.querySelector(':scope>.card:not(.ghost350)'),g=pb.querySelector(':scope>.ghost350');if(real){if(g)g.remove();return}if(g)return;const d=document.createElement('div');d.className='card mini ghost350';pb.insertBefore(d,pb.firstChild)}catch(e){}}
+try{if(typeof render==='function')render=(function(p){return function(){const r=p.apply(this,arguments);ghost();return r}})(render)}catch(e){}
+})()}catch(e){try{console.error('steady350.js',e)}catch(_){}}
+
+try{if(!window.__no351)(function(){
+// ===================== round 351: a game against the computer stood still right after the deal (owner's video, iPad Safari, 3 v 3): the cards could be picked up
+// but nothing was played, no turn clock ran and the computer players never moved. It could not be reproduced here, so two things are done:
+// (1) the table is watched; if nothing moves for far longer than any turn step takes, the stuck step is run again so the game goes on;
+// (2) what the table looked like (and the error, if drawing threw one) is sent to the statistics page, so the real cause can be read there next time.
+// Only against the computer. Online games are driven by the server and are left alone. =====================
+const note=(m,w)=>{try{let v='';try{v=EB_VERSION}catch(e){}fetch('/api/err',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:String(m).slice(0,180),where:String(w||'').slice(0,240),ver:v,dev:'diag'})}).catch(()=>{})}catch(e){}};
+let key='',since=0,tries=0;
+const busy=()=>{try{if(document.hidden)return true;if(typeof NET!=='undefined'&&NET&&NET.on)return true;if(typeof amWatch==='function'&&amWatch())return true;
+  const open=id=>{const e=document.getElementById(id);return !!(e&&!e.hidden&&e.offsetWidth)};if(open('setup')||open('over')||open('tut')||open('tutorial'))return true;
+  if(document.querySelector('.tut,.tutbox,[data-tut]')&&[...document.querySelectorAll('.tut,.tutbox,[data-tut]')].some(e=>e.offsetWidth))return true}catch(e){}return false};
+const look=()=>{try{return 'm'+(S.moves||0)+' '+S.phase+' t'+S.turn+' h'+S.players.map(p=>p.hand.length).join('')+' d'+S.draw.length+' g'+S.ground.length+' dl'+(typeof turnDeadline!=='undefined'?(turnDeadline?1:0):'?')+' dom'+document.querySelectorAll('#myrow .hand .card').length+(document.querySelector('#mebox .tring')?' ring':' noring')+' '+innerWidth+'x'+innerHeight}catch(e){return 'look:'+e.message}};
+setInterval(()=>{try{
+  if(typeof S==='undefined'||!S||!S.players||S.phase==='over'||S.over||S.war||S.phase==='war'||busy()){key='';since=0;tries=0;return}
+  let dl=0;try{dl=turnDeadline}catch(e){}
+  const k=(S.moves||0)+'|'+S.phase+'|'+S.turn+'|'+S.players.map(p=>p.hand.length).join(',')+'|'+S.draw.length+'|'+S.ground.length;
+  if(k!==key){key=k;since=Date.now();tries=0;return}
+  const idle=Date.now()-since,mine=S.players[S.turn]&&S.players[S.turn].human;
+  if(tries>=3)return;
+  // a) between two turns (normally a third of a second), or dealt and never started
+  if(S.phase==='idle'&&idle>4000){tries++;since=Date.now();note('STUCK idle',look());try{startTurn(S.moves?((S.turn+1)%S.players.length):0)}catch(e){note('STUCK idle err '+e.message,(e.stack||'').slice(0,200))}return}
+  // b) my turn, and the turn clock is not running: draw the table again and start the clock (if I still do nothing, the clock plays for me as usual)
+  if(mine&&(S.phase==='choose'||S.phase==='throw')&&!dl&&idle>4000){tries++;since=Date.now();let er='';try{render()}catch(e){er=e.message+' @ '+(e.stack||'').split('\n').slice(0,3).join(' ').slice(0,160)}
+    try{turnKey=''}catch(e){}try{armTurnTimer()}catch(e){er+=' arm:'+e.message}note('STUCK mine'+(er?' ERR':''),look()+(er?' | '+er:''));return}
+  // c) a computer player's turn that never came (he normally plays in under a second)
+  if(!mine&&(S.phase==='choose'||S.phase==='throw')&&idle>9000){tries++;since=Date.now();note('STUCK bot',look());try{S.phase==='choose'?aiChoose(S.turn):aiThrow(S.turn)}catch(e){note('STUCK bot err '+e.message,(e.stack||'').slice(0,200))}}
+}catch(e){}},1000);
+})()}catch(e){try{console.error('unstick351.js',e)}catch(_){}}
+
+try{if(typeof SND!=='undefined'&&SND.init){const _i=SND.init;SND.init=function(){let re=false,mus=false;try{if(this.ctx&&this.ctx.state==='closed'){re=true;this.ctx=null;this.master=null;this.nb=null;try{if(typeof MUSIC!=='undefined'){mus=!!MUSIC.playing;try{clearInterval(MUSIC.timer)}catch(e){}MUSIC.playing=false;MUSIC.bus=null;MUSIC.vol=null;MUSIC.lim=null}}catch(e){}}}catch(e){}
+  const r=_i.apply(this,arguments);if(re){try{typeof wakeAudio==='function'&&wakeAudio()}catch(e){}if(mus)setTimeout(()=>{try{MUSIC.start()}catch(e){}},120)}return r}}}catch(e){}
+
+try{if(!window.__no353)(function(){
+// ===================== round 353 (owner's notes on the live shop) =====================
+// 1) counters -> effects: the whole shop page slid left then right. The big «×5» of a counter picture stuck out 2px past the edge, so the counters section could be
+//    pushed sideways by 2px; going to another section pulled it back. The shop no longer moves sideways at all (and cannot be dragged sideways by the finger).
+// 2) the name of an item on two lines pushed its price lower than its neighbours': every price now sits on the bottom line of its card.
+const st=document.createElement('style');st.textContent=`
+html body #shop{overflow-x:hidden!important;overscroll-behavior-x:none!important}
+html body #shop .grid>.item>.price,html body #shop .grid>.item>.own{margin-top:auto!important}
+html body #shop .grid>.item>.price+.own,html body #shop .grid>.item>.own+.price{margin-top:2px!important}
+`;document.head.appendChild(st);
+})()}catch(e){try{console.error('shopfix353.js',e)}catch(_){}}
+
+try{if(!window.__no354)(function(){
+// ===================== round 354 (owner: "«على كرت» still pops on the player every time his turn comes; we agreed it shows once") =====================
+// A player on one card draws one and throws one on each of his turns, so he lands "on one card" again every turn and the pill was said again every turn.
+// It is now said once: when he first gets there. It is said again only after he has left that state (he drew five, or the pile ran out and came back in a new game).
+// Works the same against the computer and online (the count is kept on this screen, from what the table shows).
+const W=new Set(['على كرت','On 1 card','نايم','Sleeping']);let said={},lastS=null,lastM=-1;
+const n=p=>{try{return Array.isArray(p.hand)?p.hand.length:(+p.handN||0)}catch(e){return 0}};
+const sweep=()=>{try{if(typeof S==='undefined'||!S||!S.players){said={};lastS=null;return}
+  const m=S.moves||0;if(m<lastM||(lastS&&lastS.length!==S.players.length)){said={}}lastM=m;lastS=S.players;
+  S.players.forEach((p,i)=>{const k=n(p);if(k>2||k===0||(k!==1&&S.turn!==i))said[i]=false})}catch(e){}};
+try{say=(function(prev){return function(i,t){try{if(W.has(String(t).trim())){sweep();if(said[i])return;said[i]=true}}catch(e){}return prev.apply(this,arguments)}})(say)}catch(e){}
+try{render=(function(p){return function(){const r=p.apply(this,arguments);sweep();return r}})(render)}catch(e){}
+try{if(typeof newGame==='function')newGame=(function(p){return function(){said={};lastM=-1;return p.apply(this,arguments)}})(newGame)}catch(e){}
+})()}catch(e){try{console.error('onecard354.js',e)}catch(_){}}
+
+try{if(!window.__no355)(function(){
+// ===================== round 355 (owner: "«الكمبيوتر لعب عنك» did not show below") =====================
+// The chip was drawn inside my corner box: upright it lay under my hand cards, and on the opened Duo sideways it fell outside the screen. It was there but could not be seen.
+// It is now drawn on top of everything on the table, on the bottom edge of my hand cards, in the middle, the same on every screen and both ways round.
+// The big banner at the top is not shown any more (the owner chose the place below).
+const st=document.createElement('style');st.textContent=`
+body>.botchip.me355{position:fixed!important;z-index:8500!important;margin:0!important;left:0;top:0;translate:none!important;transform:none!important;max-width:none!important;width:max-content!important;white-space:nowrap!important;pointer-events:none!important;
+  padding:5px 14px!important;border-radius:999px!important;font:900 13px Cairo,Tahoma,sans-serif!important;background:#0e0705!important;color:#f6e7c3!important;box-shadow:inset 0 0 0 1.5px #d9b25c,0 4px 14px rgba(0,0,0,.6)!important;animation:none!important}
+`;document.head.appendChild(st);
+const place=c=>{try{const h=document.querySelector('#myrow .hand')||document.getElementById('myrow')||document.getElementById('mebox');if(!h)return;const r=h.getBoundingClientRect();if(!r.width)return;
+  const put=(x,y)=>{c.style.left=x+'px';c.style.top=y+'px'};const w=c.offsetWidth,ht=c.offsetHeight;
+  let x=r.left+r.width/2-w/2,y=r.bottom-ht-6;x=Math.max(6,Math.min(innerWidth-w-6,x));y=Math.max(6,Math.min(innerHeight-ht-6,y));put(x,y);
+  const g=c.getBoundingClientRect();if(Math.abs(g.left-x)>1||Math.abs(g.top-y)>1){const k=(g.width&&w)?g.width/w:1;put(x-(g.left-x)/k,y-(g.top-y)/k)}}catch(e){}};
+const lift=()=>{try{document.querySelectorAll('body>.botchip.me355').forEach(x=>x.remove());const c=document.querySelector('#mebox .botchip.hot');if(!c)return;c.classList.add('me355');document.body.appendChild(c);place(c)}catch(e){}};
+try{render=(function(p){return function(){const r=p.apply(this,arguments);lift();return r}})(render)}catch(e){}
+addEventListener('resize',()=>{try{const c=document.querySelector('body>.botchip.me355');if(c)place(c)}catch(e){}});
+try{if(typeof leaveGame==='function')leaveGame=(function(p){return function(){try{document.querySelectorAll('body>.botchip.me355').forEach(x=>x.remove())}catch(e){}return p.apply(this,arguments)}})(leaveGame)}catch(e){}
+setInterval(()=>{try{const c=document.querySelector('body>.botchip.me355');if(c&&(typeof S==='undefined'||!S||document.getElementById('app').hidden))c.remove()}catch(e){}},500);
+try{toast=(function(p){return function(m){try{if(/خلص وقتك: الكمبيوتر لعب عنك|Your time ran out: the computer played for you/.test(String(m)))return}catch(e){}return p.apply(this,arguments)}})(toast)}catch(e){}
+})()}catch(e){try{console.error('played355.js',e)}catch(_){}}
+
+try{if(!window.__no356)(function(){
+// ===================== round 356 (owner: the side players move; measured here: about 10px, once, ten seconds into the game) =====================
+// The side players are placed by measuring the table. At a new game the first measurement was taken a moment too early (the seats then settle about 14px lower),
+// and nothing measured again until the first turn ended, so the players stepped to their real place in the middle of play.
+// The table is now measured again several times in the first second, while the cards are still being dealt, so the players are in their final place before play starts.
+let stamp=0,ident='';
+const go=()=>{try{if(typeof fitSeats==='function'&&typeof S!=='undefined'&&S&&S.players)fitSeats()}catch(e){}};
+setInterval(()=>{try{if(typeof S==='undefined'||!S||!S.players){ident='';return}
+  const id=S.players.length+'|'+(S.cfg&&S.cfg.mode)+'|'+((S.moves||0)<=1?'new':'on');
+  if(id!==ident){const fresh=/new$/.test(id);ident=id;if(fresh){stamp=performance.now();[0,60,140,260,420,650,900].forEach(ms=>setTimeout(go,ms))}}}catch(e){}},80);
+// Until that second look is done (a third of a second) the other players are not drawn at all, so nobody is ever seen stepping into place: they simply appear where they stay.
+const st=document.createElement('style');st.textContent='html.ss356 #seats .seat:not([data-seat="0"]){opacity:0!important}html.sf356 #seats .seat:not([data-seat="0"]){animation:sf356 .2s ease-out}@keyframes sf356{from{opacity:0}to{opacity:1}}';document.head.appendChild(st);
+let tm=0,tm2=0;const H=document.documentElement.classList;
+const veil=()=>{try{if(typeof calm!=='undefined'&&calm)return}catch(e){}H.remove('sf356');H.add('ss356');clearTimeout(tm);clearTimeout(tm2);tm=setTimeout(()=>{go();H.remove('ss356');H.add('sf356');tm2=setTimeout(()=>H.remove('sf356'),260)},340)};
+try{if(typeof newGame==='function')newGame=(function(p){return function(){veil();const r=p.apply(this,arguments);ident='';[30,90,180,320,500,750,1000].forEach(ms=>setTimeout(go,ms));return r}})(newGame)}catch(e){}
+try{if(typeof applyView==='function')applyView=(function(p){return function(d){try{const v=d&&d.v,fx=(d&&d.fx)||[];const first=!S||S.phase==='over'||!S.players||(v&&v.players&&S.players.length!==v.players.length);if(first&&v&&v.phase!=='over'&&!fx.some(e=>e.t==='over')){veil();[30,90,180,320,500,750,1000].forEach(ms=>setTimeout(go,ms))}}catch(e){}return p.apply(this,arguments)}})(applyView)}catch(e){}
+})()}catch(e){try{console.error('seatsettle356.js',e)}catch(_){}}
+
+// The bottom bar (my corner, fire, gifts) grew by half a pixel whenever my turn clock showed and shrank back when it went: the table above it changed height each time, and with it
+// every player's place by a hair. The bar now keeps one height per screen: measured once, rounded up, and held.
+try{(function(){let key='';const lock=()=>{try{const b=document.querySelector('.bottombar');if(!b||!b.offsetWidth)return;const k=innerWidth+'x'+innerHeight+(document.documentElement.classList.contains('land205')?'L':'P')+(typeof S!=='undefined'&&S&&S.players?S.players.length:0);
+  if(window.__no356||!document.documentElement.classList.contains('ingame'))return;if(k===key&&b.style.minHeight)return;key=k;b.style.minHeight='';const h=b.getBoundingClientRect().height,cs=getComputedStyle(b);const pad=cs.boxSizing==='border-box'?0:(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0)+(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0);if(h>20)b.style.minHeight=(Math.ceil(h+.5)-pad)+'px';/* the pile of cards gets thinner as cards are drawn, and its row got shorter with it: the top player rose by a pixel during the game. The row keeps the height it has with a full pile. */try{const d=document.querySelector('.drawrow');if(d){d.style.minHeight='';const dh=d.getBoundingClientRect().height,ds=getComputedStyle(d);const dp=ds.boxSizing==='border-box'?0:(parseFloat(ds.paddingTop)||0)+(parseFloat(ds.paddingBottom)||0)+(parseFloat(ds.borderTopWidth)||0)+(parseFloat(ds.borderBottomWidth)||0);if(dh>10)d.style.minHeight=(dh-dp).toFixed(2)+'px'}}catch(e){}}catch(e){}};window.__barLock=lock;addEventListener('resize',()=>{key='';setTimeout(lock,60)})})()}catch(e){}
+try{if(typeof render==='function')render=(function(p){return function(){const r=p.apply(this,arguments);try{window.__barLock&&window.__barLock()}catch(e){}try{window.__q1&&window.__q1()}catch(e){}return r}})(render)}catch(e){}
+
 </script><script>
 // ===================== Round 30: always open on the main screen; show the version =====================
-const EB_VERSION='v1128.2219';
+const EB_VERSION='v1129.0134';
 // a saved online session no longer skips the main screen; only a room link or a real comeback does
 (function(){let room=false;try{room=new URLSearchParams(location.search).has('room')}catch(e){}
   if(!room&&$('home')&&$('home').hidden&&!(typeof S!=='undefined'&&S&&S.players)){showHome(false)}})();
