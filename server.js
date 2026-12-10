@@ -156,6 +156,7 @@ const pub = r => ({ code: r.code, host: r.host, started: r.started, priv: !!r.pr
 // round 188: is the server itself ever late? a timer that should fire every half second says how late it fired (max, and how many times more than 150 ms late, over the last 6 hours)
 const LAG = { max: 0, slow: 0, n: 0 }; { let t = Date.now(); setInterval(() => { const n = Date.now(), d = n - t - 500; t = n; LAG.n++; if (d > LAG.max) LAG.max = d; if (d > 150) LAG.slow++ }, 500).unref(); setInterval(() => { LAG.max = 0; LAG.slow = 0; LAG.n = 0 }, 6 * 3600e3).unref() }
 const OFFG = new Map(); // round 191: games against the computer: which list entry is whose, so the end of the game is written into it (the list used to show every such game as unfinished)
+const GCHAT = []; // round 360: the public chat's last lines
 const GRACE = 3 * 60 * 1000; // keep a player's seat this long after they lose connection
 const token = () => crypto.randomBytes(12).toString('hex');
 const toRoom = (r, type, data) => r.members.forEach(m => send(clients.get(m.sid), type, data));
@@ -166,7 +167,7 @@ function onMessage2(c, { type, data = {}, rid }, past) {
   const r = rooms.get(c.room);
   // round 348: a player the owner removed for abuse cannot open or enter rooms, write or speak
   // (the account is read a moment after the phone connects, so these messages wait for it)
-  if (!past && ['create', 'join', 'quick', 'lchat', 'chat', 'emote', 'mic', 'rtc'].includes(type)) { const go = () => { try { if (c.ban && c.ban > Date.now()) return rid ? reply({ ok: false, err: 'banned' }) : undefined; return onMessage2(c, { type, data, rid }, true) } catch (e) { console.error('message', type, e) } }; return c.authP ? c.authP.then(go, go) : go() }
+  if (!past && ['create', 'join', 'quick', 'lchat', 'chat', 'emote', 'mic', 'rtc', 'gsay'].includes(type)) { const go = () => { try { if (c.ban && c.ban > Date.now()) return rid ? reply({ ok: false, err: 'banned' }) : undefined; return onMessage2(c, { type, data, rid }, true) } catch (e) { console.error('message', type, e) } }; return c.authP ? c.authP.then(go, go) : go() }
   switch (type) {
     case 'create': {
       return whenAuthed(c, () => {
@@ -228,6 +229,14 @@ function onMessage2(c, { type, data = {}, rid }, past) {
       }
       if (data && data.a === 'gift') STATS.bump('gifts'); return r.game.act(m.seat, data || {});
     }
+    // round 360 (app, 10 Dec): the public chat on the home page — everyone who has it open hears everyone; the last 50 lines are kept
+    case 'gjoin': { c.gchat = true; return reply({ ok: true, list: GCHAT.slice(-50), n: [...clients.values()].filter(x => x.gchat).length }) }
+    case 'gleave': { c.gchat = false; return }
+    case 'gsay': { const now = Date.now(); if (now - (c.gT || 0) < 1500) return; c.gT = now;
+      const text = CLEAN.mask(String(data && data.text || '').replace(/\s+/g, ' ').trim().slice(0, 120)); if (!text) return;
+      const msg = { from: clean(data && data.name || (c.pubProf && c.pubProf.name) || ''), aid: c.aid || null, text, t: now, id: crypto.randomBytes(5).toString('hex') };
+      GCHAT.push(msg); if (GCHAT.length > 50) GCHAT.shift();
+      for (const x of clients.values()) if (x.gchat) send(x, 'gchat', msg); return }
     case 'lchat': { // chat in the room page before the game starts
       if (!r || r.started) return; const m = r.members.find(x => x.sid === c.id); if (!m || m.watch) return; const now = Date.now(); if (now - (m.lcT || 0) < 250) return; m.lcT = now;
       const text = CLEAN.mask(String(data && data.text || '').replace(/\s+/g, ' ').trim().slice(0, 100)); if (!text) return;
