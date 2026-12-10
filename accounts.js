@@ -253,6 +253,7 @@ async function spend(a, n) { if (a.w.tokens < n) return null; a.w.tokens -= n; a
 // ---------- sign in with Google: the account is tied to the person, not to one phone ----------
 // The phone gets a signed note from Google (an "ID token"); we check Google's signature on it ourselves, that it was made for THIS game (GOOGLE_CLIENT_ID on Render) and that it has not expired. No password ever reaches us.
 const GOOGLE_ID = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+const GOOGLE_AUDS = [GOOGLE_ID, ...String(process.env.GOOGLE_IOS_ID || '').split(',')].map(x => x.trim()).filter(Boolean); // (11 Dec) the iPhone app has its own Google client: GOOGLE_IOS_ID on Render
 let GCERT = { at: 0, keys: [] };
 // the game's own address (a bought domain), e.g. eatandbury.com. When set on Render, a player who opens the old onrender address is moved to it with his account. Empty = nothing moves.
 const MAIN_HOST = String(process.env.MAIN_HOST || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
@@ -264,7 +265,7 @@ async function gVerify(jwt, aud = GOOGLE_ID) { const p = String(jwt || '').split
   let h, c; try { h = JSON.parse(b64u(p[0])); c = JSON.parse(b64u(p[1])) } catch (e) { return null }
   if (h.alg !== 'RS256') return null; const jwk = (await gCerts()).find(k => k.kid === h.kid); if (!jwk) return null;
   let ok = false; try { ok = crypto.verify('RSA-SHA256', Buffer.from(p[0] + '.' + p[1]), crypto.createPublicKey({ key: jwk, format: 'jwk' }), b64u(p[2])) } catch (e) { ok = false }
-  if (!ok || c.aud !== aud || !['accounts.google.com', 'https://accounts.google.com'].includes(c.iss) || !(c.exp * 1000 > Date.now()) || !c.sub) return null;
+  if (!ok || !(aud === GOOGLE_ID ? GOOGLE_AUDS.includes(c.aud) : c.aud === aud) || !['accounts.google.com', 'https://accounts.google.com'].includes(c.iss) || !(c.exp * 1000 > Date.now()) || !c.sub) return null;
   if (c.email && c.email_verified === false) return null; return { sub: String(c.sub), email: String(c.email || '').slice(0, 120), name: String(c.name || '').slice(0, 40) } }
 // ---------- Sign in with Apple (round 349) ----------
 // APPLE_CLIENT_ID on Render: the app's bundle id and/or the web Services ID, separated by commas. Empty = the Apple button does not show.
