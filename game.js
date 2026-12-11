@@ -6,7 +6,7 @@ const CLEAN = (() => { try { return require('./clean') } catch (e) { return { ma
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const CORE = fs.readFileSync(path.join(__dirname, 'engine_core.js'), 'utf8');
 const SCRIPT = new vm.Script(CORE + '\n;function __getS(){return S}\nfunction __setGen(){gen++}\nfunction __ctx(){return {sum,teamScore,nextIdx,isLone,ORDER,canThrow,throwable,mustNow,mustEat,canSleep,onGround}}\n', { filename: 'engine_core.js' });
-const TURN_MS = 10000, AWAY_MS = 4000;
+const TURN_MS = 10000, AWAY_MS = 4000, IDLE_KICK = 3, WAR_GRACE = 300;   // (11 Dec) three turns in a row played by the computer: out
 // the legend computer thinks in a helper thread (mcworker.js); if it is busy or late the computer plays as the pro would
 const MCSTAT = { ask: 0, used: 0, late: 0, err: 0 };
 let MCW = null, MCSEQ = 0, MCWAIT = new Map(), MCDEAD = false;
@@ -25,7 +25,7 @@ function mcAsk(snap, seat, cb) { const w = mcBoot(); if (!w || MCWAIT.size >= 3)
 
 class Game {
   constructor(room, cfg, hooks) {
-    this.room = room; this.hooks = hooks; this.twSeen = {}; this.timers = new Set(); this.fx = []; this.upT = null; this.turnKey = ''; this.turnDeadline = 0; this.dead = false;
+    this.room = room; this.hooks = hooks; this.twSeen = {}; this.timers = new Set(); this.fx = []; this.upT = null; this.turnKey = ''; this.turnDeadline = 0; this.dead = false; this.idle = {}; this.legend = new Set();
     const T = this.timers, self = this;
     const ctx = {
       Math, JSON, console, Array, Object, String, Number, Boolean, Set, Map, Date,
@@ -52,10 +52,12 @@ class Game {
     const s0 = E.startTurn; E.startTurn = function (i) { const S = self.S; if (S) S.moves = (S.moves || 0) + 1; s0(i); const S2 = self.S; if (S2 && S2.turn === i && S2.phase === 'choose' && !S2.chain) self.push({ t: 'turn', s: i }) };
     // names and who is a person, then deal
     E.newGame({ mode: cfg.mode, decks: cfg.decks, timer: cfg.timer, level: cfg.level, hints: !!cfg.hints, fx: cfg.fx !== false });
-    if (cfg.level === 'legend') {
+    // (11 Dec) the legend's look-ahead for a legend table, and for a seat whose person was put out for not playing (idle kick)
+    {
       const aiOrig = ctx.aiChoose;
       ctx.aiChoose = function (i) {
         const S = self.S, p = S && S.players && S.players[i];
+        if (cfg.level !== 'legend' && !self.legend.has(i)) return aiOrig.apply(this, arguments);
         if (!p || p.human || S.war || S.phase !== 'choose' || self.dead) return aiOrig.apply(this, arguments);
         const key = S.turn + '|' + p.hand.map(c => c.id).join(','), still = () => self.S === S && !self.dead && !S.war && S.phase === 'choose' && S.turn === i && (S.turn + '|' + S.players[i].hand.map(c => c.id).join(',')) === key;
         const snap = JSON.parse(JSON.stringify({ cfg: S.cfg, teams: S.teams, turn: S.turn, phase: S.phase, war: null, ground: S.ground, passes: S.passes, lone: S.lone, wasLone: S.wasLone, moves: S.moves, stats: S.stats, mem: S.mem, lastThrow: S.lastThrow, drawN: S.draw.length,
@@ -87,19 +89,25 @@ class Game {
   // the clock: war windows and turn timers
   tick() {
     const S = this.S; if (!S || this.dead) return; const now = Date.now();
-    if (S.war && S.war.deadline && now >= S.war.deadline) { this.ctx.resolveWar(); return }
+    if (S.war && S.war.deadline && now >= S.war.deadline + WAR_GRACE) { this.ctx.resolveWar(); return }   // (11 Dec) a cut pressed in time but still on its way is taken
     const key = S.moves + '|' + S.phase + '|' + S.turn;
     if (key !== this.turnKey) { this.turnKey = key; const p = S.players[S.turn];
       this.turnDeadline = (S.phase === 'choose' || S.phase === 'throw') && p && p.human ? now + TURN_MS : 0; this.changed() }
     if (this.turnDeadline) { const m = this.member(S.turn), lim = m && m.away ? Math.min(this.turnDeadline, this.turnKeyAt(now)) : this.turnDeadline;
       if (now >= lim) { this.turnDeadline = 0; const i = S.turn; S.sel = null; this.ctx.log(this.ctx.LANG === 'ar' ? `${S.players[i].name} خلص وقته.` : `${S.players[i].name} ran out of time.`);
-        this.ctx.say(i, this.ctx.LANG === 'ar' ? 'الوقت!' : 'Time!'); if (S.phase === 'choose') this.ctx.aiChoose(i); else if (S.phase === 'throw') this.ctx.aiThrow(i) } }
+        this.ctx.say(i, this.ctx.LANG === 'ar' ? 'الوقت!' : 'Time!');
+        // (11 Dec, owner) the computer played for him: a warning; the third time in a row he is put out and a legend computer takes his seat
+        const n = (this.idle[i] = (this.idle[i] || 0) + 1), m = this.member(i);
+        if (m && n >= IDLE_KICK) { this.idle[i] = 0; this.legend.add(i); this.ctx.log(this.ctx.LANG === 'ar' ? `${S.players[i].name} طلع: ما لعب ${IDLE_KICK} مرات. كمبيوتر أسطوري مكانه.` : `${S.players[i].name} was removed for not playing. A legend computer takes the seat.`); if (this.hooks.idle) try { this.hooks.idle(m); if (S.players[i] && !S.players[i].human) S.players[i].name = this.ctx.LANG === 'ar' ? 'أسطوري 🤖' : 'Legend 🤖'; if (!(S.players[i] && S.players[i].human)) return } catch (e) { console.error('idle kick', e) } }   // the seat's computer (syncSeats) plays the turn
+        else if (m) this.push({ t: 'idle', s: i, n, max: IDLE_KICK });
+        if (S.phase === 'choose') this.ctx.aiChoose(i); else if (S.phase === 'throw') this.ctx.aiThrow(i) } }
   }
   turnKeyAt(now) { return this.turnDeadline - TURN_MS + AWAY_MS }
   // a person's move (checked against the rules)
   act(seat, a) {
     const S = this.S, E = Object.assign(Object.create(this.ctx), this.ctx.__ctx()); if (!S || S.phase === 'over') return; const p = S.players[seat]; if (!p || !p.human) return;
     const n = S.players.length, card = id => p.hand.find(c => c.id === id);
+    if (['eat', 'throw', 'pass', 'cut'].includes(a.a)) this.idle[seat] = 0;    // he plays: his count of missed turns starts again
     switch (a.a) {
       case 'eat': { if (S.turn !== seat || S.phase !== 'choose') return; const c = card(a.card); if (!c) return; const r = String(a.r); if (!(c.r === r || c.r === 'JK')) return; if (!E.options(seat).some(o => o.r === r)) return;
         const incl = a.incl == null ? null : (a.incl + seat) % n; E.declareEat(seat, c, r, incl); break }
