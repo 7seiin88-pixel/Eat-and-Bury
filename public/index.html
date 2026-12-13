@@ -21731,4 +21731,47 @@ if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
 if(typeof applyLang==='function'){const a=applyLang;applyLang=function(){const r=a.apply(this,arguments);walk(document.body);return r}}
 }catch(e){}})();
 </script>
+<script>// ===================== Firebase (Analytics + Crashlytics), only inside the iOS/Android app =====================
+// Talks to the native plugins @capacitor-firebase/analytics and @capacitor-firebase/crashlytics.
+// In a normal browser, or in an older app build that does not have the plugins yet, this does nothing.
+(function(){try{
+const C=window.Capacitor;
+if(!C||!C.isNativePlatform||!C.isNativePlatform())return;
+const has=n=>{try{return C.isPluginAvailable?C.isPluginAvailable(n):!!(C.Plugins&&C.Plugins[n])}catch(e){return false}};
+const plug=n=>{if(!has(n))return null;try{if(C.Plugins&&C.Plugins[n])return C.Plugins[n]}catch(e){}try{return C.registerPlugin(n)}catch(e){}return null};
+const FA=plug('FirebaseAnalytics'),FC=plug('FirebaseCrashlytics');
+if(!FA&&!FC)return;
+const quiet=p=>{try{p&&p.catch&&p.catch(()=>{})}catch(e){}};
+const ev=(name,params)=>{if(FA)quiet(FA.logEvent({name,params:params||{}}))};
+const screen=n=>{if(FA)quiet(FA.setCurrentScreen({screenName:n,screenClassOverride:n}))};
+const key=(k,v)=>{if(FC)quiet(FC.setCustomKey({key:k,value:String(v),type:'string'}))};
+window.EB_TRACK=ev; // other code can log its own events: EB_TRACK('name',{...})
+
+// language as a user property
+try{if(FA)quiet(FA.setUserProperty({key:'lang',value:typeof LANG!=='undefined'?String(LANG):'ar'}))}catch(e){}
+
+// ---- JavaScript errors go to Crashlytics as non-fatal reports (native crashes are caught by Crashlytics itself) ----
+const seen=new Set();let sent=0;
+function report(msg,stack){try{if(!FC||!msg)return;msg=String(msg).slice(0,300);if(/AudioContext|ResizeObserver loop/i.test(msg))return;
+  if(seen.has(msg)||sent>=15)return;seen.add(msg);sent++;
+  quiet(FC.log({message:'js: '+msg}));
+  quiet(FC.recordException({message:msg+(stack?'\n'+String(stack).slice(0,1500):'')}))}catch(e){}}
+addEventListener('error',e=>report(e.message?(e.message+' @'+(e.lineno||'?')+':'+(e.colno||'?')):'',e.error&&e.error.stack));
+addEventListener('unhandledrejection',e=>{const r=e.reason;report('promise: '+(r&&r.message||r),r&&r.stack)});
+
+// ---- game events: watch the game state once a second (works offline, online host and online guest) ----
+let inGame=false,started=0,info=null;
+const online=()=>!!window.NET_ON;
+function cur(){try{return typeof S!=='undefined'?S:null}catch(e){return null}}
+function cfgOf(s){const c=(s&&s.cfg)||{};return{mode:String(c.mode||'?'),level:String(c.level||'?'),decks:+c.decks||0,players:(s&&s.players&&s.players.length)||0,online:online()?1:0}}
+screen('home');
+setInterval(()=>{try{const s=cur(),playing=!!(s&&s.players&&s.phase!=='over');
+  if(playing&&!inGame){inGame=true;started=Date.now();info=cfgOf(s);ev('game_start',info);screen('game');key('mode',info.mode);key('online',info.online)}
+  else if(inGame&&s&&s.phase==='over'){inGame=false;
+    let result='lose';try{const k=teamOf(0),mine=teamScore(k),best=Math.max(...s.teams.map((t,i)=>teamScore(i))),tops=s.teams.filter((t,i)=>teamScore(i)===best).length;result=mine===best?(tops>1?'tie':'win'):'lose'}catch(e){result='unknown'}
+    ev('game_end',Object.assign({},info,{result,seconds:Math.round((Date.now()-started)/1000)}));screen('home')}
+  else if(inGame&&!s){inGame=false;ev('game_quit',Object.assign({},info,{seconds:Math.round((Date.now()-started)/1000)}));screen('home')}
+}catch(e){}},1000);
+}catch(e){}})();
+</script>
 </body></html>
