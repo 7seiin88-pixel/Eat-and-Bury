@@ -152,7 +152,7 @@ function newCode() { let c; do { c = Math.random().toString(36).slice(2, 7).toUp
 const autoOf = a => { if (!a || typeof a !== 'object') return null; const k = v => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(-1, Math.min(300, v)) : -1; };
   const o = {}; for (const e of ['def', 'save', 'took', 'win', 'lost', 'winbig', 'tauf']) { o[e] = k(a[e]); o[e + '2'] = k(a[e + '2']); o[e + '3'] = k(a[e + '3']) }
   return { ...o, snd: String(a.snd || '').replace(/[^a-z]/g, '').slice(0, 12) }; };
-const pub = r => ({ code: r.code, host: r.host, started: r.started, priv: !!r.priv, chat: (r.lchat || []).slice(-30), gcfg: r.gcfg || {}, size: r.quick ? (QMODES[r.qmode] || 4) : (r.size === 6 ? 6 : r.size === 2 ? 2 : 4), theme: r.theme || '', mic: r.mic !== false, quick: !!r.quick, qmode: r.quick ? (r.qmode || '2v2') : '', qIn: r.qAt && !r.started ? Math.max(0, r.qAt - Date.now()) : 0, dw: r.dw ? DW.name(r.dw) : '', members: r.members.map(m => ({ sid: m.sid, name: m.name, seat: m.seat, mic: m.mic, away: !!m.away, watch: !!m.watch, prof: m.prof || null })) });
+const pub = r => ({ code: r.code, host: r.host, started: r.started, over: !!r.over, again: r.over && r.again ? Object.keys(r.again) : [], priv: !!r.priv, chat: (r.lchat || []).slice(-30), gcfg: r.gcfg || {}, size: r.quick ? (QMODES[r.qmode] || 4) : (r.size === 6 ? 6 : r.size === 2 ? 2 : 4), theme: r.theme || '', mic: r.mic !== false, quick: !!r.quick, qmode: r.quick ? (r.qmode || '2v2') : '', qIn: r.qAt && !r.started ? Math.max(0, r.qAt - Date.now()) : 0, dw: r.dw ? DW.name(r.dw) : '', members: r.members.map(m => ({ sid: m.sid, name: m.name, seat: m.seat, mic: m.mic, away: !!m.away, watch: !!m.watch, prof: m.prof || null })) });
 // round 188: is the server itself ever late? a timer that should fire every half second says how late it fired (max, and how many times more than 150 ms late, over the last 6 hours)
 const LAG = { max: 0, slow: 0, n: 0 }; { let t = Date.now(); setInterval(() => { const n = Date.now(), d = n - t - 500; t = n; LAG.n++; if (d > LAG.max) LAG.max = d; if (d > 150) LAG.slow++ }, 500).unref(); setInterval(() => { LAG.max = 0; LAG.slow = 0; LAG.n = 0 }, 6 * 3600e3).unref() }
 const OFFG = new Map(); // round 191: games against the computer: which list entry is whose, so the end of the game is written into it (the list used to show every such game as unfinished)
@@ -213,8 +213,15 @@ function onMessage2(c, { type, data = {}, rid }, past) {
       return toRoom(r, 'room', pub(r));
     }
     case 'rsize': { if (!r || r.host !== c.id || r.started || r.quick) return; const n = +data.n === 6 ? 6 : +data.n === 2 ? 2 : 4; if (n < 6 && r.members.filter(m => !m.watch).length > n) return; if (n < 6) for (const m of r.members) { if (m.watch || m.seat < n) continue; let f = 1; while (r.members.some(x => !x.watch && x.seat === f)) f++; m.seat = f; } r.size = n; return toRoom(r, 'room', pub(r)); } // the host picks a table of 4 or 6
-    case 'start': { if (!r || r.host !== c.id) return; return startGame(r, data.cfg || {}); }
-    case 'reopen': if (!r || r.host !== c.id) return; if (r.game) { r.game.stop(); r.game = null; } r.started = false; r.over = 0; return toRoom(r, 'room', pub(r));
+    case 'start': { if (!r || r.host !== c.id) return; r.lastCfg = data.cfg || {}; r.again = null; return startGame(r, data.cfg || {}); }
+    case 'testover': { if (process.env.TEST_OVER === '1' && r && r.game) { r.over = Date.now(); toRoom(r, 'room', pub(r)) } return } // local tests only (never set on the real server)
+    case 'again': { // (13 Dec, owner 38) «ثأر!» at a room's end: each player agrees; when every person at the table has, the same game starts again in the same room
+      if (!r || r.quick || !r.over || !r.game) return; const m = r.members.find(x => x.sid === c.id && !x.watch && !x.away); if (!m) return;
+      r.again = r.again || {}; r.again[m.sid] = 1; toRoom(r, 'room', pub(r));
+      const people = r.members.filter(x => !x.watch && !x.away);
+      if (people.length && people.every(x => r.again[x.sid])) { r.again = null; if (r.game) { r.game.stop(); r.game = null; } r.started = false; r.over = 0; toRoom(r, 'room', pub(r)); startGame(r, r.lastCfg || {}); }
+      return; }
+    case 'reopen': if (!r || r.host !== c.id) return; if (r.game) { r.game.stop(); r.game = null; } r.started = false; r.over = 0; r.again = null; return toRoom(r, 'room', pub(r));
     case 'ping': return reply({ ok: 1 }); // round 188: the game measures how long a message takes to go and come back
     case 'up': return; // (old app versions) the server sends the table now
     case 'act': { // a player's move: the server checks it against the rules and plays it
