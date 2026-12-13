@@ -41,10 +41,19 @@ const server = http.createServer((req, res) => {
   if (url.split('?')[0] === '/api/ice') { const urls = String(process.env.TURN_URLS || '').split(',').map(x => x.trim()).filter(Boolean);
     const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]; if (urls.length) ice.push({ urls, username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' });
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ice, relay: urls.length > 0 })) }
-  if (url.startsWith('/api/')) return ACC.http(req, res, url.split('?')[0]);
   // round 196: what the «watch» page shows for a game being played: the teams with their names and score, the pile, the mode
   const liveOf = r => { try { if (!r.started || !r.game || r.over) return null; const S = r.game.S, E = r.game.ctx.__ctx(); if (!S || !S.teams) return null;
     return { mode: S.cfg && S.cfg.mode || '2v2', decks: S.cfg && S.cfg.decks || 4, pile: S.draw ? S.draw.length : 0, teams: S.teams.map((t, k) => ({ names: S.players.filter(p => p.team === k).map(p => String(p.name || '').slice(0, 16)), score: E.teamScore(k) })) } } catch (e) { return null } };
+  // (14 Dec, owner) the admin page: every room open now, who is in it, who watches, the score (ADMIN_KEY or STATS_KEY; read only)
+  if (url === '/api/admin/rooms') { if (!STATS.okKey(req)) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end('{"err":"no"}') }
+    const kind = r => r.dw ? 'diwan' : r.quick ? 'quick' : r.priv ? 'private' : 'room';
+    const list = [...rooms.values()].map(r => ({ code: r.code, kind: kind(r), qmode: r.quick ? (r.qmode || '2v2') : '', started: !!r.started, over: !!r.over, size: r.size || 0,
+      host: (r.members.find(m => m.sid === r.host) || {}).name || '',
+      players: r.members.filter(m => !m.watch).map(m => ({ name: String(m.name || '').slice(0, 20), seat: m.seat, away: !!m.away, acc: !!(m.prof && m.prof.id) })),
+      watchers: r.members.filter(m => m.watch).map(m => String(m.name || '').slice(0, 20)), live: liveOf(r) }))
+      .sort((a, b) => (b.started - a.started) || (b.players.length - a.players.length));
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ at: Date.now(), connected: clients.size, rooms: list })) }
+  if (url.startsWith('/api/')) return ACC.http(req, res, url.split('?')[0]);
   if (url === '/rooms') { // live rooms list for the "rooms now" screen
     const list = [...rooms.values()].filter(r => !r.priv && !r.dw && !r.over).map(r => {
       const players = r.members.filter(m => !m.watch), host = r.members.find(m => m.sid === r.host);
