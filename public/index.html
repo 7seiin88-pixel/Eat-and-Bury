@@ -21730,5 +21730,66 @@ const go=()=>{mo.observe(document.body,{subtree:true,childList:true,characterDat
 if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
 if(typeof applyLang==='function'){const a=applyLang;applyLang=function(){const r=a.apply(this,arguments);walk(document.body);return r}}
 }catch(e){}})();
+try{
+// round 441 (13 Dec): «ثأر!» for everyone at a room table. At the end of a room game each player taps it; the faces show who agreed and «2 / 4»;
+// when every person at the table has agreed, the server starts the same game again in the same room (server 'again').
+(function(){
+const L=(en,ar)=>(typeof LANG!=='undefined'&&LANG==='ar')?ar:en;
+const D=n=>(typeof LANG!=='undefined'&&LANG==='ar')?String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):String(n);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let votes=[],mine=false,live=false;
+const roomOn=()=>typeof NET!=='undefined'&&NET.on&&!NET.quick&&!NET.dw;
+const people=()=>((typeof NET!=='undefined'&&NET.members)||[]).filter(m=>!m.watch&&!m.away);
+function paint(){const sh=document.getElementById('overSheet');if(!sh)return;let p=sh.querySelector('.ag441');
+  if(!roomOn()||!live){if(p)p.remove();return}
+  const old=sh.querySelector('.rm199');if(old)old.remove();
+  if(!p){p=document.createElement('div');p.className='ag441';const ag=document.getElementById('againBtn');(ag||sh.lastChild).before(p)}
+  const ppl=people(),n=ppl.filter(m=>votes.includes(m.sid)).length;
+  p.innerHTML=`<button type="button" class="b441" ${mine?'disabled':''}>⚔️ ${mine?L('Waiting for the others…','ننطر الباقين…'):L('Rematch! Play again','ثأر! العب مرة ثانية')}</button>`+
+   `<div class="f441">${ppl.map(m=>{const ok=votes.includes(m.sid);return `<span class="${ok?'ok':''}"><i>${esc((m.name||'?').trim().charAt(0))}</i>${ok?'<b>✓</b>':''}<em>${esc(m.name||'')}</em></span>`}).join('')}</div>`+
+   `<div class="c441">${D(n)} / ${D(ppl.length)} ${L('agreed','وافقوا')}</div>`;
+  const ag=document.getElementById('againBtn');if(ag)ag.hidden=true}
+function hook(){const h=typeof NET!=='undefined'&&NET.handlers&&NET.handlers.room;if(!h||h.__ag441)return;
+  const w=function(r){const out=h.apply(this,arguments);try{
+    if(r&&Array.isArray(r.again)){live=!!r.over;votes=r.again;if(!r.over){mine=false;votes=[]}}
+    if(r&&r.started&&!r.over){const o=document.getElementById('over');if(o&&!o.hidden&&mine)o.hidden=true;mine=false;votes=[]}
+    paint()}catch(e){}return out};w.__ag441=1;NET.handlers.room=w}
+setInterval(hook,1000);hook();
+if(typeof endGame==='function')endGame=(function(prev){return function(){const r=prev.apply(this,arguments);try{if(roomOn()){live=true;mine=false;votes=[];setTimeout(paint,90)}}catch(e){}return r}})(endGame);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.b441');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
+  if(mine)return;mine=true;try{netSend('again')}catch(x){}paint()},true);
+const st=document.createElement('style');st.textContent=`
+.ag441{margin:12px 0 0;padding:12px;border-radius:16px;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1px rgba(255,210,120,.25);text-align:center}
+.ag441 .b441{display:block;width:100%;padding:14px;border:0;border-radius:14px;font:900 17px "Cairo",system-ui,sans-serif;background:linear-gradient(180deg,#ffb06a,#e2583a);color:#fff;box-shadow:0 4px 14px rgba(226,88,58,.45)}
+.ag441 .b441[disabled]{background:linear-gradient(180deg,#6b5a4a,#4a3d33);box-shadow:none;opacity:.95}
+.ag441 .f441{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+.ag441 .f441 span{position:relative;display:flex;flex-direction:column;align-items:center;width:58px}
+.ag441 .f441 i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:900 18px "Cairo",system-ui,sans-serif;font-style:normal;background:radial-gradient(circle at 50% 35%,#fafafa,#cfcfd2);color:#5a2a1c;opacity:.55;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.ag441 .f441 span.ok i{opacity:1;box-shadow:0 0 0 3px #3ccf6e}
+.ag441 .f441 b{position:absolute;top:-4px;inset-inline-end:2px;width:20px;height:20px;border-radius:50%;background:#3ccf6e;color:#fff;font:900 13px/20px system-ui;text-align:center}
+.ag441 .f441 em{font:700 11px "Cairo",system-ui,sans-serif;font-style:normal;color:#f5e6cf;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.ag441 .c441{font:800 13px "Cairo",system-ui,sans-serif;color:#ffd98a}
+html body #setupForm .label{text-transform:none;letter-spacing:0}
+@media (min-width:640px) and (min-height:600px){html body #efDemo .efcard{--cw:124px}html body #efDemo .efcard .card{width:124px!important;height:176px!important}}
+@media (min-width:760px) and (min-height:600px){html.sk294 body #shop .rail300{width:96px!important}html.sk294 body #shop .rail300 button{font-size:13.5px!important;gap:5px!important;padding:10px 0!important}html.sk294 body #shop .rail300 svg{width:42px!important;height:42px!important}html.sk294 body #shop.r300>*:not(.head):not(.rail300){margin-right:110px!important}}`;document.head.appendChild(st);
+})();
+}catch(e){try{console.error('again441.js',e)}catch(_){}}
+try{
+// round 441b (13 Dec, owner 35): a store tile's name stays on one line. A long name («سلطان المهرجين», «الكلاسيكي الجليدي») used to break in two,
+// which pushed its price down and put the row out of line; now the name shrinks a little (down to 10px) so it fits on one line.
+(function(){
+const fit=()=>{try{const sh=document.getElementById('shop');if(!sh||sh.hidden)return;
+  sh.querySelectorAll('.item').forEach(it=>{if(!it.getBoundingClientRect().width)return;
+    it.querySelectorAll('span').forEach(s=>{if(s.children.length)return;const t=(s.textContent||'').trim();if(!t||/^[\d٠-٩,.\s%+×-]+$/.test(t))return;
+      const cs=getComputedStyle(s);if(cs.display==='none')return;const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.4;
+      if(s.getBoundingClientRect().height<lh*1.6)return;
+      let fs=parseFloat(cs.fontSize);s.style.whiteSpace='nowrap';s.style.display='inline-block';s.style.maxWidth='100%';
+      const box=it.getBoundingClientRect().width-6;let g=0;while(s.scrollWidth>box&&fs>8.5&&g++<16){fs-=.5;s.style.fontSize=fs+'px'}
+      if(s.scrollWidth>box){/* too long even small: two short lines, never cut */s.style.whiteSpace='normal';s.style.fontSize='10.5px';s.style.lineHeight='1.15';s.style.display='-webkit-box';s.style.webkitLineClamp='2';s.style.webkitBoxOrient='vertical';s.style.overflow='hidden'}s.dataset.f441='1'})})}catch(e){}};
+window.__fit441=fit;let t=0;const kick=()=>{clearTimeout(t);t=setTimeout(fit,30)};
+const go=()=>{const sh=document.getElementById('shop');if(!sh){setTimeout(go,500);return}new MutationObserver(kick).observe(sh,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class']});kick()};
+go();try{document.fonts&&document.fonts.addEventListener('loadingdone',kick);document.fonts&&document.fonts.ready.then(kick)}catch(e){}let w441=innerWidth;addEventListener('resize',()=>{if(innerWidth===w441)return;w441=innerWidth;document.querySelectorAll('#shop [data-f441]').forEach(s=>{s.removeAttribute('data-f441');s.style.fontSize='';s.style.whiteSpace='';s.style.display='';s.style.maxWidth=''});kick()});
+})();
+}catch(e){try{console.error('storename441.js',e)}catch(_){}}
 </script>
 </body></html>
