@@ -246,11 +246,12 @@ function onMessage2(c, { type, data = {}, rid }, past) {
       if (data && data.a === 'gift') STATS.bump('gifts'); return r.game.act(m.seat, data || {});
     }
     // round 360 (app, 10 Dec): the public chat on the home page — everyone who has it open hears everyone; the last 50 lines are kept
-    case 'gjoin': { c.gchat = true; return reply({ ok: true, list: GCHAT.slice(-50), n: [...clients.values()].filter(x => x.gchat).length }) }
+    case 'gjoin': { c.gchat = true; return reply({ ok: true, list: GCHAT.slice(-50), n: clients.size }) } // r449 (owner 14 Dec: «المتصلين واحد») everyone connected to the game now, not only those with the chat open
     case 'gleave': { c.gchat = false; return }
     case 'gsay': { const now = Date.now(); if (now - (c.gT || 0) < 1500) return; c.gT = now;
       const text = CLEAN.mask(String(data && data.text || '').replace(/\s+/g, ' ').trim().slice(0, 120)); if (!text) return;
-      const msg = { from: clean(data && data.name || (c.pubProf && c.pubProf.name) || ''), aid: c.aid || null, text, t: now, id: crypto.randomBytes(5).toString('hex') };
+      if (c.gLast === text && now - (c.gLastT || 0) < 60000) return; c.gLast = text; c.gLastT = now; // r449: the same words twice in a row are not sent again
+      const msg = { from: clean(data && data.name || (c.pubProf && c.pubProf.name) || ''), aid: c.aid || null, text, t: now, n: clients.size, id: crypto.randomBytes(5).toString('hex') };
       GCHAT.push(msg); if (GCHAT.length > 50) GCHAT.shift();
       for (const x of clients.values()) if (x.gchat) send(x, 'gchat', msg); return }
     case 'lchat': { // chat in the room page before the game starts
