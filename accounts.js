@@ -5,7 +5,7 @@
 const crypto = require('crypto'), fs = require('fs'), path = require('path');
 const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, 'catalog.json'), 'utf8'));
 const TEST_MODE = process.env.TEST_MODE !== 'off'; // test phase: everyone starts with 50,000 rupees
-const START_RUPEES = TEST_MODE ? 100000 : 500;
+const START_RUPEES = TEST_MODE ? 100000 : 1000; // (14 Dec, owner) a new player starts with 1,000 at launch (testing keeps 100,000)
 const VIP_DAYS = 30, VIP_TEST_PRICE = 5000; // VIP: $4.99 a month in the App Store; while testing it is bought with rupees
 const isVip = a => (a.vip || 0) > Date.now();
 const DAILY = 50, OFFLINE_CAP = 60; // daily gift; rupees a day from games against the computer
