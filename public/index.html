@@ -17995,7 +17995,7 @@ FXS.bloodfire=function(x,y,p){FXE.flash('rgba(255,40,60,0.42)',1,.35);FXE.shake(
   for(let k=0;k<46;k++)FXE.add({type:'glow',x:x+R(-50,50),y:y+R(-5,25),col:`hsla(${R(345,360)|0},100%,${R(45,60)|0}%,1)`,size:R(.6,1)*30,size2:4,vx:R(-30,30),vy:R(-180,-60),ay:-90,drag:.97,life:R(.55,1.05),delay:R(0,.3)});
   FXE.add({type:'glow',x,y:y-120,col:'rgba(230,40,60,1)',size:30,size2:78,life:1.6,fade:1.2,delay:.05});FXE.add({type:'glow',x,y:y-120,col:'rgba(255,200,180,1)',size:16,size2:36,life:1.4,fade:1.2,delay:.05});
   bats(x,y,18,240,true);blood(x,y,14);mist(x,y,6,'rgba(120,0,20,0.6)')};
-if(typeof EFX!=='undefined'&&!EFX.some(x=>x.id==='bats'))EFX.push({id:'bats',en:'Dracula bats',ar:'خفافيش دراكولا',cost:900});
+if(typeof EFX!=='undefined'&&!EFX.some(x=>x.id==='bats'))EFX.push({id:'bats',en:'Dracula bats',ar:'خفافيش دراكولا',cost:900});/* r449 (owner 14 Dec: «دراكولا ك قيمه مفروض يروح فوق») the shop lists stay cheapest first after the late additions */try{[typeof EFX!=='undefined'?EFX:null,typeof SFX!=='undefined'?SFX:null].forEach(L=>{if(!L)return;const o=L.slice();L.sort((a,b)=>((a.cost||0)-(b.cost||0))||(o.indexOf(a)-o.indexOf(b)))})}catch(e){}
 if(typeof SFX!=='undefined'&&!SFX.some(x=>x.id==='bloodfire'))SFX.push({id:'bloodfire',en:'Dracula fire',ar:'نار دراكولا',cost:3200});
 try{const fi=fxIcon;fxIcon=function(id){return id==='bats'?'<b>🦇</b>':id==='bloodfire'?'<b>🩸</b>':fi(id)}}catch(e){}
 // their sounds: wings and a low note for the bats; a deep boom, wings and a dark organ for the fire
@@ -21770,7 +21770,7 @@ const st=document.createElement('style');st.textContent=`
 .ag441 .f441 em{font:700 11px "Cairo",system-ui,sans-serif;font-style:normal;color:#f5e6cf;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
 .ag441 .c441{font:800 13px "Cairo",system-ui,sans-serif;color:#ffd98a}
 html body #setupForm .label{text-transform:none;letter-spacing:0}
-@media (min-width:640px) and (min-height:600px){html body #efDemo .efcard{--cw:124px}html body #efDemo .efcard .card{width:124px!important;height:176px!important}}
+@media (min-width:640px) and (min-height:600px){html body #efDemo .efcard{--cw:108px}html body #efDemo .efcard .card{width:108px!important;height:153px!important}}
 @media (min-width:760px) and (min-height:600px){html.sk294 body #shop .rail300{width:96px!important}html.sk294 body #shop .rail300 button{font-size:13.5px!important;gap:5px!important;padding:10px 0!important}html.sk294 body #shop .rail300 svg{width:42px!important;height:42px!important}html.sk294 body #shop.r300>*:not(.head):not(.rail300){margin-right:110px!important}}`;document.head.appendChild(st);
 })();
 }catch(e){try{console.error('again441.js',e)}catch(_){}}
