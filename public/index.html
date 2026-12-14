@@ -21780,11 +21780,12 @@ try{
 (function(){
 const fit=()=>{try{const sh=document.getElementById('shop');if(!sh||sh.hidden)return;
   sh.querySelectorAll('.item').forEach(it=>{if(!it.getBoundingClientRect().width)return;
-    it.querySelectorAll('span').forEach(s=>{if(s.children.length)return;const t=(s.textContent||'').trim();if(!t||/^[\d٠-٩,.\s%+×-]+$/.test(t))return;
+    it.querySelectorAll('span,b,strong,em,div,p').forEach(s=>{if(s.children.length)return;const t=(s.textContent||'').trim();if(!t||/^[\d٠-٩,.\s%+×-]+$/.test(t))return;
       const cs=getComputedStyle(s);if(cs.display==='none')return;const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.4;
-      if(s.getBoundingClientRect().height<lh*1.6)return;
+      /* r449b (owner 14 Dec: «تكسير الكريستال طالعه بره المربع») a name that stays on one line but runs out of its tile is fitted too */const ir=it.getBoundingClientRect(),sr=s.getBoundingClientRect(),out=s.scrollWidth>ir.width-16||sr.left<ir.left+4||sr.right>ir.right-4;
+      if(sr.height<lh*1.6&&!out)return;
       let fs=parseFloat(cs.fontSize);s.style.whiteSpace='nowrap';s.style.display='inline-block';s.style.maxWidth='100%';
-      const box=it.getBoundingClientRect().width-6;let g=0;while(s.scrollWidth>box&&fs>8.5&&g++<16){fs-=.5;s.style.fontSize=fs+'px'}
+      const box=it.getBoundingClientRect().width-16;let g=0;while(s.scrollWidth>box&&fs>8.5&&g++<16){fs-=.5;s.style.fontSize=fs+'px'}
       if(s.scrollWidth>box){/* too long even small: two short lines, never cut */s.style.whiteSpace='normal';s.style.fontSize='10.5px';s.style.lineHeight='1.15';s.style.display='-webkit-box';s.style.webkitLineClamp='2';s.style.webkitBoxOrient='vertical';s.style.overflow='hidden'}s.dataset.f441='1'})})}catch(e){}};
 window.__fit441=fit;let t=0;const kick=()=>{clearTimeout(t);t=setTimeout(fit,30)};
 const go=()=>{const sh=document.getElementById('shop');if(!sh){setTimeout(go,500);return}new MutationObserver(kick).observe(sh,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class']});kick()};
