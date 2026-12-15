@@ -8,7 +8,9 @@ const TEST_MODE = process.env.TEST_MODE !== 'off'; // test phase: everyone start
 const START_RUPEES = TEST_MODE ? 100000 : 1000; // (14 Dec, owner) a new player starts with 1,000 at launch (testing keeps 100,000)
 const VIP_DAYS = 30, VIP_TEST_PRICE = 5000; // VIP: $4.99 a month in the App Store; while testing it is bought with rupees
 const isVip = a => (a.vip || 0) > Date.now();
-const DAILY = 50, OFFLINE_CAP = 60; // daily gift; rupees a day from games against the computer
+const OFFLINE_CAP = 60; // rupees a day from games against the computer
+// (15 Dec, owner + marketing) the daily gift, the same in the app and on the web: seven days in a row, VIP double; a missed day starts again at day 1, and after day 7 a new week starts. The server counts the days (Kuwait midnight).
+const DAILY7 = [25, 50, 50, 75, 75, 100, 200];
 const hash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const today = () => new Date().toISOString().slice(0, 10);
 const levelOf = xp => 1 + Math.floor(Math.sqrt((xp || 0) / 40));
@@ -193,10 +195,13 @@ function cashSale(now) { // -> { bonus, ends } while a weekend sale runs, else n
 }
 function cashierOf(a) { const s = cashSale(); return { packs: CASH_PACKS, first: !a.w.topped, bonus: s ? s.bonus : 0, ends: s ? s.ends : 0 } }
 const cashGives = (a, n) => { const c = cashierOf(a); return Math.round(n * (c.first ? 2 : 1 + c.bonus)) }; // the first top-up is doubled; the weekend bonus does not stack on it
-function daily(a) { const d = today(); if (a.w.day !== d) { a.w.day = d; try { require('./stats').cameBack(a.created) } catch (e) {} const g = DAILY * (isVip(a) ? 2 : 1); credit(a, g); return g } return 0 }
+function daily(a) { const d = kwDay(); if (a.w.day === d) return 0; const y = new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+  const step = a.w.day === y && (a.w.dstep || 0) < DAILY7.length ? (a.w.dstep || 0) + 1 : 1; a.w.day = d; a.w.dstep = step;
+  try { require('./stats').cameBack(a.created) } catch (e) {} const g = DAILY7[step - 1] * (isVip(a) ? 2 : 1); credit(a, g); a.w.dlast = { n: g, step }; return g }
+const daily7 = a => ({ days: DAILY7.map(n => n * (isVip(a) ? 2 : 1)), step: a.w.dstep || 0, today: a.w.day === kwDay() })
 // what the phone gets
 const maskMail = m => { m = String(m || ''); const k = m.indexOf('@'); return k < 1 ? '' : m[0] + '***' + m.slice(k) };
-function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0 }, offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
+function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0 }, daily7: daily7(a), offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
 function pub(a) { return { id: a.id, soc: a.prof.soc || {}, name: a.prof.name, av: a.prof.av, flag: a.prof.flag, frame: a.prof.frame, efx: a.prof.efx, sfx: a.prof.sfx || 'plain', bub: a.prof.bub || 'plain', hit: a.prof.hit || 'classic', kit: { theme: (a.prof.prefs || {}).theme || '', back: (a.prof.prefs || {}).back || '', face: (a.prof.prefs || {}).face || '', joker: (a.prof.prefs || {}).joker || '' }, auto: a.prof.auto, level: levelOf(a.st.xp), games: a.st.games, wins: a.st.wins, wars: a.st.wars, rp: a.st.rp, streak: a.st.streak, tauf: a.st.tauf, bestStreak: a.st.bestStreak || 0, last: a.st.last || [], fav: favOf(a.st), bd: (a.w.owned || []).filter(x => /^bd-/.test(x)).map(x => x.slice(3)).slice(0, 80), vip: isVip(a), verified: !!a.verified, title: titleOf(a) } }
 
 // ---------- what a phone may ask ----------
@@ -412,7 +417,7 @@ async function http(req, res, url) {
     if (url.startsWith('/api/gift/')) { const r = await giftHttp(a, url, req.method === 'POST' ? body : null, send); if (r !== null) return r }
     if (url === '/api/xfer/make' && req.method === 'POST') { const now = Date.now(); for (const [k, v] of XFER) if (now > v.until || v.id === a.id) XFER.delete(k);
       let code; do { code = body.long ? crypto.randomBytes(18).toString('base64url') : String(crypto.randomInt(100000, 1000000)) } while (XFER.has(code)); XFER.set(code, { id: a.id, token: tok, until: now + (body.long ? 120000 : 600000) }); return send(200, { code, min: 10 }) }
-    if (url === '/api/me') { const gin = (await store.giftsTo(a.id, true)).length; const sz = season(a); const g = daily(a); const got = checkAch(a); let tt = false; if (TEST_MODE && !a.w.t100) { a.w.t100 = 1; tt = true; if (a.w.tokens < 100000) credit(a, 100000 - a.w.tokens) } /* test phase: everyone is topped up to 100,000 once */ if (g || got.length || sz || tt) await store.put(a); return send(200, { ...me(a, g || got.length || sz ? { daily: g, ach: got, season: sz } : null), giftIn: gin }) }
+    if (url === '/api/me') { const gin = (await store.giftsTo(a.id, true)).length; const sz = season(a); const g = daily(a); const got = checkAch(a); let tt = false; if (TEST_MODE && !a.w.t100) { a.w.t100 = 1; tt = true; if (a.w.tokens < 100000) credit(a, 100000 - a.w.tokens) } /* test phase: everyone is topped up to 100,000 once */ if (g || got.length || sz || tt) await store.put(a); return send(200, { ...me(a, g || got.length || sz ? { daily: g, dstep: g ? a.w.dstep : 0, ach: got, season: sz } : null), giftIn: gin }) }
     if (url === '/api/top') { const list = await store.top(50); const mine = await store.above(a.st.rp || 0);
       return send(200, { me: { pos: mine + 1, rp: a.st.rp || 0 }, list: list.map((x, k) => ({ pos: k + 1, id: x.id === a.id ? 'me' : '', name: x.prof.name || 'لاعب', av: /^p:/.test(x.prof.av || '') ? x.prof.av : (x.prof.av && x.prof.av.length < 40000 ? x.prof.av : 'p:0'), flag: x.prof.flag, rp: x.st.rp || 0, vip: isVip(x), verified: !!x.verified, title: titleOf(x) })) }) }
 
