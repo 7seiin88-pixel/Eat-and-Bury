@@ -9722,7 +9722,7 @@ function more(id,name){const isF=data&&data.friends.some(f=>f.id===id);
   ask3([isF?['unfriend',L('Remove friend','احذف من الأصدقاء')]:null,['report',L('Report','بلاغ')],['block',L('Block','حظر')]].filter(Boolean),name).then(async k=>{
     if(k==='unfriend'){await api('/api/so/unfriend',{id});toast(L('Removed','انحذف'));backToList()}
     if(k==='report')openReport(id,name,{where:'friends'});
-    if(k==='block'){await api('/api/so/block',{id});toast(L('Blocked. They cannot message or add you.','انحظر. ما يقدر يراسلك ولا يضيفك.'));backToList()}})}
+    if(k==='block'&&await ebAsk(L('Block him? He will not be able to message or add you.','متأكد تبي تحظره؟ ما راح يقدر يراسلك ولا يضيفك.'),L('Block','احظره'),L('No','لا'))){await api('/api/so/block',{id});toast(L('Blocked. They cannot message or add you.','انحظر. ما يقدر يراسلك ولا يضيفك.'));backToList()}})}
 function ask3(items,title){return new Promise(res=>{const d=document.createElement('div');d.className='so-pop';d.dir=LANG==='ar'?'rtl':'ltr';
   d.innerHTML=`<div class="so-pbox"><b>${esc2(title||'')}</b>${items.map(([k,t])=>`<button type="button" data-k="${k}" class="${k==='block'||k==='report'?'red':''}">${t}</button>`).join('')}<button type="button" data-k="" class="dim">${L('Cancel','إلغاء')}</button></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b&&e.target!==d)return;d.remove();res(b?b.dataset.k:'')});document.body.appendChild(d)})}
@@ -10724,7 +10724,7 @@ sh.addEventListener('submit',async e=>{e.preventDefault();const t=(document.getE
   if(t.length<3){toast(L('Write your message first','اكتب رسالتك أول'));return}
   if(typeof ACCT==='undefined'||!ACCT.on){toast(L('No connection: try again when you are online','ما في اتصال: جرب مرة ثانية وانت متصل'));return}
   const go=sh.querySelector('.go');go.disabled=true;let ver='';try{ver=EB_VERSION}catch(_){}
-  try{const r=await api('/api/so/feedback',{kind,text:t,contact:c,ver});if(r&&r.ok){sh.hidden=true;toast(L('Sent. Thank you!','وصلت رسالتك، مشكور!'))}else toast(r&&r.err==='slow'?L('You sent a lot. Try later.','دزيت وايد، جرب بعدين.'):L('Could not send','ما انرسلت'))}catch(err){toast(L('Could not send','ما انرسلت'))}go.disabled=false});
+  try{const r=await api('/api/so/feedback',{kind,text:t,contact:c,ver});if(r&&r.ok){sh.hidden=true;toast(L('We got your message, thank you!','وصلتنا رسالتك، مشكور!'))}else toast(r&&r.err==='slow'?L('You sent a lot. Try later.','دزيت وايد، جرب بعدين.'):L('Could not send','ما انرسلت')+' · '+L('error: ','رقم الخطأ: ')+((r&&r.err)||'SRV'))}catch(err){toast(L('Could not send','ما انرسلت')+' · '+L('error: ','رقم الخطأ: ')+'NET')}go.disabled=false});
 // the button: main screen footer + profile page
 const add=window.__sy310f=()=>{try{const f=document.querySelector('#home .h2-foot');if(f&&!f.querySelector('[data-fb]')){const b=document.createElement('button');b.type='button';b.dataset.fb='1';b.innerHTML=`<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${L('Suggestions','اقتراحات وتواصل')}`;f.appendChild(b)}}catch(e){}};
 if(typeof renderHome==='function')renderHome=(function(p){return function(){const r=p.apply(this,arguments);add();return r}})(renderHome);setInterval(add,900);
@@ -19571,7 +19571,7 @@ const local=()=>{try{return location.protocol==='file:'||/^(localhost|127\.0\.0\
 const agreed=()=>{try{if(window.__forceTerms)return localStorage.getItem(KEY)===VER;if(local())return true;if(localStorage.getItem(KEY)===VER)return true;return !!(typeof ACCT!=='undefined'&&ACCT.me&&ACCT.me.terms)}catch(e){return false}};
 let waiters=[];
 function ask(){return new Promise(res=>{if(agreed())return res(true);waiters.push(res);if(document.getElementById('tm348'))return;const d=document.createElement('div');d.id='tm348';d.dir=typeof LANG!=='undefined'&&LANG==='en'?'ltr':'rtl';
-  d.innerHTML='<div class="bx"><h3>'+T('Before you play online','قبل ما تلعب أونلاين')+'</h3><p>'+T('In rooms, chat and voice you are with other people. By continuing you agree to the terms of use:','بالغرف والدردشة والمايك انت مع ناس ثانين. إذا كملت فانت موافق على شروط الاستخدام:')+'</p><ul><li>'+T('No insults, racism, harassment or indecent words, names or pictures.','ممنوع السب والعنصرية والتحرش، والكلام أو الأسامي أو الصور الخادشة.')+'</li><li>'+T('You can report and block any player.','تقدر تبلّغ عن أي لاعب وتحظره.')+'</li><li>'+T('Reports are reviewed within 24 hours. Abusers are removed from rooms, chat and voice.','البلاغات تنراجع خلال ٢٤ ساعة، والمسيء ينمنع من الغرف والدردشة والمايك.')+'</li></ul><p><a href="terms.html" target="_blank" rel="noopener">'+T('Terms of use','شروط الاستخدام')+'</a> · <a href="privacy.html" target="_blank" rel="noopener">'+T('Privacy','الخصوصية')+'</a></p><div class="bt"><button type="button" class="ok">'+T('I agree','موافق')+'</button><button type="button" class="no">'+T('Not now','مو الحين')+'</button></div></div>';
+  d.innerHTML='<div class="bx"><h3>'+T('Before you play online','قبل ما تلعب أونلاين')+'</h3><p>'+T('In rooms, chat and voice you are with other people. By continuing you agree to the terms of use:','بالغرف والدردشة والمايك انت مع ناس ثانين. إذا كملت فانت موافق على شروط الاستخدام:')+'</p><ul><li>'+T('No insults, racism, harassment or indecent words, names or pictures.','ممنوع السب والعنصرية والتحرش، والكلام أو الأسامي أو الصور الخادشة.')+'</li><li>'+T('You can report and block any player.','تقدر تبلّغ عن أي لاعب وتحظره.')+'</li><li>'+T('Reports are reviewed within 24 hours. Abusers are removed from rooms, chat and voice.','البلاغات تنراجع خلال ٢٤ ساعة، والمسيء ينمنع من الغرف والدردشة والمايك.')+'</li><li>'+T('You must be 13 or older.','لازم يكون عمرك 13 سنة أو أكثر.')+'</li></ul><p><a href="terms.html" target="_blank" rel="noopener">'+T('Terms of use','شروط الاستخدام')+'</a> · <a href="privacy.html" target="_blank" rel="noopener">'+T('Privacy','الخصوصية')+'</a></p><div class="bt"><button type="button" class="ok">'+T('I agree','موافق')+'</button><button type="button" class="no">'+T('Not now','مو الحين')+'</button></div></div>';
   d.addEventListener('click',e=>{const ok=e.target.closest('.ok'),no=e.target.closest('.no');if(!ok&&!no)return;d.remove();const w=waiters;waiters=[];if(ok){try{localStorage.setItem(KEY,VER)}catch(x){}try{if(typeof ACCT!=='undefined'&&ACCT.on&&typeof api==='function')api('/api/terms',{}).then(m=>{try{if(m&&m.id&&typeof applyMe==='function')applyMe(m)}catch(x){}}).catch(()=>{})}catch(x){}}w.forEach(f=>f(!!ok))});document.body.appendChild(d)})}
 window.__terms348={ask,agreed};
 /* every way into online play: the tap waits for the answer, then goes on by itself */
@@ -22065,6 +22065,17 @@ const on=()=>{try{return typeof ACCT!=='undefined'&&ACCT.me&&ACCT.me.vip>Date.no
 function apply(){try{if(typeof THEMES==='undefined')return;const v=on();THEMES.forEach(x=>{if(x.base==null)x.base=x.cost;x.cost=v&&!x.vip&&x.base>0?Math.max(10,Math.round(x.base*.8/10)*10):x.base})}catch(e){}}
 try{if(typeof applyMe==='function')applyMe=(function(p){return function(){const r=p.apply(this,arguments);apply();return r}})(applyMe)}catch(e){}
 apply();setTimeout(apply,3000);
+})();
+</script>
+<script id="sup16">
+/* (15 Dec, support) not enough rupees: the message comes with «اشحن», which opens the money exchange; an error shows its code */
+(function(){
+const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar;
+const SHORT=/روبيات كافية|روبياتك ما تكفي|روبية كافية|Not enough rupees/;
+try{const T0=toast;toast=function(txt){const r=T0.apply(this,arguments);try{if(SHORT.test(String(txt))&&!document.querySelector('.sup16')){const b=document.createElement('div');b.className='sup16';b.dir=LL('ltr','rtl');
+  b.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:9500;display:flex;gap:10px;align-items:center;background:#24100b;border:1.5px solid #e0a445;border-radius:16px;padding:8px 10px;color:#f4ead6;font:800 13px inherit;font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.5)';
+  b.innerHTML=`<span>${LL('Not enough rupees','روبياتك ما تكفي')}</span><button type="button" style="border:0;border-radius:14px;padding:7px 14px;font:900 13px inherit;font-family:inherit;background:linear-gradient(#ffe08c,#dba345);color:#331a0a">${LL('Top up','اشحن')}</button>`;
+  document.body.appendChild(b);const t=setTimeout(()=>b.remove(),5000);b.querySelector('button').onclick=()=>{clearTimeout(t);b.remove();try{document.querySelectorAll('.overlay:not([hidden])').forEach(o=>{if(o.id!=='shopSheet')o.hidden=true});openShop('store')}catch(e){}}}}catch(e){}return r}}catch(e){}
 })();
 </script>
 </body></html>
