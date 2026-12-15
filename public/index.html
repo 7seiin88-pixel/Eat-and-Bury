@@ -19421,7 +19421,7 @@ setInterval(()=>{try{const t=document.querySelector('#shop .of337 .tm');if(!t||!
 function ask(id){const o=offers(),x=info(id);if(!o||!x||!o.ids.includes(id))return;if((WAL.owned||[]).includes(id))return;const price=o.prices[id];
   if(WAL.tokens<price){try{toast(T('Not enough rupees','روبياتك ما تكفي'))}catch(e){}return}
   const old=document.getElementById('of337ask');if(old)old.remove();const d=document.createElement('div');d.id='of337ask';d.dir=typeof LANG!=='undefined'&&LANG==='en'?'ltr':'rtl';
-  d.innerHTML='<div class="bx"><h3>'+esc(x.name)+'</h3><p>'+x.kind+' · <s>'+num(o.was[id])+'</s> <b>'+num(price)+'</b></p><div class="bt"><button type="button" class="ok">'+T('Buy','اشترِ')+'</button><button type="button" class="no">'+T('Close','سَكِر')+'</button></div></div>';
+  d.innerHTML='<div class="bx"><h3>'+esc(x.name)+'</h3><p>'+x.kind+' · <s>'+num(o.was[id])+'</s> <b>'+num(price)+'</b><br><small style="opacity:.8">'+T('Your balance after: ','رصيدك بعدها: ')+num(WAL.tokens-price)+'</small></p><div class="bt"><button type="button" class="ok">'+T('Buy','اشترِ')+'</button><button type="button" class="no">'+T('Close','سَكِر')+'</button></div></div>';
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.no')){d.remove();return}if(e.target.closest('.ok')){d.remove();const o2=offers();if(!o2||!o2.ids.includes(id)||(WAL.owned||[]).includes(id)||WAL.tokens<o2.prices[id])return;
     WAL.tokens-=o2.prices[id];WAL.owned.push(id);try{saveWal()}catch(x){}try{toast(T('Bought: ','اشتريت: ')+x.name)}catch(x){}try{renderShop()}catch(x){}}});document.body.appendChild(d)}
 addEventListener('click',e=>{try{const t=e.target.closest&&e.target.closest('#shop .of337 [data-o337]');if(!t)return;e.preventDefault();e.stopPropagation();ask(t.dataset.o337)}catch(x){}},true);
@@ -22276,6 +22276,38 @@ function fix(){try{const sh=document.getElementById('shop');if(!sh)return;const 
   if(!sh.querySelector(':scope>.of337')&&typeof window.__of337==='function'){window.__of337();const o=sh.querySelector(':scope>.of337');if(o&&o.nextElementSibling!==bd)bd.before(o)}
   const bal=bd.querySelector('.bal');if(bal){const t='<i class="cn"></i> '+(+WAL.tokens||0).toLocaleString('en');if(!bal.classList.contains('bal16'))bal.classList.add('bal16');if(bal.innerHTML!==t)bal.innerHTML=t}}catch(e){}}
 try{new MutationObserver(()=>{fix();bank()}).observe(document.body,{childList:true,subtree:true})}catch(e){setInterval(()=>{fix();bank()},800)}
+})();
+</script>
+<script id="buy16">
+/* (16 Dec, design 16, support + legal) every purchase in the shop asks first: the thing, its price and the balance after.
+   When the rupees are not enough, the answer is «اشحن» to the money exchange instead of a purchase that fails. */
+(function(){
+const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar, N=n=>(+n||0).toLocaleString('en');
+const own=id=>(WAL.owned||[]).includes(id);
+const nm=x=>x?(LL(x.en||x.name||x.ar||'',x.ar||x.name||x.en||'')):'';
+function what(t){ // → {name, cost, owned} or null (not a purchase this module watches)
+  try{
+    if(t.dataset.efbuy){const x=(typeof EFX!=='undefined'?EFX:[]).find(z=>z.id===t.dataset.efbuy);return x&&{name:nm(x),cost:x.cost,owned:own('efx-'+x.id)}}
+    if(t.dataset.tbuy){const x=THEMES.find(z=>z.id===t.dataset.tbuy);return x&&{name:nm(x),cost:x.cost,owned:!x.cost||own(x.id)}}
+    if(t.dataset.tpvbuy&&typeof tpv!=='undefined'&&tpv){const x=THEMES.find(z=>z.id===tpv.id);return x&&{name:nm(x),cost:x.cost,owned:!x.cost||own(x.id)}}
+    if(t.dataset.skin){const [k,id]=t.dataset.skin.split(':'),x=(k==='theme'?THEMES:BACKS).find(z=>z.id===id);return x&&{name:nm(x),cost:x.cost,owned:!x.cost||own(id)}}
+    if(t.dataset.face){const x=(typeof FACES_STYLES!=='undefined'?FACES_STYLES:[]).find(z=>z.id===t.dataset.face);return x&&{name:nm(x),cost:x.cost||0,owned:!x.cost||own(x.id)}}
+    if(t.dataset.joker){const x=(typeof JOKERS!=='undefined'?JOKERS:[]).find(z=>z.id===t.dataset.joker);return x&&{name:nm(x),cost:x.cost||0,owned:!x.cost||own(x.id)}}
+    if(t.dataset.frame){const x=FRAMES.find(z=>z.id===t.dataset.frame);return x&&{name:nm(x),cost:x.cost||0,owned:!x.cost||own('fr-'+x.id)}}
+    if(t.dataset.bdbuy){const tile=t.closest('.bdc,.item,div');const tx=tile?tile.innerText:'';const m=tx.match(/([\d,]{3,})\s*(?:روبية|rupees)/);const name=tile&&tile.querySelector('b,strong,h4');return m?{name:name?name.textContent.trim():'',cost:+m[1].replace(/,/g,''),owned:own('bd-'+t.dataset.bdbuy)}:null}
+  }catch(e){}return null}
+let pass=null;
+function short(x){const d=document.createElement('div');d.className='bs16';d.dir=LL('ltr','rtl');
+  d.innerHTML=`<div class="bx"><h3>${LL('Not enough rupees','روبياتك ما تكفي')}</h3><p>${LL(`${x.name} costs ${N(x.cost)}. Your balance is ${N(WAL.tokens)}.`,`«${x.name}» بـ ${N(x.cost)}، ورصيدك ${N(WAL.tokens)}.`)}</p><div class="bt"><button type="button" class="ok">${LL('Top up','اشحن')}</button><button type="button" class="no">${LL('Not now','مو الحين')}</button></div></div>`;
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.no'))return d.remove();if(e.target.closest('.ok')){d.remove();try{document.querySelectorAll('.overlay:not([hidden])').forEach(o=>{if(o.id!=='shopSheet')o.hidden=true});openShop('store')}catch(x){}}});document.body.appendChild(d)}
+window.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-efbuy],[data-tbuy],[data-tpvbuy],[data-skin],[data-face],[data-joker],[data-frame],[data-bdbuy]');if(!t)return;
+  if(pass===t){pass=null;return} // the purchase the player said yes to
+  const x=what(t);if(!x||x.owned||!(x.cost>0))return; // owned, free or not known: as before
+  e.stopImmediatePropagation();e.preventDefault();
+  if((+WAL.tokens||0)<x.cost)return short(x);
+  const ok=await ebAsk(LL(`Buy «${x.name}» for ${N(x.cost)} rupees?<br><small>Your balance after: ${N(WAL.tokens-x.cost)}</small>`,`تشتري «${x.name}» بـ ${N(x.cost)} روبية؟<br><small>رصيدك بعدها: ${N(WAL.tokens-x.cost)}</small>`),LL('Yes, buy','إي، اشتره'),LL('No','لا'));
+  if(ok){pass=t;t.click()}},true);
+const st=document.createElement('style');st.textContent=`.bs16{position:fixed;inset:0;z-index:9500;background:rgba(10,2,4,.72);display:flex;align-items:center;justify-content:center;padding:20px}.bs16 .bx{width:min(360px,100%);background:#24100b;border:2px solid #e0a445;border-radius:20px;padding:18px;color:#f4ead6;text-align:center}.bs16 h3{margin:0 0 8px;color:#ffe08a}.bs16 p{font-size:14px;line-height:1.7;margin:0 0 14px}.bs16 .bt{display:flex;gap:8px}.bs16 button{flex:1;height:46px;border-radius:23px;font:900 15px inherit;font-family:inherit;cursor:pointer}.bs16 .ok{border:0;background:linear-gradient(#ffe08c,#dba345);color:#331a0a}.bs16 .no{background:transparent;color:#f2d27a;border:1.5px solid #c9a04a}#ebAsk small{opacity:.8;font-size:12.5px}`;document.head.appendChild(st);
 })();
 </script>
 </body></html>
