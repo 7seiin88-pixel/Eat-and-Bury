@@ -6,7 +6,8 @@ const CLEAN = (() => { try { return require('./clean') } catch (e) { return { ma
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const CORE = fs.readFileSync(path.join(__dirname, 'engine_core.js'), 'utf8');
 const SCRIPT = new vm.Script(CORE + '\n;function __getS(){return S}\nfunction __setGen(){gen++}\nfunction __ctx(){return {sum,teamScore,nextIdx,isLone,ORDER,canThrow,throwable,mustNow,mustEat,canSleep,onGround}}\n', { filename: 'engine_core.js' });
-const TURN_MS = 10000, AWAY_MS = 4000, IDLE_KICK = 3, WAR_GRACE = 300;   // (11 Dec) three turns in a row played by the computer: out
+const TURN_MS = 10000, AWAY_MS = 4000, IDLE_KICK = 3, WAR_GRACE = 300;
+const WATCH_DELAY = 30000; // (15 Dec, owner with «متأكد؟») a watcher sees the game 30 seconds late, and never the players' hidden cards, so nobody can pass them on   // (11 Dec) three turns in a row played by the computer: out
 // the legend computer thinks in a helper thread (mcworker.js); if it is busy or late the computer plays as the pro would
 const MCSTAT = { ask: 0, used: 0, late: 0, err: 0 };
 let MCW = null, MCSEQ = 0, MCWAIT = new Map(), MCDEAD = false;
@@ -88,7 +89,8 @@ class Game {
   member(seat) { return this.room.members.find(m => !m.watch && m.seat === seat) }
   // the clock: war windows and turn timers
   tick() {
-    const S = this.S; if (!S || this.dead) return; const now = Date.now();
+    if (this.dead) return; try { this.watchOut() } catch (e) { console.error('watch', e) }
+    const S = this.S; if (!S) return; const now = Date.now();
     if (S.war && S.war.deadline && now >= S.war.deadline + WAR_GRACE) { this.ctx.resolveWar(); return }   // (11 Dec) a cut pressed in time but still on its way is taken
     const key = S.moves + '|' + S.phase + '|' + S.turn;
     if (key !== this.turnKey) { this.turnKey = key; const p = S.players[S.turn];
@@ -133,7 +135,7 @@ class Game {
   viewFor(k, watcher) {
     const S = this.S, n = S.players.length, r = i => (i - k + n) % n, me = S.players[k], myTeam = me.team, solo = S.cfg.mode === 'solo' || S.cfg.mode === '1v1';
     const tm = t => solo ? (t - k + n) % n : (t - myTeam + 2) % 2; const players = [];
-    S.players.forEach((p, i) => { players[r(i)] = { name: p.name, f: p.f, team: tm(p.team), human: i === k && !watcher, pile: p.pile, hand: i === k || watcher ? p.hand : p.hand.map(() => ({ id: -1, r: '?', s: '' })) } });
+    S.players.forEach((p, i) => { players[r(i)] = { name: p.name, f: p.f, team: tm(p.team), human: i === k && !watcher, pile: p.pile, hand: i === k && !watcher ? p.hand : p.hand.map(() => ({ id: -1, r: '?', s: '' })) } });
     const teams = solo ? S.teams.map((t, i) => S.teams[(i + k) % n]) : S.teams;
     const now = Date.now(), w = S.war && { ...S.war, orig: r(S.war.orig), leader: r(S.war.leader), victims: S.war.victims.map(r), fromPiles: S.war.fromPiles.map(x => ({ j: r(x.j), cards: x.cards })), left: Math.max(0, S.war.deadline - now), deadline: 0 };
     const stats = S.stats ? S.players.map((_, j) => S.stats[(j + k) % n]) : undefined;
@@ -143,15 +145,21 @@ class Game {
   // round 198: every player's cards through the game, sent to each player only when the game is over, so his replay shows all hands face up
   recHands() { const S = this.S; if (!S || !S.players) return; const cs = c => c ? (c.r === 'JK' ? 'JK' : c.r + c.s) : '', h = S.players.map(p => (p.hand || []).map(cs)), j = JSON.stringify(h);
     if (j === this.lastHands) return; this.lastHands = j; (this.hands = this.hands || []).push({ k: [S.moves || 0, (S.draw || []).length, (S.ground || []).length].join('|'), h }); if (this.hands.length > 4000) this.hands.shift() }
-  sendHands() { try { const n = this.S.players.length, all = this.hands || []; for (const m of this.room.members) { if (m.away) continue; const k = m.watch || m.seat >= n ? 0 : m.seat;
+  sendHands() { try { const n = this.S.players.length, all = this.hands || []; for (const m of this.room.members) { if (m.away) continue; if (m.watch || m.seat >= n) { const sid = m.sid; const t = setTimeout(() => { this.timers.delete(t); this.hooks.send(sid, 'hands', { f: all.map(x => ({ k: x.k, h: x.h })) }) }, WATCH_DELAY); this.timers.add(t); continue } const k = m.seat;
       this.hooks.send(m.sid, 'hands', { f: all.map(x => ({ k: x.k, h: x.h.map((_, i) => x.h[(i + k) % n]) })) }) } } catch (e) { console.error('hands', e) } }
   flush(onlySid) {
     if (this.upT) { clearTimeout(this.upT); this.upT = null } const S = this.S; if (!S || this.dead) return; this.recHands();
     const fx = onlySid ? [] : this.fx.splice(0);
     for (const m of this.room.members) { if (onlySid && m.sid !== onlySid) continue; if (m.away) continue;
       const watcher = !!m.watch || m.seat >= S.players.length, k = watcher ? 0 : m.seat;
+      if (watcher) { if (onlySid && this.wLast) this.hooks.send(m.sid, 'up', { v: this.wLast.v, fx: [] }); continue } // a watcher joining gets the last frame that is already 30 s old (none yet: the first one comes when the game is 30 s old)
       this.hooks.send(m.sid, 'up', { v: this.viewFor(k, watcher), fx: fx.map(e => this.rotFx(e, k)) }) }
+    if (!onlySid) { (this.wq = this.wq || []).push({ at: Date.now(), v: JSON.parse(JSON.stringify(this.viewFor(0, true))), fx: fx.map(e => this.rotFx(e, 0)) }); if (this.wq.length > 3000) this.wq.shift() }
   }
+  // watchers get each frame 30 seconds after the players did
+  watchOut() { const q = this.wq; if (!q || !q.length) return; const now = Date.now(), ready = []; while (q.length && now - q[0].at >= WATCH_DELAY) ready.push(q.shift()); if (!ready.length) return;
+    const S = this.S, n = S && S.players ? S.players.length : 99; this.wLast = ready[ready.length - 1];
+    for (const m of this.room.members) { if (m.away || !(m.watch || m.seat >= n)) continue; for (const f of ready) this.hooks.send(m.sid, 'up', { v: f.v, fx: f.fx }) } }
   statOf(i) { const S = this.S; if (!S || !S.players || !S.players[i]) return null; S.stats = S.stats || S.players.map(() => ({ wars: 0, best: 0 })); return S.stats[i] || (S.stats[i] = { wars: 0, best: 0 }) }
   results() { const S = this.S, E = this.ctx.__ctx(); const rows = S.teams.map((t, k) => ({ k, s: E.teamScore(k) })).sort((a, b) => b.s - a.s); const tie = rows[1] && rows[0].s === rows[1].s;
     return S.players.map((p, i) => ({ seat: i, my: (rows.find(r => r.k === p.team) || {}).s || 0, op: Math.max(...rows.filter(r => r.k !== p.team).map(r => r.s)), won: !tie && rows[0].k === p.team, wars: (S.stats && S.stats[i] && S.stats[i].wars) || 0, best: (S.stats && S.stats[i] && S.stats[i].best) || 0, tauf: (S.stats && S.stats[i] && S.stats[i].tauf) || 0, team: p.team, ...(() => { const t = (S.stats && S.stats[i]) || {}, won = !tie && rows[0].k === p.team; return { fire: t.fire || 0, bigwar: t.bigwar || 0, jk: t.jk || 0, pile: t.pile || 0, dig: t.dig || 0, gifts: t.gifts || 0, lastw: t.lastw || 0, tw: t.tw || 0, faz: t.faz || 0, ttw: t.ttw || 0, fazb: t.fazb || 0, jtw: t.jtw || 0, jkg: t.jkg ? 1 : 0, jkn: t.jkn || 0, king: t.king || 0, comeback: won && (t.low || 0) <= -300 ? 1 : 0 } })() })) }

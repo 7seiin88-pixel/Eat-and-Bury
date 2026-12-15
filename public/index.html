@@ -21978,4 +21978,20 @@ try{if(typeof renderProfile==='function')renderProfile=(function(p){return funct
 })();
 </script>
 
+<script id="watch16">
+// (15 Dec, owner with «متأكد؟») watchers see the game 30 seconds late and never the hidden cards: say so, and while the first frame is on its way show why the table is not there yet
+(function(){if(window.__w16)return;window.__w16=1;
+const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar;let got=false,lastMe=null;
+setInterval(()=>{try{
+  if(typeof NET==='undefined')return;
+  if(NET.handlers&&NET.handlers.up&&!NET.handlers.up.__w16){const h=NET.handlers.up;NET.handlers.up=function(d){got=true;return h.apply(this,arguments)};NET.handlers.up.__w16=1}
+  if(NET.me!==lastMe){lastMe=NET.me;got=false}
+  const b=document.getElementById('watchBanner');if(b){const s=b.querySelector('span'),t=LL('Watching · 30 s late','تتفرج · متأخر 30 ثانية');if(s&&s.textContent!==t)s.textContent=t}
+  const me=(NET.members||[]).find(m=>m.sid===NET.me);let o=document.getElementById('w16wait');
+  if(me&&me.watch&&!got){if(!o){o=document.createElement('div');o.id='w16wait';o.dir=LL('ltr','rtl');o.style.cssText='position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:9500;width:min(320px,86vw);padding:16px;border-radius:16px;background:linear-gradient(180deg,#2b1a12,#170c09);border:1.5px solid #c9a04a;color:#f4ead6;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6);font-size:14px;line-height:1.7';o.innerHTML='<div style="font-size:26px">👁</div><b style="color:#f2d27a">'+LL('The game shows here in a moment','القيم يطلع لك بعد شوي')+'</b><div style="font-size:12.5px;color:#d9c9ae;margin-top:4px">'+LL('Watchers see the game 30 seconds late, and never the players\' cards, so nobody can pass them on.','اللي يتفرج يشوف القيم متأخر 30 ثانية، وما يشوف ورق اللاعبين، عشان ما أحد يغش.')+'</div>';document.body.appendChild(o)}}
+  else if(o)o.remove();
+}catch(e){}},500);
+})();
+</script>
+
 </body></html>
