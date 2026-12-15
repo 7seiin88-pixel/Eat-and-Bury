@@ -6367,10 +6367,12 @@ function meTab(p){const pr=profPublic(),g=MYPROF.games||0,w=MYPROF.wins||0,got=A
     <section class="h2-sec"><h3>${L('Badges','الإنجازات')} <i>${got} ${L('of','من')} ${ACH.length}</i></h3><div class="me-ach">${ACH.map(a=>`<div class="${MYPROF.ach&&MYPROF.ach[a.id]?'':'lock'}" title="${L(a.en,a.ar)}"><span>${a.ic}</span><small>${L(a.en,a.ar)}</small></div>`).join('')}</div></section>
     ${vipCard()}
     <div class="me-list">${[['💬',L('My phrases','عباراتي'),'data-qpedit="1"'],['🔊',L('Sounds','الأصوات'),'data-h2aud="1"'],['🛋️',L('Table themes','ثيمات الجلسة'),'data-hm="skins"'],['🌐',LANG==='ar'?'English':'العربية','data-hm="lang"'],...(typeof IS_APP==='function'&&!IS_APP()?[['📲',L('Install as an app','ثبّت اللعبة كتطبيق'),'data-hm="install"']]:[])].map(([i,t,a])=>`<button type="button" ${a}><span>${i} ${t}</span><em>‹</em></button>`).join('')}</div>${ACCT.me?`<div class="me-id">${L('Account number','رقم حسابك')}: ${ACCT.me.id}</div>`:''}`}
-function vipCard(){const me=typeof ACCT!=='undefined'&&ACCT.me;const feats=[['🏛',L('One diwaniya free, and be in two','ديوانية ببلاش، وتكون بديوانيتين')],['🎁',L('Double daily gift (up to 400)','هدية يومية دبل (لين ٤٠٠)')],['👑',L('Gold VIP badge next to your name','شارة VIP ذهبية جنب اسمك')],['🛋️',L('5 exclusive table themes','٥ جلسات حصرية')],['🏷️',L('20% off every other table theme','خصم ٢٠٪ على باقي الجلسات')]] /* (15 Dec, owner + marketing) VIP-only themes and 20% off the rest; the daily gift is the seven days now */ /* (14 Dec, owner) «بدون إعلانات» out: the game has no ads */;
+function vipCard(){const me=typeof ACCT!=='undefined'&&ACCT.me;const feats=[['🏛',L('One diwaniya free, and be in two','ديوانية ببلاش، وتكون بديوانيتين')],['🎁',L('Double daily gift (up to 400)','هدية يومية دبل (لين 400)')],['👑',L('Gold VIP badge next to your name','شارة VIP ذهبية جنب اسمك')],['🛋️',L('5 exclusive table themes','5 جلسات حصرية')],['🏷️',L('20% off every other table theme','خصم 20% على باقي الجلسات')]] /* (15 Dec, owner + marketing) VIP-only themes and 20% off the rest; the daily gift is the seven days now */ /* (14 Dec, owner) «بدون إعلانات» out: the game has no ads */;
   if(isVipMe())return `<div class="vip-card on"><div class="vip-h"><b>👑 VIP</b><small>${L('until ','لين ')+new Date(me.vip).toLocaleDateString(LANG==='ar'?'ar-KW':'en',{day:'numeric',month:'long'})}</small></div><div class="vip-f">${feats.map(([i,t])=>`<div>${i} ${t}</div>`).join('')}</div></div>`;
   return `<div class="vip-card"><div class="vip-h"><b>👑 ${L('VIP membership','عضوية VIP')}</b><small>${me&&me.vipPrice||'$4.99'} ${L('a month','بالشهر')}</small></div><div class="vip-f">${feats.map(([i,t])=>`<div>${i} ${t}</div>`).join('')}</div>
-    ${me&&me.vipTest?`<button type="button" class="gold" data-vipbuy="1">${L(`Try a month · ${me.vipTest.toLocaleString('en')} rupees`,`جرّبها شهر · ${me.vipTest.toLocaleString('en')} روبية`)}</button><small class="vip-t">${L('Testing: paid with rupees for now. In the App Store it will be a real subscription.','وضع التجربة: الحين بالروبيات، وبالآب ستور بتصير اشتراك حقيقي.')}</small>`:`<button type="button" class="gold" disabled>${L('Coming with the App Store','قريباً مع الآب ستور')}</button>`}</div>`}
+    ${me&&me.vipTest?`<button type="button" class="gold" data-vipbuy="1">${L(`Try a month · ${me.vipTest.toLocaleString('en')} rupees`,`جرّبها شهر · ${me.vipTest.toLocaleString('en')} روبية`)}</button><small class="vip-t">${L('Testing: paid with rupees for now. In the App Store it will be a real subscription.','وضع التجربة: الحين بالروبيات، وبالآب ستور بتصير اشتراك حقيقي.')}</small>`:''}
+    <small class="vip-t">${L(`A monthly subscription, ${me&&me.vipPrice||'$4.99'}. It renews by itself every month until you cancel it in your Apple settings at least 24 hours before it renews.`,`اشتراك شهري بـ ${me&&me.vipPrice||'$4.99'}، يتجدد تلقائي كل شهر لين تلغيه من إعدادات أبل قبل التجديد بـ24 ساعة.`)}</small>
+    <small class="vip-t vip-l"><a href="terms.html" target="_blank" rel="noopener">${L('Terms of use','شروط الاستخدام')}</a> · <a href="privacy.html" target="_blank" rel="noopener">${L('Privacy','الخصوصية')}</a></small></div>`} /* (16 Dec, design 17 + Apple) the renewal words and the links; no button when it cannot be tried */
 async function vipBuy(){const me=ACCT.me;if(!me)return;if((WAL.tokens||0)<me.vipTest){toast(L('Not enough rupees','ما عندك روبيات كافية'));return}
   if(!await ebAsk(L(`A month of VIP for ${me.vipTest.toLocaleString('en')} rupees?`,`شهر VIP بـ ${me.vipTest.toLocaleString('en')} روبية؟`),L('Yes','إي'),L('No','لا')))return;
   try{const r=await (await fetch('/api/vip/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ACCT.token},body:'{}'})).json();applyMe(r,true);if(r.note&&r.note.vip){toast(L('Welcome to VIP 👑','حياك بالـ VIP 👑'));renderHome()}else toast(L('Could not buy','ما قدرنا نشتري'))}catch(err){toast(L('No connection','ما في اتصال'))}}
@@ -19416,7 +19418,7 @@ function draw(){try{const sh=document.getElementById('shop');if(!sh)return;const
   const anchor=sh.querySelector(':scope>.rail300')||sh.querySelector(':scope>.head');if(anchor){if(anchor.nextElementSibling!==b)anchor.after(b)}else if(b.parentElement!==sh)sh.prepend(b);
   const key=html.replace(/⏱ [\d:]+/,'');if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=html}}catch(e){try{console.error('of337',e)}catch(_){}}}
 try{if(typeof renderShop==='function')renderShop=(function(p){return function(){const r=p.apply(this,arguments);draw();return r}})(renderShop)}catch(e){}
-window.__of337=draw; // (16 Dec) the badges' shop draws the offers too
+window.__of337=draw; window.__info337=info; // (16 Dec) the badges' shop draws the offers too; «مقترح لك» uses the same names and pictures
 setInterval(()=>{try{const t=document.querySelector('#shop .of337 .tm');if(!t||!t.offsetWidth)return;const e=+t.dataset.e337;if(e<=Date.now()){draw();return}const s='⏱ '+left(e);if(t.textContent!==s)t.textContent=s}catch(x){}},1000);
 function ask(id){const o=offers(),x=info(id);if(!o||!x||!o.ids.includes(id))return;if((WAL.owned||[]).includes(id))return;const price=o.prices[id];
   if(WAL.tokens<price){try{toast(T('Not enough rupees','روبياتك ما تكفي'))}catch(e){}return}
@@ -22261,6 +22263,7 @@ const st=document.createElement('style');st.textContent=`
 .of337 .oh b small.rn16{display:block;font-size:10.5px;font-weight:700;opacity:.75;margin-top:1px}
 .sp16{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:16px;border:2px solid #ffd35a;background:linear-gradient(135deg,#4a2c06,#24100b)}.sp16 .sp16i{flex:1}.sp16 b{display:block;color:#ffe08a;font-size:15px}.sp16 small{font-size:12px;opacity:.85}.sp16 button{border:0;border-radius:14px;padding:9px 14px;font:900 13px inherit;font-family:inherit;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;cursor:pointer}
 .sec159 .no16{display:block;font-size:12.5px;opacity:.75;padding:6px 4px}
+.vip-card .vip-t{display:block;margin-top:6px}.vip-card .vip-l a{color:#f2d27a;text-decoration:underline}
 #shop>.of337:has(+.bd196){margin-top:50px!important}
 .bd196 .bal.bal16{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;border-radius:999px;background:linear-gradient(180deg,#3a2414,#1e120b);border:1.5px solid rgba(232,196,106,.85);color:#ffe9b8;font:900 15px inherit;font-variant-numeric:tabular-nums}`;
 document.head.appendChild(st);
@@ -22285,6 +22288,8 @@ try{new MutationObserver(()=>{fix();bank()}).observe(document.body,{childList:tr
 const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar, N=n=>(+n||0).toLocaleString('en');
 const own=id=>(WAL.owned||[]).includes(id);
 const nm=x=>x?(LL(x.en||x.name||x.ar||'',x.ar||x.name||x.en||'')):'';
+window.__ask16=async(name,cost)=>{if((+WAL.tokens||0)<cost){short({name,cost});return false}return await ebAsk(LL(`Buy «${name}» for ${N(cost)} rupees?<br><small>Your balance after: ${N(WAL.tokens-cost)}</small>`,`تشتري «${name}» بـ ${N(cost)} روبية؟<br><small>رصيدك بعدها: ${N(WAL.tokens-cost)}</small>`),LL('Yes, buy','إي، اشتره'),LL('No','لا'))};
+window.__short16=x=>short(x);
 function what(t){ // → {name, cost, owned} or null (not a purchase this module watches)
   try{
     if(t.dataset.efbuy){const x=(typeof EFX!=='undefined'?EFX:[]).find(z=>z.id===t.dataset.efbuy);return x&&{name:nm(x),cost:x.cost,owned:own('efx-'+x.id)}}
@@ -22308,6 +22313,54 @@ window.addEventListener('click',async e=>{const t=e.target.closest&&e.target.clo
   const ok=await ebAsk(LL(`Buy «${x.name}» for ${N(x.cost)} rupees?<br><small>Your balance after: ${N(WAL.tokens-x.cost)}</small>`,`تشتري «${x.name}» بـ ${N(x.cost)} روبية؟<br><small>رصيدك بعدها: ${N(WAL.tokens-x.cost)}</small>`),LL('Yes, buy','إي، اشتره'),LL('No','لا'));
   if(ok){pass=t;t.click()}},true);
 const st=document.createElement('style');st.textContent=`.bs16{position:fixed;inset:0;z-index:9500;background:rgba(10,2,4,.72);display:flex;align-items:center;justify-content:center;padding:20px}.bs16 .bx{width:min(360px,100%);background:#24100b;border:2px solid #e0a445;border-radius:20px;padding:18px;color:#f4ead6;text-align:center}.bs16 h3{margin:0 0 8px;color:#ffe08a}.bs16 p{font-size:14px;line-height:1.7;margin:0 0 14px}.bs16 .bt{display:flex;gap:8px}.bs16 button{flex:1;height:46px;border-radius:23px;font:900 15px inherit;font-family:inherit;cursor:pointer}.bs16 .ok{border:0;background:linear-gradient(#ffe08c,#dba345);color:#331a0a}.bs16 .no{background:transparent;color:#f2d27a;border:1.5px solid #c9a04a}#ebAsk small{opacity:.8;font-size:12.5px}`;document.head.appendChild(st);
+})();
+</script>
+<script id="rent16">
+/* (16 Dec, owner «اي ابنيهم» + design 15) the theme's page: one buy button and «أجّره 7 أيام» at 20% of the price (server /api/rent);
+   a rented theme can be worn till its day. And «مقترح لك»: four things a day under today's offers. */
+(function(){
+const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar, N=n=>(+n||0).toLocaleString('en');
+let RENT={},ADDED=new Set();
+function merge(){try{const now=Date.now();WAL.owned=WAL.owned||[];
+  for(const id of [...ADDED])if(!(RENT[id]>now)){WAL.owned=WAL.owned.filter(x=>x!==id);ADDED.delete(id)}
+  for(const [id,t] of Object.entries(RENT))if(t>now&&!WAL.owned.includes(id)){WAL.owned.push(id);ADDED.add(id)}
+  const x=typeof THEMES!=='undefined'&&THEMES.find(z=>z.id===WAL.theme);if(x&&x.cost>0&&!x.vip&&!WAL.owned.includes(x.id)){WAL.theme='house';try{applySkin()}catch(e){}}}catch(e){}}
+try{if(typeof applyMe==='function')applyMe=(function(p){return function(m){const r=p.apply(this,arguments);try{if(m&&m.wal&&m.wal.rent){RENT=m.wal.rent;merge()}if(m&&m.sugg)SG=m.sugg;sugg()}catch(e){}return r}})(applyMe)}catch(e){}
+// a sync never carries a rented theme as owned
+try{const A0=api;api=async function(p,b){if(p==='/api/sync'&&b&&b.wal&&Array.isArray(b.wal.owned)&&ADDED.size)b={...b,wal:{...b.wal,owned:b.wal.owned.filter(x=>!ADDED.has(x))}};return A0(p,b)}}catch(e){}
+setInterval(merge,60000);
+// the theme's page: our own row over the preview bar (the bar's own clicks are taken by its handler)
+function row(){try{const bar=document.getElementById('tpvBar');let r=document.getElementById('tpv16');
+  if(!bar||bar.hidden||typeof tpv==='undefined'||!tpv){if(r)r.remove();return}
+  const x=THEMES.find(z=>z.id===tpv.id);if(!x){if(r)r.remove();return}const own=x.cost===0||WAL.owned.includes(x.id),rentable=!x.vip&&x.cost>0&&!own,rp=Math.max(10,Math.round((x.base||x.cost)*.2/10)*10);
+  const ob=bar.querySelector('[data-tpvbuy]');if(ob)ob.style.display='none';
+  const sm=bar.querySelector('.tpvname small');if(sm&&!own&&!/,/.test(sm.textContent)&&x.cost>=1000)sm.innerHTML='<i class="cn"></i> '+N(x.cost);
+  if(ADDED.has(x.id)&&sm&&RENT[x.id]){const d=new Date(RENT[x.id]).toLocaleDateString(LANG==='ar'?'ar-KW-u-nu-latn':'en',{day:'numeric',month:'long'});const t=LL(`Rented until ${d}`,`مؤجّر لين ${d}`);if(!sm.textContent.includes(t))sm.textContent=t}
+  if(own){if(r)r.remove();return}
+  const h=`<button type="button" class="b16" data-b16="1">${LL('Buy for ','اشترِ بـ ')}${N(x.cost)}</button>${rentable?`<button type="button" class="r16" data-r16="1">${LL(`Rent 7 days · ${N(rp)}`,`أجّره 7 أيام · ${N(rp)}`)}</button>`:''}`;
+  if(!r){r=document.createElement('div');r.id='tpv16';document.body.appendChild(r)}r.dir=LANG==='ar'?'rtl':'ltr';if(r.dataset.h!==h){r.dataset.h=h;r.innerHTML=h}
+  r.style.bottom=(bar.getBoundingClientRect().height+10)+'px'}catch(e){}}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#tpv16 button');if(!b||typeof tpv==='undefined'||!tpv)return;e.stopPropagation();const x=THEMES.find(z=>z.id===tpv.id);if(!x)return;
+  if(b.dataset.b16){if(!(await window.__ask16(LL(x.en,x.ar),x.cost)))return;const ob=document.querySelector('#tpvBar [data-tpvbuy]');if(ob){ob.disabled=false;ob.click()}return}
+  if(b.dataset.r16){const rp=Math.max(10,Math.round((x.base||x.cost)*.2/10)*10);if((+WAL.tokens||0)<rp)return window.__short16({name:LL(x.en,x.ar),cost:rp});
+    if(!(await ebAsk(LL(`Rent «${x.en}» for 7 days for ${N(rp)} rupees?<br><small>Your balance after: ${N(WAL.tokens-rp)}</small>`,`تأجّر «${x.ar}» 7 أيام بـ ${N(rp)} روبية؟<br><small>رصيدك بعدها: ${N(WAL.tokens-rp)}</small>`),LL('Yes, rent','إي، أجّره'),LL('No','لا'))))return;
+    let m;try{m=await api('/api/rent',{id:x.id})}catch(err){return toast(LL('No connection','ما في اتصال'))}
+    const nt=m&&m.note&&m.note.rent;if(!nt||nt.refused)return toast(nt&&nt.refused==='money'?LL('Not enough rupees','روبياتك ما تكفي'):LL('Could not rent','ما قدرنا نأجّره'));
+    try{applyMe(m,true)}catch(err){}WAL.theme=x.id;try{saveWal();applySkin();tpvBar()}catch(err){}toast(LL(`${x.en} is yours for 7 days`,`«${x.ar}» لك 7 أيام`))}},true);
+setInterval(row,300);
+// «مقترح لك»
+let SG=null;
+function sugg(){try{const sh=document.getElementById('shop');if(!sh)return;const of=sh.querySelector(':scope>.of337');let b=sh.querySelector(':scope>.sg16');
+  const info=window.__info337;const ids=(SG&&SG.ids||[]).filter(id=>!(WAL.owned||[]).includes(id));if(!of||!info||!ids.length||sh.querySelector(':scope>.bd196')){if(b)b.remove();return}
+  const price=id=>{const x=THEMES.find(z=>z.id===id);return x?x.cost:(SG.prices[id]||0)};
+  const h='<div class="oh"><b>✨ '+LL('For you','مقترح لك')+'<small class="rn16">'+LL('4 new ones every day','4 أغراض جديدة كل يوم')+'</small></b></div><div class="o4">'+ids.map(id=>{const x=info(id);if(!x)return'';return '<button type="button" class="oc" data-sg16="'+id+'"><div class="pv">'+x.pv+'</div><strong>'+x.name+'</strong><small>'+x.kind+'</small><span class="np"><i class="cn"></i> '+N(price(id))+'</span></button>'}).join('')+'</div>';
+  if(!b){b=document.createElement('div');b.className='sg16 of337';b.dir=LANG==='ar'?'rtl':'ltr'}if(of.nextElementSibling!==b)of.after(b);if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}catch(e){}}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-sg16]');if(!t)return;e.stopPropagation();const id=t.dataset.sg16,info=window.__info337,x=info&&info(id);if(!x)return;
+  const th=THEMES.find(z=>z.id===id),cost=th?th.cost:(SG.prices[id]||0);if(!(await window.__ask16(x.name,cost)))return;
+  WAL.tokens-=cost;WAL.owned.push(id);try{saveWal()}catch(err){}toast(LL('Bought: ','اشتريت: ')+x.name);try{renderShop()}catch(err){}sugg()},true);
+try{new MutationObserver(()=>sugg()).observe(document.body,{childList:true,subtree:true})}catch(e){setInterval(sugg,800)}
+const st=document.createElement('style');st.textContent=`#tpv16{position:fixed;left:50%;transform:translateX(-50%);z-index:9001;display:flex;gap:8px;width:min(440px,92vw)}#tpv16 button{flex:1;height:48px;border-radius:24px;font:900 15px inherit;font-family:inherit;cursor:pointer}#tpv16 .b16{border:0;background:linear-gradient(#fff0b0,#ffd35a 45%,#c3912f);color:#331a0a;box-shadow:0 3px 0 #7a5a1a}#tpv16 .r16{background:rgba(20,8,6,.85);color:#ffe08a;border:1.5px solid #e0a445}
+.sg16 .o4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sg16 .oc{position:relative}`;document.head.appendChild(st);
 })();
 </script>
 </body></html>
