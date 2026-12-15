@@ -368,7 +368,9 @@ async function giftHttp(a, url, body, send) {
       const g = await store.giftSend(a, { src: a.id, dst: to, n, kind: 'gold', why: w.why.join(','), sname: a.prof.name || 'لاعب' });
       try { require('./stats').bump('giftN'); require('./stats').bump('giftR', n) } catch (e) {}
       return send(200, me(a, { giftSent: { id: g.id, n, to, name: t.prof.name || 'لاعب' } })) }) }
-  if (url === '/api/gift/inbox') { const L = await store.giftsTo(a.id, true); return send(200, { list: L.map(g => ({ id: g.id, n: g.n, from: g.src, name: g.sname, at: g.at })) }) }
+  if (url === '/api/gift/inbox') { const L = await store.giftsTo(a.id, true), out = [];
+    for (const g of L) { const f = await store.byId(g.src); const av = f && f.prof.av || 'p:0'; out.push({ id: g.id, n: g.n, from: g.src, name: f && f.prof.name || g.sname, av: /^p:/.test(av) ? av : (av.length < 40000 ? av : 'p:0'), at: g.at }) }
+    return send(200, { list: out }) }
   if (url === '/api/gift/claim' && body) { const g = await store.giftClaim(a, Math.floor(+body.id || 0)); if (!g) return send(200, { err: 'nf' }); return send(200, me(a, { gift: { id: g.id, n: g.n, from: g.src, name: g.sname } })) }
   if (url === '/api/gift/log') { const L = await store.giftsOf(a.id); return send(200, { list: L.map(g => ({ id: g.id, n: g.n, out: g.src === a.id, who: g.src === a.id ? g.dst : g.src, name: g.src === a.id ? '' : g.sname, at: g.at, got: g.got })) }) }
   return null }

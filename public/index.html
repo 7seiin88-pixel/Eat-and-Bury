@@ -21847,4 +21847,135 @@ const _s=NET.handlers.started;NET.handlers.started=d=>{_s&&_s(d);try{if(!NET.qui
 })();
 }catch(e){try{console.error('vs15.js',e)}catch(_){}}
 </script>
+<style id="g16css">
+.g16-ov{position:fixed;inset:0;z-index:9000;background:rgba(10,2,4,.72);display:flex;align-items:flex-end;justify-content:center;font-family:inherit}
+.g16-sh{width:min(440px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#3a0d16,#1f060b);border:1px solid rgba(232,196,106,.35);border-bottom:0;border-radius:18px 18px 0 0;padding:14px 16px 22px;color:#f4ead6;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.g16-hd{display:flex;align-items:center;justify-content:center;position:relative;margin:2px 0 12px}
+.g16-hd h3{margin:0;font-size:17px;font-weight:900;color:#2a1606;background:linear-gradient(180deg,#f8e3a0,#d9ac4c 55%,#b88a2e);padding:5px 26px;border-radius:4px;box-shadow:0 2px 0 #7a5a1a}
+.g16-x{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:#1a0509;border:1.5px solid #c9a04a;color:#f2d27a;font-size:15px;display:grid;place-items:center;cursor:pointer}
+.g16-btn{display:block;width:100%;border:0;border-radius:10px;padding:11px 12px;font:900 15px inherit;font-family:inherit;color:#2a1606;background:linear-gradient(180deg,#fbe7a6,#e2b552 50%,#c3912f);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 #7a5a1a;cursor:pointer}
+.g16-btn[disabled]{opacity:.45;cursor:default}
+.g16-gh{background:transparent;color:#f2d27a;box-shadow:inset 0 0 0 1.5px #c9a04a}
+.g16-who{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid rgba(232,196,106,.2);border-radius:12px;padding:9px 11px}
+.g16-av{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 2px #c9a04a,0 0 0 4px #3a0d16;background:#2a0a10;display:grid;place-items:center}
+.g16-av svg,.g16-av img{width:100%;height:100%;object-fit:cover}
+.g16-av.sm{width:38px;height:38px}
+.g16-notes{position:relative;height:120px;margin:12px 0 4px}
+.g16-notes .g16-n{position:absolute;width:150px;left:50%;top:50%}
+.g16-sec{font-weight:800;color:#e8c46a;font-size:13px;margin:12px 0 6px}
+.g16-row{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px}
+.g16-pk{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#d9c9ae;cursor:pointer;flex:none;width:52px;text-align:center}
+.g16-pk.on .g16-av{box-shadow:0 0 0 2.5px #f8e3a0,0 0 0 5px #c9a04a}
+.g16-pk span{max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g16-amts{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.g16-amt{border-radius:10px;padding:9px 0;text-align:center;font-weight:900;font-size:14px;background:rgba(255,255,255,.05);border:1.5px solid rgba(232,196,106,.35);color:#f4ead6;cursor:pointer;direction:ltr}
+.g16-amt.on{background:linear-gradient(180deg,#fbe7a6,#d9ac4c);color:#2a1606;border-color:transparent}
+.g16-amt[disabled]{opacity:.35;cursor:default}
+.g16-info{font-size:12px;color:#d9c9ae;text-align:center;margin:9px 0 12px}
+.g16-msg{text-align:center;padding:16px 6px;color:#f4ead6;font-size:14px;line-height:1.7}
+.g16-ban{position:fixed;top:10px;left:50%;transform:translate(-50%,-140%);z-index:9100;width:min(400px,94vw);display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;background:linear-gradient(180deg,#3f1019,#24070d);border:1.5px solid #c9a04a;color:#f4ead6;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:transform .45s cubic-bezier(.2,1.3,.4,1)}
+.g16-ban.in{transform:translate(-50%,0)}
+.g16-ban b{color:#f2d27a}
+.g16-ban .g16-btn{width:auto;padding:7px 16px;font-size:13px;flex:none}
+.g16-gift{position:fixed;inset:0;z-index:9050;background:rgba(10,2,4,.78);display:flex;align-items:center;justify-content:center}
+.g16-card{width:min(360px,90vw);background:linear-gradient(180deg,#3a0d16,#1f060b);border:1.5px solid #c9a04a;border-radius:18px;padding:18px 16px;text-align:center;color:#f4ead6;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 20px 60px rgba(0,0,0,.6);animation:g16pop .45s cubic-bezier(.2,1.4,.4,1)}
+.g16-card h2{margin:2px 0 4px;color:#f2d27a;font-size:21px;font-weight:900}
+.g16-big{font-size:34px;font-weight:900;color:#f8e3a0;direction:ltr;text-shadow:0 2px 0 #7a5a1a}
+@keyframes g16pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.g16-fall{position:fixed;z-index:9060;width:120px;pointer-events:none;will-change:transform}
+.g16-plus{position:fixed;z-index:9070;left:50%;top:46%;transform:translate(-50%,-50%);font-size:48px;font-weight:900;color:#f8e3a0;text-shadow:0 3px 0 #7a5a1a,0 0 30px rgba(248,227,160,.6);direction:ltr;pointer-events:none;animation:g16pop .5s cubic-bezier(.2,1.5,.4,1)}
+.g16-sub{position:fixed;z-index:9070;left:50%;top:54%;transform:translateX(-50%);font-size:15px;color:#f4ead6;pointer-events:none;white-space:nowrap}
+.hm-tok.g16-pulse{animation:g16pulse .9s ease}
+@keyframes g16pulse{0%,100%{transform:none}40%{transform:scale(1.18);box-shadow:0 0 22px rgba(248,227,160,.9)}}
+.g16-reply{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:9080;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:#1f060b;border:1.5px solid #c9a04a;color:#f4ead6;box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap}
+.g16-reply .g16-btn{width:auto;padding:7px 14px;font-size:13px}
+.g16-gm{background:rgba(255,255,255,.04);border:1px solid rgba(232,196,106,.2);border-radius:12px;padding:9px 11px;margin-bottom:9px}
+.g16-gm .t{display:flex;justify-content:space-between;font-size:12px;color:#d9c9ae;margin-bottom:6px}
+.g16-gm .t b{font-size:13.5px}
+.g16-gm .p{display:flex;align-items:center;gap:9px;padding:5px 0}
+.g16-gm .p .nm{flex:1;min-width:0}
+.g16-gm .p .nm b{display:block;font-size:14px}
+.g16-gm .p .nm small{color:#d9c9ae;font-size:11px}
+.g16-gm .p .g16-btn{width:auto;padding:6px 12px;font-size:12.5px}
+.g16-pbtn{margin:10px 0 0}
+</style>
+<script id="g16">
+// (15 Dec, owner) gold notes: gift rupees to a friend, to someone from your last 3 games, or (diwaniya owner) to your members.
+// The server checks every rule and keeps every gift in a ledger; a gift reaches the other player's balance only when he opens it.
+(function(){
+if(window.G16)return;
+const G={shown:new Set(),busy:false};window.G16=G;
+const $q=s=>document.querySelector(s);
+const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar;
+const ES=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N=n=>(+n||0).toLocaleString('en');
+const AVH=p=>{try{return avInner(p)}catch(e){return ''}};
+// a gold note (no bank name on it: it must not look like real money)
+let nid=0;
+G.note=(v)=>{const id='g16n'+(nid++);return `<svg class="g16-n" viewBox="0 0 160 80"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7a6"/><stop offset=".45" stop-color="#dcae4e"/><stop offset=".55" stop-color="#e9c46c"/><stop offset="1" stop-color="#a8792a"/></linearGradient></defs><rect x="1" y="1" width="158" height="78" rx="7" fill="url(#${id})" stroke="#8a6420" stroke-width="1.5"/><rect x="6" y="6" width="148" height="68" rx="4" fill="none" stroke="#7a5a1a" stroke-width="1" stroke-dasharray="3 2" opacity=".7"/><circle cx="125" cy="40" r="20" fill="none" stroke="#7a5a1a" stroke-width="1.6"/><text x="125" y="45" text-anchor="middle" font-size="14" font-weight="900" fill="#5a3e10" font-family="Tahoma">${v}</text><path d="M22 52 h34 l-5 7 h-24z M38 22 v28 M38 24 l14 24 h-14z M37 28 l-10 20 h10z" fill="#7a5a1a"/><text x="82" y="34" text-anchor="middle" font-size="13" font-weight="900" fill="#5a3e10" font-family="Tahoma">حفر ودفن</text><text x="82" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#5a3e10" font-family="Tahoma">روبية</text></svg>`};
+const ERR={age:LL('Gifting opens when your account is 3 days old.','الإهداء يفتح لما يصير عمر حسابك 3 أيام.'),games:LL('Play 5 games and then you can gift.','العب 5 قيوم وبعدها تقدر تهدي.'),ban:LL('Gifting is closed on this account.','الإهداء مسكّر على هالحساب.'),who:LL('You can gift friends, people from your last 3 games, and your diwaniya\'s members.','تقدر تهدي أصدقاءك، واللي لعبت معاهم بآخر 3 قيوم، وأعضاء ديوانيتك.'),n:LL('Pick an amount.','اختار المبلغ.'),day:LL('You reached today\'s limit (5,000).','وصلت حد اليوم (5,000).'),hold:LL('Rupees you just bought can be gifted after 48 hours.','الروبيات اللي اشتريتها توها تقدر تهديها بعد 48 ساعة.'),money:LL('Not enough rupees.','ما عندك روبيات كافية.'),full:LL('This player got the most he can today. Try tomorrow.','هاللاعب وصله الحد اليوم. جرّب بكرة.')};
+function close(){const o=$q('.g16-ov');if(o)o.remove()}
+function shell(title,body){close();const o=document.createElement('div');o.className='g16-ov';o.dir=LL('ltr','rtl');o.innerHTML=`<div class="g16-sh"><div class="g16-hd"><span class="g16-x" data-g16="x">✕</span><h3>${title}</h3></div>${body}</div>`;o.addEventListener('click',e=>{if(e.target===o||(e.target.closest&&e.target.closest('[data-g16="x"]')))close()});document.body.appendChild(o);return o}
+function whyTxt(w){const k=(w||[])[0];return k==='friend'?LL('Your friend','صديقك'):k==='diwan'?LL('In your diwaniya','بديوانيتك'):LL('Played with you','لعب معاك')}
+// ---------- send ----------
+G.open=async function(to){if(G.busy)return;document.querySelectorAll('.g16-reply').forEach(x=>x.remove());G.busy=true;let r;try{r=await api('/api/gift/who')}catch(e){G.busy=false;return toast(LL('No connection','ما في اتصال'))}G.busy=false;
+  if(r.can){shell(LL('Gift gold notes','اهدِ أوراق ذهبية'),`<div class="g16-msg">${ERR[r.can]||''}</div><button class="g16-btn" data-g16="x">${LL('OK','تمام')}</button>`);return}
+  if(!r.list.length){shell(LL('Gift gold notes','اهدِ أوراق ذهبية'),`<div class="g16-msg">${ERR.who}</div><button class="g16-btn" data-g16="x">${LL('OK','تمام')}</button>`);return}
+  const st={to:(r.list.find(x=>x.id===to)||r.list[0]).id,n:0};const cap=Math.min(r.left,r.giftable),AM=[500,1000,2500,5000];st.n=AM.filter(a=>a<=cap).includes(1000)?1000:(AM.filter(a=>a<=cap).pop()||0);
+  const o=shell(LL('Gift gold notes','اهدِ أوراق ذهبية'),'<div id="g16b"></div>');
+  const draw=()=>{const p=r.list.find(x=>x.id===st.to);$q('#g16b').innerHTML=`<div class="g16-who"><span class="g16-av">${AVH(p)}</span><div style="flex:1"><b style="font-size:16px">${ES(p.name)}</b><div style="font-size:12px;color:#d9c9ae">${whyTxt(p.why)}</div></div></div>
+    <div class="g16-notes">${[[-58,-50,-9],[-70,-44,4],[-80,-38,-3]].map(([x,y,r])=>G.note(st.n?N(st.n):'').replace('class="g16-n"',`class="g16-n" style="transform:translate(${x}px,${y}px) rotate(${r}deg)"`)).join('')}</div>
+    ${r.list.length>1?`<div class="g16-sec">${LL('Or pick someone','أو اختار غيره')}</div><div class="g16-row">${r.list.map(x=>`<div class="g16-pk ${x.id===st.to?'on':''}" data-pk="${x.id}"><span class="g16-av sm">${AVH(x)}</span><span>${ES(x.name)}</span></div>`).join('')}</div>`:''}
+    <div class="g16-sec">${LL('How much?','كم؟')}</div><div class="g16-amts">${AM.map(a=>`<button class="g16-amt ${a===st.n?'on':''}" data-am="${a}" ${a>cap?'disabled':''}>${N(a)}</button>`).join('')}</div>
+    <div class="g16-info">${LL(`You can gift up to ${N(r.left)} today · your balance ${N(WAL.tokens)}`,`تقدر تهدي لين ${N(r.left)} اليوم · رصيدك ${N(WAL.tokens)}`)}${r.giftable<WAL.tokens?`<br>${LL(`${N(WAL.tokens-r.giftable)} you just bought can be gifted after 48 hours`,`${N(WAL.tokens-r.giftable)} اشتريتها توها، تنهدى بعد 48 ساعة`)}`:''}</div>
+    <button class="g16-btn" data-go="1" ${st.n?'':'disabled'}>${LL(`Gift ${ES(p.name)} ${N(st.n)} rupees`,`اهدِ ${ES(p.name)} ${N(st.n)} روبية`)}</button>`};
+  draw();
+  o.addEventListener('click',async e=>{const pk=e.target.closest('[data-pk]'),am=e.target.closest('[data-am]'),go=e.target.closest('[data-go]');
+    if(pk){st.to=pk.dataset.pk;draw()}else if(am&&!am.disabled){st.n=+am.dataset.am;draw()}else if(go&&!go.disabled){const p=r.list.find(x=>x.id===st.to);confirmSend(p,st.n)}})};
+function confirmSend(p,n){const o=document.createElement('div');o.className='g16-gift';o.dir=LL('ltr','rtl');o.innerHTML=`<div class="g16-card"><h2>${LL('Sure?','متأكد؟')}</h2><div style="margin:8px 0 14px;line-height:1.8">${LL(`You give ${ES(p.name)} <b>${N(n)}</b> rupees. A gift does not come back.`,`بتهدي ${ES(p.name)} <b>${N(n)}</b> روبية. الهدية ما ترجع.`)}</div><div style="display:flex;gap:8px"><button class="g16-btn g16-gh" data-c="0">${LL('No','لا')}</button><button class="g16-btn" data-c="1">${LL('Yes, gift it','إي، اهدِه')}</button></div></div>`;
+  document.body.appendChild(o);o.addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b&&e.target!==o)return;o.remove();if(!b||b.dataset.c!=='1')return;
+    let m;try{m=await api('/api/gift/send',{to:p.id,n})}catch(x){return toast(LL('No connection','ما في اتصال'))}
+    if(m.err){toast(ERR[m.err]||LL('Could not send','ما انرسلت'));return}
+    try{applyMe(m,true)}catch(x){}close();toast(LL(`Sent ${N(n)} to ${ES(p.name)} 🎁`,`انرسلت ${N(n)} روبية لـ${ES(p.name)} 🎁`))})}
+// ---------- last 3 games ----------
+G.recent=async function(){let r;try{r=await api('/api/gift/who')}catch(e){return toast(LL('No connection','ما في اتصال'))}
+  const can=new Set((r.list||[]).map(x=>x.id)),ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<60?LL(`${m} min ago`,`قبل ${m} دقيقة`):m<1440?LL(`${Math.round(m/60)} h ago`,`قبل ${Math.round(m/60)} ساعة`):LL(`${Math.round(m/1440)} days ago`,`قبل ${Math.round(m/1440)} يوم`)};
+  const games=(r.recent||[]);
+  shell(LL('My games','سجل قيومي'),`<div style="text-align:center;color:#d9c9ae;font-size:12.5px;margin:-4px 0 10px">${LL('Your last 3 games and who played with you','آخر 3 قيوم ومين لعب معك')}</div>${games.length?games.map(g=>`<div class="g16-gm"><div class="t"><b style="color:${g.w?'#7fd99a':'#f08a7a'}">${g.w?LL('Won','فزت'):LL('Lost','خسرت')} <span style="direction:ltr;display:inline-block">${g.a} - ${g.b}</span></b><span>${ago(g.at)}</span></div>${(g.ppl||[]).map(p=>`<div class="p"><span class="g16-av sm">${AVH(p)}</span><div class="nm"><b>${ES(p.n||LL('Player','لاعب'))}</b><small>${p.mate?LL('Partner','شريكك'):LL('Opponent','خصم')}</small></div>${can.has(p.id)&&!r.can?`<button class="g16-btn" data-gto="${p.id}">🎁 ${LL('Gift','اهدِ')}</button>`:''}</div>`).join('')||`<div style="font-size:12px;color:#d9c9ae">${LL('Against the computer','ضد الكمبيوتر')}</div>`}</div>`).join(''):`<div class="g16-msg">${LL('Play an online game and it shows here.','العب قيم أونلاين ويطلع هني.')}</div>`}${r.can?`<div class="g16-info">${ERR[r.can]}</div>`:''}`)
+    .addEventListener('click',e=>{const b=e.target.closest('[data-gto]');if(b)G.open(b.dataset.gto)})};
+// ---------- receive ----------
+G.check=async function(){try{if(typeof ACCT==='undefined'||!ACCT.on||$q('.g16-ban')||$q('.g16-gift'))return;const r=await api('/api/gift/inbox');const g=(r.list||[]).find(x=>!G.shown.has(x.id));if(!g)return;G.shown.add(g.id);banner(g)}catch(e){}};
+function banner(g){const b=document.createElement('div');b.className='g16-ban';b.dir=LL('ltr','rtl');b.innerHTML=`<span class="g16-av sm">${AVH({av:g.av||'p:0'})}</span><div style="flex:1;font-size:13.5px"><b>${ES(g.name)}</b> ${LL('sent you gold notes','أهداك أوراق ذهبية')} 🎁</div><button class="g16-btn">${LL('Open','افتح')}</button>`;
+  document.body.appendChild(b);requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));
+  const t=setTimeout(()=>{b.classList.remove('in');setTimeout(()=>b.remove(),500)},9000);
+  b.querySelector('button').onclick=()=>{clearTimeout(t);b.remove();openGift(g)}}
+function openGift(g){const o=document.createElement('div');o.className='g16-gift';o.dir=LL('ltr','rtl');
+  o.innerHTML=`<div class="g16-card"><h2>${LL('Gold notes for you!','وصلتك أوراق ذهبية!')}</h2><div class="g16-notes" style="height:110px">${[[-64,-48,-8],[-76,-42,5],[-82,-36,-2]].map(([x,y,r])=>G.note(N(g.n)).replace('class="g16-n"',`class="g16-n" style="transform:translate(${x}px,${y}px) rotate(${r}deg)"`)).join('')}</div><span class="g16-av" style="margin:4px auto 0">${AVH({av:g.av||'p:0'})}</span><div style="margin:6px 0 2px"><b style="color:#f2d27a">${ES(g.name)}</b> ${LL('sent you','أهداك')}</div><div class="g16-big">${N(g.n)}</div><div style="margin-bottom:14px">${LL('rupees','روبية')}</div><button class="g16-btn" data-take="1">${LL('Take them','استلمها')} <i class="cn" style="vertical-align:middle"></i></button></div>`;
+  document.body.appendChild(o);
+  o.querySelector('[data-take]').onclick=async ev=>{ev.target.disabled=true;let m;try{m=await api('/api/gift/claim',{id:g.id})}catch(x){ev.target.disabled=false;return toast(LL('No connection','ما في اتصال'))}
+    o.remove();if(m.err){toast(LL('This gift was already taken','هالهدية انستلمت'));return}
+    rain(g.n,()=>{try{applyMe(m,true)}catch(x){}try{const t=$q('.hm-tok');if(t){t.classList.remove('g16-pulse');void t.offsetWidth;t.classList.add('g16-pulse')}}catch(x){}reply(g)})}}
+function rain(n,done){const W=innerWidth,H=innerHeight,els=[];
+  const plus=document.createElement('div');plus.className='g16-plus';plus.textContent='+'+N(n);const sub=document.createElement('div');sub.className='g16-sub';sub.textContent=LL('The notes are falling and being counted','الأوراق تطيح وتتعد قدامك');document.body.append(plus,sub);
+  try{if(typeof sfx==='function')sfx('coin')}catch(e){}
+  for(let i=0;i<9;i++){const d=document.createElement('div');d.className='g16-fall';d.innerHTML=G.note(N(n));const x=W*.1+Math.random()*W*.8-60,r=Math.random()*60-30;d.style.left=x+'px';d.style.top='-90px';document.body.appendChild(d);els.push(d);
+    d.animate([{transform:`translateY(0) rotate(${r}deg)`},{transform:`translateY(${H*.45+Math.random()*H*.2}px) rotate(${r+Math.random()*40-20}deg)`}],{duration:900+i*90,delay:i*70,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'})}
+  setTimeout(()=>{const t=$q('.hm-tok'),tr=t&&t.offsetParent?t.getBoundingClientRect():{left:W-90,top:14,width:70,height:30};
+    els.forEach((d,i)=>{const b=d.getBoundingClientRect();d.animate([{transform:getComputedStyle(d).transform,opacity:1},{transform:`translate(${tr.left+tr.width/2-b.left-60}px,${tr.top+tr.height/2-b.top-30}px) scale(.18)`,opacity:.2}],{duration:620,delay:i*45,easing:'cubic-bezier(.6,0,.4,1)',fill:'forwards'})});
+    plus.animate([{opacity:1},{opacity:0}],{duration:500,delay:500,fill:'forwards'});sub.animate([{opacity:1},{opacity:0}],{duration:400,delay:300,fill:'forwards'});
+    setTimeout(()=>{els.forEach(d=>d.remove());plus.remove();sub.remove();done&&done()},1150)},1900)}
+function reply(g){const r=document.createElement('div');r.className='g16-reply';r.dir=LL('ltr','rtl');r.innerHTML=`<span>${LL('Reply to','رد لـ')}${ES(g.name)}:</span><button class="g16-btn" data-r="t">${LL('Thanks','شكراً')} 🙏</button><button class="g16-btn g16-gh" data-r="g">🎁 ${LL('Gift back','اهدِه')}</button>`;document.body.appendChild(r);
+  const t=setTimeout(()=>r.remove(),10000);
+  r.addEventListener('click',async e=>{const b=e.target.closest('[data-r]');if(!b)return;clearTimeout(t);r.remove();if(b.dataset.r==='g')return G.open(g.from);
+    try{await api('/api/so/send',{id:g.from,text:LL('Thanks for the gold notes 🙏','شكراً على الأوراق الذهبية 🙏')});toast(LL('Thanks sent','انرسل شكرك'))}catch(x){}})}
+// ---------- wiring ----------
+// the phone tells the server what credits it has already seen, so a gift that arrives meanwhile is never wiped by an older balance
+try{const A0=api;api=async function(p,b){if(p==='/api/sync'&&b&&b.wal&&WAL.cr!=null)b={...b,wal:{...b.wal,cr:WAL.cr}};return A0(p,b)}}catch(e){}
+try{if(typeof applyMe==='function')applyMe=(function(p){return function(m){try{if(m&&m.wal&&m.wal.cr!=null)WAL.cr=m.wal.cr}catch(e){}const r=p.apply(this,arguments);try{if(m&&m.giftIn)setTimeout(G.check,1500)}catch(e){}return r}})(applyMe)}catch(e){}
+setInterval(()=>{if(!document.hidden)G.check()},45000);setTimeout(G.check,5000);
+// entry points: «سجل قيومي» and «اهدِ أوراق ذهبية» on my profile
+try{if(typeof renderProfile==='function')renderProfile=(function(p){return function(i){const r=p.apply(this,arguments);try{if(i===0){const s=$('profBox');if(s&&!s.querySelector('.g16-pbtn')){const d=document.createElement('div');d.className='g16-pbtn';d.style.cssText='display:flex;gap:8px';d.innerHTML=`<button type="button" class="g16-btn g16-gh" data-g16r="1">🎬 ${LL('My games','سجل قيومي')}</button><button type="button" class="g16-btn" data-g16o="1">🎁 ${LL('Gift gold notes','اهدِ أوراق ذهبية')}</button>`;d.onclick=e=>{if(e.target.closest('[data-g16r]'))G.recent();else if(e.target.closest('[data-g16o]'))G.open()};d.style.margin='4px 0 12px';const fs=s.querySelector('.fieldset');if(fs)fs.parentNode.insertBefore(d,fs);else s.appendChild(d)}}}catch(e){}return r}})(renderProfile)}catch(e){}
+})();
+</script>
+
 </body></html>
