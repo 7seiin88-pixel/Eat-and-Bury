@@ -174,7 +174,8 @@ function passAdd(a, n, cpu) { const now = Date.now(); if (now < PASS.start || no
   if (cpu) { const d = kwDay(); if (p.cpu.d !== d) p.cpu = { d, n: 0 }; n = Math.max(0, Math.min(n, PASS.cpuDay - p.cpu.n)); p.cpu.n += n }
   p.pts += n; return n }
 function passView(a) { const p = passOf(a), lv = Math.min(PASS.levels, Math.floor(p.pts / PASS.per));
-  return { id: PASS.id, ar: PASS.ar, en: PASS.en, end: PASS.end, per: PASS.per, levels: PASS.levels, pts: p.pts, lv, gold: !!p.gold, got: p.got, free: PASS_FREE, goldR: PASS_GOLD, price: '4.99', test: TEST_MODE } }
+  return { id: PASS.id, ar: PASS.ar, en: PASS.en, end: PASS.end, per: PASS.per, levels: PASS.levels, pts: p.pts, lv, gold: !!p.gold, got: p.got, free: PASS_FREE, goldR: PASS_GOLD, price: '4.99', test: TEST_MODE, gval: passVal(PASS_GOLD), fval: passVal(PASS_FREE), top: PASS_GOLD[PASS.levels] } }
+const passVal = T => Object.values(T).reduce((s, r) => s + (r.n || (CAT.items[r.item] || 0)), 0) // what a track is worth in the shop's rupees
 async function passClaim(a, b) { const p = passOf(a), lv = Math.floor(+b.lv), tr = b.track === 'g' ? 'g' : 'f', R = (tr === 'g' ? PASS_GOLD : PASS_FREE)[lv];
   if (!R) return me(a, { pass: { refused: 'none' } }); if (tr === 'g' && !p.gold) return me(a, { pass: { refused: 'gold' } });
   if (Math.floor(p.pts / PASS.per) < lv) return me(a, { pass: { refused: 'notyet' } }); if (p.got[tr].includes(lv)) return me(a, { pass: { refused: 'got' } });
