@@ -22177,4 +22177,78 @@ try{if(typeof renderHome==='function')renderHome=(function(p){return function(){
 setInterval(place,1500);
 })();
 </script>
+<script id="cup16">
+/* (15 Dec, owner + design 27-30) «كأس الأسبوع»: free, every Thursday 9 at night (Kuwait). Sign up alone; at 8:45 you are paired at
+   random into 2 against 2; knockout; 5 minutes to come to your match; a lost connection keeps your seat 3 minutes, then the computer
+   plays on. Rank points ×2 in every match; champions 2,000 + «بطل الأسبوع» + 300 points; second 750. Opened from «الأوائل». */
+(function(){
+const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar, N=n=>(+n||0).toLocaleString('en'), $q=s=>document.querySelector(s);
+const ES=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const AVH=p=>{try{return avInner(p)}catch(e){return ''}};
+let V=null,O=null,TM=null;
+const st=document.createElement('style');st.textContent=`
+.c16-ov{position:fixed;inset:0;z-index:9000;background:rgba(10,2,4,.8);display:flex;align-items:center;justify-content:center;padding:10px}
+.c16-sh{position:relative;width:min(620px,100%);max-height:95vh;overflow:auto;background:linear-gradient(180deg,#2c0a10,#160407);border:2px solid #e0a445;border-radius:24px;color:#f4ead6;animation:p16in .35s cubic-bezier(.2,1.3,.4,1)}
+.c16-x{position:absolute;top:10px;inset-inline-end:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(242,210,122,.6);background:rgba(0,0,0,.4);color:#f2d27a;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.c16-hero{text-align:center;padding:22px 16px 14px;background:radial-gradient(ellipse 80% 90% at 50% 0,rgba(255,200,90,.28),transparent 70%)}
+.c16-hero .cup{font-size:54px;filter:drop-shadow(0 4px 14px rgba(255,200,90,.6));animation:c16f 3s ease-in-out infinite}@keyframes c16f{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.c16-hero h3{margin:4px 0 0;font-size:24px;font-weight:900;color:#ffe08a}.c16-hero .when{font-size:13px;font-weight:800;opacity:.9;margin-top:4px}
+.c16-clock{display:inline-flex;gap:6px;margin-top:10px}.c16-clock div{min-width:52px;padding:6px 4px;border-radius:12px;background:rgba(0,0,0,.4);border:1px solid rgba(242,210,122,.5)}.c16-clock b{display:block;font-size:22px;color:#ffe08a;font-variant-numeric:tabular-nums}.c16-clock small{font-size:10px;opacity:.75}
+.c16-b{padding:4px 14px 16px}
+.c16-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.c16-grid div{text-align:center;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.05);font-size:11px;font-weight:800}.c16-grid b{display:block;font-size:15px;color:#ffe08a}
+.c16-pz{display:flex;gap:8px}.c16-pz div{flex:1;padding:10px;border-radius:14px;text-align:center;border:1px solid rgba(255,213,90,.5);background:linear-gradient(180deg,rgba(255,213,90,.14),rgba(255,213,90,.03))}.c16-pz b{display:block;font-size:20px;color:#ffe08a}.c16-pz small{font-size:11px;opacity:.85}
+.c16-rules{margin-top:10px;border-radius:12px;background:rgba(255,255,255,.04);padding:8px 12px;font-size:12.5px;line-height:1.9}.c16-rules summary{cursor:pointer;font-weight:900;color:#ffe08a}
+.c16-btn{display:block;width:100%;margin-top:12px;border:0;border-radius:26px;height:52px;font:900 17px inherit;font-family:inherit;background:linear-gradient(#fff0b0,#ffd35a 45%,#c3912f);color:#331a0a;cursor:pointer;box-shadow:0 4px 0 #7a5a1a,0 0 18px rgba(255,211,90,.45)}
+.c16-btn.gh{background:transparent;color:#f2d27a;box-shadow:inset 0 0 0 1.5px #c9a04a;height:42px;font-size:14px}
+.c16-in{margin-top:10px;text-align:center;padding:8px;border-radius:12px;background:rgba(127,217,154,.14);color:#9fe6b4;font-weight:900;font-size:13px}
+.c16-n{text-align:center;font-size:12.5px;opacity:.85;margin-top:8px}
+.c16-tree{display:flex;gap:8px;overflow-x:auto;padding:8px 2px}.c16-rd{flex:none;min-width:150px;display:flex;flex-direction:column;justify-content:space-around;gap:8px}.c16-rd h5{margin:0 0 4px;text-align:center;font-size:12px;color:#ffe08a}
+.c16-m{border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(232,196,106,.3);overflow:hidden;font-size:11.5px}.c16-m.live{border-color:#ff5a4a;box-shadow:0 0 10px rgba(255,90,74,.5)}
+.c16-t{display:flex;align-items:center;gap:5px;padding:5px 6px}.c16-t+.c16-t{border-top:1px solid rgba(255,255,255,.08)}.c16-t.w{background:rgba(255,213,90,.14);font-weight:900}.c16-t.lose{opacity:.45}.c16-t.mine{box-shadow:inset 0 0 0 2px #ffd35a}
+.c16-t .av{display:flex}.c16-t .av span{width:20px;height:20px;border-radius:50%;overflow:hidden;display:inline-block;border:1px solid #c9a04a;margin-inline-end:-6px;background:#3a1a10}.c16-t .av span>*{width:100%;height:100%}.c16-t .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-inline-start:6px}
+.c16-live{display:inline-block;padding:1px 6px;border-radius:8px;background:#ff3b30;color:#fff;font-size:9.5px;font-weight:900;margin:4px 6px}
+.c16-my{margin-top:8px;padding:12px;border-radius:16px;border:2px solid #ffd35a;background:linear-gradient(135deg,#4a2c06,#24100b);text-align:center}
+.c16-vs{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}.c16-vs .tm{flex:1}.c16-vs .tm .avs{display:flex;justify-content:center}.c16-vs .tm .avs span{width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid #e0a445;margin:0 -5px;background:#3a1a10;display:inline-block}.c16-vs .tm .avs span>*{width:100%;height:100%}.c16-vs b{font-size:20px;color:#ffe08a}
+.c16-chip{cursor:pointer}`;
+document.head.appendChild(st);
+const RN=n=>n===1?LL('Final','النهائي'):n===2?LL('Semi-finals','نص النهائي'):n===3?LL('Quarter-finals','ربع النهائي'):LL('Round of 16','دور الـ16');
+const roundName=(c,r)=>RN(c.nRounds-r);
+const hm=t=>{const d=new Date(t+3*36e5),h=d.getUTCHours(),m=String(d.getUTCMinutes()).padStart(2,'0');return (h%12||12)+':'+m+' '+(h<12?LL('am','ص'):LL('pm','م'))}; // Kuwait time, written with the game's own digits
+const left=t=>{const s=Math.max(0,Math.floor((t-Date.now())/1000));return [Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60]};
+function team(c,t){const x=c.teams.find(y=>y.t===t);return x?x.p:[]}
+function tRow(c,m,t,mine){if(t==null)return `<div class="c16-t" style="opacity:.4"><span class="nm">…</span></div>`;if(t===-1)return `<div class="c16-t" style="opacity:.4"><span class="nm">—</span></div>`;const p=team(c,t);
+  return `<div class="c16-t ${m.win===t?'w':m.win!=null?'lose':''} ${mine===t?'mine':''}"><span class="av">${p.map(x=>`<span>${AVH(x)}</span>`).join('')}</span><span class="nm">${p.map(x=>ES(x.n)).join(' · ')}</span>${m.win===t?'✓':''}</div>`}
+function tree(c){const mine=c.me&&c.me.team;return `<div class="c16-tree">${c.bracket.map((rs,r)=>`<div class="c16-rd"><h5>${roundName(c,r)} · ${hm(c.rounds[r])}</h5>${rs.map(m=>`<div class="c16-m ${m.live?'live':''}">${m.live?`<span class="c16-live">● ${LL('LIVE','مباشر')}</span>`:''}${tRow(c,m,m.a,mine)}${tRow(c,m,m.b,mine)}</div>`).join('')}</div>`).join('')}</div>`}
+function myMatch(c){const m=c.me&&c.me.match;if(!m)return '';const mineT=c.me.team,vs=m.vs,pa=team(c,mineT),pb=vs!=null&&vs>=0?team(c,vs):[];
+  if(m.win!=null)return m.win===mineT?(c.state==='done'?'':`<div class="c16-in">✓ ${LL('You won! Your next match is in the tree.','فزتوا! مباراتكم الجاية بالجدول.')}</div>`):`<div class="c16-n">${LL('Out this week. See you next Thursday!','طلعتوا هالأسبوع. نشوفكم الخميس الجاي!')}</div>`;
+  const open=!!m.room,lft=left(m.at),soon=Date.now()<m.at;
+  return `<div class="c16-my"><b style="color:#ffe08a">${LL('Your match','مباراتك')} · ${roundName(c,m.r)}</b><div class="c16-vs"><div class="tm"><div class="avs">${pa.map(x=>`<span>${AVH(x)}</span>`).join('')}</div><small>${pa.map(x=>ES(x.n)).join(' · ')}</small></div><b>VS</b><div class="tm"><div class="avs">${pb.map(x=>`<span>${AVH(x)}</span>`).join('')}</div><small>${pb.length?pb.map(x=>ES(x.n)).join(' · '):LL('waiting…','ننطر…')}</small></div></div>
+    <div style="font-size:12.5px;opacity:.9">${soon?LL(`Starts at ${hm(m.at)} · in ${lft[1]}h ${lft[2]}m`,`تبدا ${hm(m.at)} · بعد ${lft[1]} ساعة و${lft[2]} دقيقة`):LL('Come now: 5 minutes to sit down, or your team loses','تعال الحين: عندك 5 دقايق تقعد، وإلا فريقك يخسر')}</div>
+    <button class="c16-btn" data-go="${open?m.room:''}" ${open?'':'disabled style="opacity:.5"'}>${LL('Go to your match','روح لمباراتك')}</button></div>`}
+function body(){const c=V,now=Date.now();
+  const hero=`<div class="c16-hero"><div class="cup">🏆</div><h3>${LL("Week's cup",'كأس الأسبوع')}</h3><div class="when">${LL('Thursday 9:00 pm (Kuwait) · all rounds the same night','الخميس 9:00 بالليل · الأدوار كلها بنفس الليلة')}</div>${c.state==='reg'?`<div class="c16-clock">${left(c.close).map((v,i)=>`<div><b>${String(v).padStart(2,'0')}</b><small>${[LL('days','يوم'),LL('hours','ساعة'),LL('min','دقيقة'),LL('sec','ثانية')][i]}</small></div>`).join('')}</div><div class="when" style="opacity:.75">${LL('until sign-up closes','لين يتسكر التسجيل')}</div>`:''}</div>`;
+  if(c.state==='reg'){const me=c.me||{};return hero+`<div class="c16-b"><div class="c16-grid"><div><b>2v2</b>${LL('knockout','خروج المغلوب')}</div><div><b>${LL('Free','ببلاش')}</b>${LL('to enter','الدخول')}</div><div><b>×2</b>${LL('rank points','نقاط الرتبة')}</div><div><b>${N(c.count)}</b>${LL('signed up','سجّلوا')}</div></div>
+    <div class="c16-pz"><div>🥇<b>2,000</b><small>${LL('each, the «champion of the week» frame and +300 points','لكل لاعب، وإطار «بطل الأسبوع» و+300 نقطة')}</small></div><div>🥈<b>750</b><small>${LL('each','لكل لاعب')}</small></div></div>
+    <details class="c16-rules"><summary>${LL('Coming and leaving ‹','قوانين الحضور والغياب ‹')}</summary>• ${LL('You sign up alone. At 8:45 you are paired at random with a partner.','تسجل بروحك، و8:45 نقرنك مع شريك عشوائي.')}<br>• ${LL('One game a match; the winners go on.','كل مباراة قيم واحد، والفايز يعدّي.')}<br>• ${LL('5 minutes from the round’s start to sit down; a team with nobody there loses.','عندك 5 دقايق من بداية الدور تقعد، والفريق اللي ما حضر منه أحد يخسر.')}<br>• ${LL('If one of you is missing, the computer plays his place.','إذا غاب واحد منكم، الكمبيوتر يلعب مكانه.')}<br>• ${LL('If your connection falls, your seat waits 3 minutes, then the computer plays on.','إذا طاح النت، كرسيك محفوظ 3 دقايق وبعدها يلعب الكمبيوتر بدالك.')}<br>• ${LL('A draw: more wars won goes on.','التعادل: اللي فاز بحروب أكثر يعدّي.')}</details>
+    ${me.in?`<div class="c16-in">✓ ${LL("You're in! Come Thursday at 9.","انت مسجّل! تعال الخميس 9 بالليل.")}</div><button class="c16-btn gh" data-leave="1">${LL('Take me out','طلّعني')}</button>`:`<button class="c16-btn" data-join="1">${LL('Sign up for the cup','سجّل بالبطولة')}</button>`}
+    ${c.last&&c.last.champ.length?`<div class="c16-n">🏆 ${LL('Last week’s champions','أبطال الأسبوع اللي طاف')}: <b>${c.last.champ.map(x=>ES(x.n)).join(' · ')}</b></div>`:''}</div>`}
+  if(c.state==='off')return hero+`<div class="c16-b"><div class="c16-n">${LL('Not enough teams this week. See you next Thursday!','ما كمل العدد هالأسبوع. نشوفكم الخميس الجاي!')}</div></div>`;
+  const champ=c.state==='done'&&c.champ!=null?`<div class="c16-my"><div style="font-size:40px">🏆</div><b style="font-size:18px;color:#ffe08a">${team(c,c.champ).map(x=>ES(x.n)).join(' · ')}</b><div>${LL('Champions of the week','أبطال كأس الأسبوع')}</div><div style="font-size:12.5px;opacity:.85;margin-top:4px">${LL('2,000 each · +300 rank points · second','2,000 لكل لاعب · +300 نقطة · الثاني')}: ${team(c,c.second).map(x=>ES(x.n)).join(' · ')} (750)</div></div>`:'';
+  return hero+`<div class="c16-b">${champ}${myMatch(c)}<div class="c16-n">${LL(`${c.teams.length} teams`,`${c.teams.length} فريق`)} · ${c.me&&c.me.team!=null?LL('your team has a gold frame','فريقك بإطار ذهبي'):''}</div>${tree(c)}</div>`}
+function draw(){if(!O||!V)return;O.querySelector('#c16b').innerHTML=body()}
+async function load(){try{V=await api('/api/cup')}catch(e){V=null}return V}
+async function open(){if(!(await load()))return toast(LL('No connection','ما في اتصال'));
+  O=document.createElement('div');O.className='c16-ov';O.dir=LL('ltr','rtl');O.innerHTML=`<div class="c16-sh"><span class="c16-x" data-x="1">✕</span><div id="c16b"></div></div>`;document.body.appendChild(O);draw();
+  TM=setInterval(async()=>{if(!document.body.contains(O)){clearInterval(TM);return}if(V&&V.state==='reg'){draw()}else{await load();draw()}},V.state==='reg'?1000:10000);
+  O.addEventListener('click',async e=>{if(e.target===O||e.target.closest('[data-x]')){O.remove();O=null;return}
+    if(e.target.closest('[data-join]')||e.target.closest('[data-leave]')){const j=!!e.target.closest('[data-join]');let r;try{r=await api(j?'/api/cup/join':'/api/cup/leave',{})}catch(x){return toast(LL('No connection','ما في اتصال'))}if(r.cup)V=r.cup;draw();
+      if(r.err)toast(r.err==='full'?LL('The cup is full this week','البطولة مليانة هالأسبوع'):LL('Sign-up is closed','التسجيل تسكّر'));else toast(j?LL("You're in the cup 🏆",'انت مسجّل بالبطولة 🏆'):LL('Taken out','طلعت من البطولة'));return}
+    const g=e.target.closest('[data-go]');if(g&&g.dataset.go){O.remove();O=null;try{joinCode(g.dataset.go)}catch(x){toast(g.dataset.go)}}})}
+window.C16={open};
+// «الأوائل»: the «cups — coming soon» card becomes the cup's door
+function door(){try{document.querySelectorAll('.h2-card').forEach(c=>{if(c.dataset.c16)return;const b=c.querySelector('b');if(!b||!/Cups & leagues|الكؤوس والدوري/.test(b.textContent))return;c.dataset.c16='1';c.classList.add('c16-chip');
+  b.textContent=LL("Week's cup",'كأس الأسبوع');const sm=c.querySelector('small');if(sm)sm.textContent=LL('Every Thursday 9 pm · free · sign up ‹','كل خميس 9 بالليل · ببلاش · سجّل ‹');c.addEventListener('click',open)})}catch(e){}}
+setInterval(door,1200);
+})();
+</script>
 </body></html>

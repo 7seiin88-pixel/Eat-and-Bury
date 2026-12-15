@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const { Game, MCSTAT } = require('./game');
 const ACC = require('./accounts');
 const DW = require('./diwan');
+const CUP = require('./cup'); // (15 Dec) «كأس الأسبوع»
 const SO = require('./social');
 const CLEAN = (() => { try { return require('./clean') } catch (e) { return { mask: x => x } } })();
 
@@ -24,6 +25,7 @@ const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   if (url === '/health') { res.end('ok'); return; }
   if (url.startsWith('/api/dw/')) { let b = ''; req.on('data', d => { b += d; if (b.length > 20000) req.destroy() }); req.on('end', () => { let body = {}; try { body = b ? JSON.parse(b) : {} } catch (e) {} DW.http(req, res, url, body, live) }); return; }
+  if (url === '/api/cup' || url.startsWith('/api/cup/')) { let b = ''; req.on('data', d => { b += d; if (b.length > 4000) req.destroy() }); req.on('end', () => { let body = {}; try { body = b ? JSON.parse(b) : {} } catch (e) {} CUP.http(req, res, url, body) }); return; }
   if (url.startsWith('/api/so/')) { let b = ''; req.on('data', d => { b += d; if (b.length > 20000) req.destroy() }); req.on('end', () => { let body = {}; try { body = b ? JSON.parse(b) : {} } catch (e) {} SO.http(req, res, url, body, live) }); return; }
   // statistics: phones send a ping, game start/end and errors; the owner reads the report
   if (url === '/api/stat' || url === '/api/err') { if (req.method !== 'POST') { res.writeHead(405); return res.end() }
@@ -193,7 +195,7 @@ function onMessage2(c, { type, data = {}, rid }, past) {
     case 'join': {
       const room = rooms.get(String(data.code || '').toUpperCase().trim());
       if (!room) return reply({ ok: false, err: 'notfound' });
-      return whenAuthed(c, () => { if (room.dw && !DW.isMember(room.dw, c.aid)) return reply({ ok: false, err: 'dw' }); joinRoom(c, room, data, reply) });
+      return whenAuthed(c, () => { if (room.dw && !DW.isMember(room.dw, c.aid)) return reply({ ok: false, err: 'dw' }); if (room.cup) return cupJoin(c, room, data, reply); joinRoom(c, room, data, reply) });
     }
     case 'quick': { // quick game: sit at a table that is waiting for players, or open one that starts by itself
       if (c.room) return reply({ ok: false, err: 'inroom' });
@@ -222,7 +224,7 @@ function onMessage2(c, { type, data = {}, rid }, past) {
       return toRoom(r, 'room', pub(r));
     }
     case 'rsize': { if (!r || r.host !== c.id || r.started || r.quick) return; const n = +data.n === 6 ? 6 : +data.n === 2 ? 2 : 4; if (n < 6 && r.members.filter(m => !m.watch).length > n) return; if (n < 6) for (const m of r.members) { if (m.watch || m.seat < n) continue; let f = 1; while (r.members.some(x => !x.watch && x.seat === f)) f++; m.seat = f; } r.size = n; return toRoom(r, 'room', pub(r)); } // the host picks a table of 4 or 6
-    case 'start': { if (!r || r.host !== c.id) return; r.lastCfg = data.cfg || {}; r.again = null; return startGame(r, data.cfg || {}); }
+    case 'start': { if (!r || r.host !== c.id || r.cup) return; r.lastCfg = data.cfg || {}; r.again = null; return startGame(r, data.cfg || {}); }
     case 'testover': { if (process.env.TEST_OVER === '1' && r && r.game) { r.over = Date.now(); toRoom(r, 'room', pub(r)) } return } // local tests only (never set on the real server)
     case 'again': { // (13 Dec, owner 38) «ثأر!» at a room's end: each player agrees; when every person at the table has, the same game starts again in the same room
       if (!r || r.quick || !r.over || !r.game) return; const m = r.members.find(x => x.sid === c.id && !x.watch && !x.away); if (!m) return;
@@ -350,8 +352,8 @@ function startGame(r, cfg, ranked) {
   if (!r.quick && r.members.filter(m => !m.watch).length > 4) safe.mode = '3v3'; // more than four people at the table: it has to be 3 against 3
   if (r.qt) { clearTimeout(r.qt); r.qt = null; }
   if (r.game) r.game.stop();
-  try { r.game = new Game(r, safe, { send: (sid, type, d) => send(clients.get(sid), type, d), idle: m => { /* (11 Dec, owner) put out after three turns played by the computer */ const kc = clients.get(m.sid); if (kc && kc.room === r.code) { send(kc, 'ended', { why: 'idle' }); drop(kc, true, true) } else remove(r, m) }, war: (seat, gain) => reward(r, seat, a => ACC.warWon(a, gain)), over: g => { r.over = Date.now(); /* round 186: a finished table is not shown in any list and takes no newcomers; it comes back when the host opens a new game, and closes by itself after ten minutes */ setTimeout(() => { try { if (rooms.get(r.code) === r && r.over && Date.now() - r.over >= 599000) { for (const m of [...r.members]) { const wc = clients.get(m.sid); if (wc) { send(wc, 'ended', { why: 'over' }); drop(wc, true, true) } } if (rooms.get(r.code) === r) { try { r.game && r.game.stop() } catch (e) {} rooms.delete(r.code) } } } catch (e) { console.error('over close', e) } }, 600000).unref(); STATS.gameEnd('online', Date.now() - (r.t0 || Date.now())); try { const S = g.S, E = g.ctx.__ctx(), sc = S.teams.map((t, k) => E.teamScore(k)), best = Math.max(...sc), wk = sc.indexOf(best), tie = sc.filter(x => x === best).length > 1; STATS.endGameRec(r.gDay, r.gIdx, { end: Date.now(), min: Math.round((Date.now() - r.t0) / 6000) / 10, won: tie ? 'تعادل' : S.players.filter(p => p.team === wk).map(p => p.name + (p.human ? '' : ' 🤖')).join(' + '), score: sc.join('-') }) } catch (e) {} const ranked = !!r.ranked, res = g.results(); if (r.dw) { try { DW.played(r.dw, res.map(x => { const m = r.members.find(y => !y.watch && y.seat === x.seat); return m && m.aid ? { id: m.aid, won: !!x.won, wars: x.wars || 0, team: x.team } : null })) } catch (e) { console.error('dw played', e) } } const keyOf = seat => { const m = r.members.find(y => !y.watch && y.seat === seat); return m && m.atoken ? crypto.createHash('sha256').update(String(m.atoken)).digest('hex').slice(0, 12) : null };
-      for (const x of res) { const partners = res.filter(y => y.team === x.team && y.seat !== x.seat).map(y => keyOf(y.seat)).filter(Boolean), mates = res.filter(y => y.team === x.team && y.seat !== x.seat).map(y => r.members.find(m => !m.watch && m.seat === y.seat && m.aid)).filter(Boolean).map(m => ({ n: m.name, av: m.prof && m.prof.av })); const mm = r.members.find(m => !m.watch && m.seat === x.seat), late = !!(mm && mm.lateFrac >= .5); /* joined after half the deck was drawn: rupees and XP, but rank points neither go up nor down */ const ppl = res.map(y => { const pm = r.members.find(m => !m.watch && m.seat === y.seat && m.aid); return pm ? { id: pm.aid, n: pm.name, av: pm.prof && pm.prof.av, mate: y.team === x.team } : null }).filter(Boolean); /* (15 Dec) who was at the table: «سجل قيومي» and gold notes */ reward(r, x.seat, a => ACC.gameOver(a, { ...x, ranked: ranked && !late, partners, mates, ppl, solo: safe.mode === 'solo' })) } } }); } catch (e) { console.error('game start', e); r.game = null; return; }
+  try { r.game = new Game(r, safe, { send: (sid, type, d) => send(clients.get(sid), type, d), idle: m => { /* (11 Dec, owner) put out after three turns played by the computer */ if (r.cup) return; /* (15 Dec) a cup table: the computer plays on for him */ const kc = clients.get(m.sid); if (kc && kc.room === r.code) { send(kc, 'ended', { why: 'idle' }); drop(kc, true, true) } else remove(r, m) }, war: (seat, gain) => reward(r, seat, a => ACC.warWon(a, gain)), over: g => { r.over = Date.now(); /* round 186: a finished table is not shown in any list and takes no newcomers; it comes back when the host opens a new game, and closes by itself after ten minutes */ setTimeout(() => { try { if (rooms.get(r.code) === r && r.over && Date.now() - r.over >= 599000) { for (const m of [...r.members]) { const wc = clients.get(m.sid); if (wc) { send(wc, 'ended', { why: 'over' }); drop(wc, true, true) } } if (rooms.get(r.code) === r) { try { r.game && r.game.stop() } catch (e) {} rooms.delete(r.code) } } } catch (e) { console.error('over close', e) } }, 600000).unref(); STATS.gameEnd('online', Date.now() - (r.t0 || Date.now())); try { const S = g.S, E = g.ctx.__ctx(), sc = S.teams.map((t, k) => E.teamScore(k)), best = Math.max(...sc), wk = sc.indexOf(best), tie = sc.filter(x => x === best).length > 1; STATS.endGameRec(r.gDay, r.gIdx, { end: Date.now(), min: Math.round((Date.now() - r.t0) / 6000) / 10, won: tie ? 'تعادل' : S.players.filter(p => p.team === wk).map(p => p.name + (p.human ? '' : ' 🤖')).join(' + '), score: sc.join('-') }) } catch (e) {} const ranked = !!r.ranked, res = g.results(); if (r.cup) { try { /* a draw in the cup: the team with more wars won goes on, and if that is equal too, a coin */ let w = res.find(x => x.won); if (!w) { const wa = t => res.filter(x => x.team === t).reduce((n, x) => n + (x.wars || 0), 0), t0 = res[0] ? res[0].team : 0, t1 = (res.find(x => x.team !== t0) || {}).team, pick = wa(t0) > wa(t1) ? t0 : wa(t1) > wa(t0) ? t1 : (crypto.randomInt(2) ? t0 : t1); w = res.find(x => x.team === pick) } if (w) CUP.over(r.cup, w.seat) } catch (e) { console.error('cup over', e) } } if (r.dw) { try { DW.played(r.dw, res.map(x => { const m = r.members.find(y => !y.watch && y.seat === x.seat); return m && m.aid ? { id: m.aid, won: !!x.won, wars: x.wars || 0, team: x.team } : null })) } catch (e) { console.error('dw played', e) } } const keyOf = seat => { const m = r.members.find(y => !y.watch && y.seat === seat); return m && m.atoken ? crypto.createHash('sha256').update(String(m.atoken)).digest('hex').slice(0, 12) : null };
+      for (const x of res) { const partners = res.filter(y => y.team === x.team && y.seat !== x.seat).map(y => keyOf(y.seat)).filter(Boolean), mates = res.filter(y => y.team === x.team && y.seat !== x.seat).map(y => r.members.find(m => !m.watch && m.seat === y.seat && m.aid)).filter(Boolean).map(m => ({ n: m.name, av: m.prof && m.prof.av })); const mm = r.members.find(m => !m.watch && m.seat === x.seat), late = !!(mm && mm.lateFrac >= .5); /* joined after half the deck was drawn: rupees and XP, but rank points neither go up nor down */ const ppl = res.map(y => { const pm = r.members.find(m => !m.watch && m.seat === y.seat && m.aid); return pm ? { id: pm.aid, n: pm.name, av: pm.prof && pm.prof.av, mate: y.team === x.team } : null }).filter(Boolean); /* (15 Dec) who was at the table: «سجل قيومي» and gold notes */ reward(r, x.seat, a => ACC.gameOver(a, { ...x, ranked: ranked && !late, cup: !!r.cup, partners, mates, ppl, solo: safe.mode === 'solo' })) } } }); } catch (e) { console.error('game start', e); r.game = null; return; }
   r.started = true; r.n = r.game.S.players.length; r.d0 = r.game.S.draw.length || 1; r.t0 = Date.now(); STATS.gameStart(r.ranked ? 'quick' : 'online'); { const hum = r.members.filter(m => !m.watch); r.gDay = STATS.DAY(); r.gIdx = STATS.addGame({ kind: r.ranked ? 'سريع' : (r.priv ? 'غرفة خاصة' : 'غرفة'), mode: safe.mode, names: hum.map(m => m.name), bots: Math.max(0, r.n - hum.length) }) } toRoom(r, 'room', pub(r)); toRoom(r, 'started', {}); r.game.flush();
 }
 const QUICK_WAIT = 15000;
@@ -368,7 +370,7 @@ function drop(c, keepSocket, now) {
   const m = r.members.find(x => x.sid === c.id); if (!m) return;
   if (!now) { // lost connection: hold the seat for a while so they can come back
     if (r.started && !m.watch) STATS.bump('drops'); m.away = true; m.mic = false; m.wasAway = true; if (r.game && !m.watch) { try { r.game.push({ t: 'say', s: m.seat, text: 'طلع 🚪' }) } catch (e) {} }
-    m.timer = setTimeout(() => remove(r, m), r.started ? 15 * 60 * 1000 : GRACE); // a game in progress keeps the seat 15 minutes
+    m.timer = setTimeout(() => remove(r, m), r.started && !r.cup ? 15 * 60 * 1000 : GRACE); /* (15 Dec, owner) a cup game: 3 minutes, then the computer plays on */ // a game in progress keeps the seat 15 minutes
     if (r.game) r.game.changed();
     return toRoom(r, 'room', pub(r));
   }
@@ -387,6 +389,23 @@ function remove(r, m) {
   if (r.game) r.game.syncSeats();
   toRoom(r, 'room', pub(r));
 }
+
+// ---------- (15 Dec) «كأس الأسبوع»: its tables are opened by the cup's clock with their seats already given ----------
+function cupJoin(c, room, data, reply) {
+  const seat = c.aid ? room.cupSeats[c.aid] : undefined;
+  if (seat == null || data.watch) return room.started ? joinRoom(c, room, { ...data, watch: true }, reply) : reply({ ok: false, err: 'cup' });
+  if (c.room === room.code) return reply({ ok: true, room: pub(room), me: c.id });
+  const old = room.members.find(m => !m.watch && m.seat === seat); if (old) remove(room, old); // the same player again (a new phone, or back after the connection fell)
+  const tk = token(), mm = member(c, data.name, seat, tk); room.members.push(mm); c.room = room.code; if (!room.host || !room.members.some(m => m.sid === room.host)) room.host = c.id;
+  reply({ ok: true, room: pub(room), me: c.id, token: tk, cup: room.cup }); toRoom(room, 'room', pub(room)); if (room.game) { room.game.syncSeats(); room.game.flush(c.id) }
+}
+const CUP_HOOKS = {
+  open(tag, seats) { const room = { code: newCode(), host: null, started: false, priv: true, size: 4, cup: tag, cupSeats: Object.fromEntries(seats.filter(s => s.aid !== 'cpu').map(s => [s.aid, s.seat])), members: [] }; rooms.set(room.code, room); STATS.roomMade(); return room.code },
+  started(code) { const r = rooms.get(code); return !!(r && r.started) },
+  present(code) { const r = rooms.get(code); return new Set(r ? r.members.filter(m => !m.watch && !m.away && m.aid).map(m => m.aid) : []) },
+  start(code) { const r = rooms.get(code); if (r && !r.started) startGame(r, { mode: '2v2', decks: 4, timer: 3 }, true) },
+  forfeit(code) { const r = rooms.get(code); if (!r) return; for (const m of [...r.members]) { const wc = clients.get(m.sid); if (wc) { send(wc, 'ended', { why: 'cup' }); drop(wc, true, true) } } rooms.delete(code) } };
+CUP.ready.then(() => { setInterval(() => { try { CUP.tick(CUP_HOOKS) } catch (e) { console.error('cup tick', e) } }, 5000).unref() });
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log('Eat & Bury server running on port ' + PORT));
