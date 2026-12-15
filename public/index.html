@@ -3936,7 +3936,7 @@ if(!$('home').hidden)renderHome();
   radial-gradient(ellipse 70% 42% at 50% 36%,rgba(242,190,100,.22),transparent 70%),
   radial-gradient(ellipse 120% 80% at 50% 110%,rgba(120,20,25,.55),transparent 60%),
   linear-gradient(180deg,#1b0f0c 0%,#120a08 55%,#0b0605 100%)!important}
-#home .hm-bg::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='%23f2d27a' stroke-opacity='.07' stroke-width='1.5'%3E%3Crect x='170' y='170' width='260' height='260'/%3E%3Crect x='170' y='170' width='260' height='260' transform='rotate(45 300 300)'/%3E%3Ccircle cx='300' cy='300' r='120'/%3E%3Ccircle cx='300' cy='300' r='200'/%3E%3C/g%3E%3C/svg%3E") 50% 26%/min(620px,150vw) no-repeat!important}
+#home .hm-bg::after{background:none!important} /* 15 Dec (Hussain): the star pattern behind the pages is gone, everywhere */
 .hm{gap:0}
 .hx-top{display:flex;justify-content:space-between;align-items:center}
 .hx-me,.hx-tok{display:flex;align-items:center;gap:8px;border:0;background:rgba(255,255,255,.06);color:#f4ead6;border-radius:999px;font:inherit;box-shadow:inset 0 0 0 1px rgba(242,210,122,.25)}
@@ -4338,7 +4338,7 @@ try{
 :root{--hg1:#f8e3a0;--hg2:#e2bd5c;--hg3:#c9a04a;--hink:#2a1606;--hline:rgba(242,210,122,.3)}
 /* every sheet: same dark brown with the gold line and the star mark */
 html .overlay{background:radial-gradient(ellipse at 50% 30%,rgba(120,40,20,.25),transparent 60%),rgba(8,4,3,.82)!important}
-html .overlay .sheet{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='%23f2d27a' stroke-opacity='.05' stroke-width='1.5'%3E%3Crect x='170' y='170' width='260' height='260'/%3E%3Crect x='170' y='170' width='260' height='260' transform='rotate(45 300 300)'/%3E%3Ccircle cx='300' cy='300' r='200'/%3E%3C/g%3E%3C/svg%3E") 50% 0/520px no-repeat,linear-gradient(180deg,#22140f,#140b08 60%,#0e0705)!important;
+html .overlay .sheet{background:linear-gradient(180deg,#22140f,#140b08 60%,#0e0705)!important;
   box-shadow:0 20px 60px rgba(0,0,0,.7),inset 0 0 0 1px var(--hline)!important;color:#f4ead6!important}
 html .overlay .sheet h2{color:#f4ead6}html .overlay .sheet p,html .overlay .sheet .note{color:rgba(233,220,194,.75)!important}
 html .overlay .sheet .label{color:#c9a04a!important}
@@ -18942,8 +18942,8 @@ try{
 // Styles only: no page is redrawn and no button changes what it does. window.__no294 turns it off.
 (()=>{if(window.__no294)return;document.documentElement.classList.add('sk294');const st=document.createElement('style');st.id='st294';st.textContent=`
 html.sk294 body #home .hm-bg{background:radial-gradient(95% 80% at 50% 16%,#4a141c 0%,#220a0d 52%,#060303 100%)!important}
-html.sk294 body .overlay>.sheet,html.sk294 body #soSheet{background:repeating-linear-gradient(60deg,rgba(255,220,150,.022) 0 1px,transparent 1px 13px),repeating-linear-gradient(-60deg,rgba(255,220,150,.022) 0 1px,transparent 1px 13px),radial-gradient(95% 80% at 50% 16%,#4a141c 0%,#220a0d 52%,#060303 100%)!important}
-html.sk294 body #home .hm-bg::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 34% at 50% 26%,rgba(255,200,110,.14),transparent 70%),repeating-linear-gradient(60deg,rgba(255,220,150,.024) 0 1px,transparent 1px 13px),repeating-linear-gradient(-60deg,rgba(255,220,150,.024) 0 1px,transparent 1px 13px)}
+html.sk294 body .overlay>.sheet,html.sk294 body #soSheet{background:radial-gradient(95% 80% at 50% 16%,#4a141c 0%,#220a0d 52%,#060303 100%)!important}
+html.sk294 body #home .hm-bg::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 34% at 50% 26%,rgba(255,200,110,.14),transparent 70%)}
 html.sk294 body #home .hx-me,html.sk294 body #home .hx-tok,html.sk294 body #home #soBtn,html.sk294 body #home .how157,html.sk294 body #home .h2-card,html.sk294 body #home .mode145 button,html.sk294 body #home .me-stats>div,html.sk294 body #home .ms-sl,html.sk294 body #home .ms-it,html.sk294 body #home .dw-tabs button:not(.on),html.sk294 body #home .me-edit,html.sk294 body #shop .bal159,html.sk294 body #shop .stall168,html.sk294 body #shop .sec159,html.sk294 body #shop .mine167 button,html.sk294 body #shop .back159,html.sk294 body #shop .item:not(.tiered){background:linear-gradient(180deg,#3a2016,#1a0d08) padding-box,linear-gradient(180deg,#fff3c4 0%,#f2d27a 22%,#c9962e 55%,#8a5f14 78%,#e9c56a 100%) border-box!important;border:1.5px solid transparent!important;box-shadow:0 4px 0 #1a0c06,0 8px 14px rgba(0,0,0,.45)!important}
 html.sk294:not(.lh249) body #home #h2Page .how157.how157{display:block!important;width:max-content!important;margin:8px auto 0!important;min-height:32px!important;padding:0 22px!important;border-radius:99px!important;background:rgba(0,0,0,.25)!important;border:1px solid rgba(232,196,106,.5)!important;box-shadow:none!important;color:#ffe08a!important;font-size:13px!important}
 html.sk294 body #home .h2-rank.h2-rank{background:radial-gradient(120% 140% at 85% 40%,#7a1a26,#2a0b10 72%) padding-box,linear-gradient(180deg,#fff3c4 0%,#f2d27a 22%,#c9962e 55%,#8a5f14 78%,#e9c56a 100%) border-box!important;border-width:2px!important;box-shadow:0 4px 0 #1a0c06,0 0 18px rgba(255,190,80,.28)!important}
