@@ -142,7 +142,7 @@ function mine(a) { return myDw(a).map(id => { const d = all.get(id); return { id
 async function http(req, res, url, body, live) {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)) };
   await ready;
-  const a = await ACC.load(String(req.headers.authorization || '').replace(/^Bearer /, '')); if (!a) return send(401, { err: 'auth' });
+  return ACC.withToken(String(req.headers.authorization || '').replace(/^Bearer /, ''), async a => { if (!a) return send(401, { err: 'auth' }); // (15 Dec) one change at a time per account (making a diwaniya costs rupees)
   const act = url.slice('/api/dw/'.length); seen.set(a.id, Date.now());
   if (act === 'ping') return send(200, { ok: true, inv: pend(a) });
   try {
@@ -159,5 +159,8 @@ async function http(req, res, url, body, live) {
     if (act === 'view') return send(200, view(a, String(body.id), body, live));
     return send(404, { err: 'nf' });
   } catch (e) { console.error('dw', e); return send(500, { err: 'server' }) }
+  });
 }
-module.exports = { http, isMember, opened, played, recent: aid => Date.now() - (seen.get(aid) || 0) < 45000, name: id => (all.get(id) || {}).name || '' };
+// (15 Dec) the members of every diwaniya this player owns: the owner may gift them gold notes
+const ownedMembers = aid => { const out = new Set(); for (const d of all.values()) if (d.owner === aid) for (const id in d.members) if (id !== aid) out.add(id); return [...out] };
+module.exports = { ownedMembers, http, isMember, opened, played, recent: aid => Date.now() - (seen.get(aid) || 0) < 45000, name: id => (all.get(id) || {}).name || '' };

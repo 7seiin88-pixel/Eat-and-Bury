@@ -140,4 +140,7 @@ const notify = (to, o) => { invites.set(to, { ...o, ts: Date.now() }) };
 // round 348: an account was deleted by its owner: his record, his private messages, and his place in everyone's friends / blocked / requests lists all go
 function forget(id) { try { rec.delete(id); touch('u:' + id); for (const k of [...dms.keys()]) if (k.split('|').includes(id) || k.split(':').includes(id) || k.includes(id)) { dms.delete(k); touch('d:' + k) }
   for (const [k, v] of rec) { let ch = false; for (const f of Object.keys(v || {})) { const o = v[f]; if (o && typeof o === 'object' && !Array.isArray(o) && id in o) { delete o[id]; ch = true } else if (Array.isArray(o)) { const n = o.filter(x => x !== id && !(x && (x.id === id || x.from === id))); if (n.length !== o.length) { v[f] = n; ch = true } } } if (ch) touch('u:' + k) } } catch (e) { console.error('forget', e.message) } }
-module.exports = { forget, http, seenNow, ready, canWatch, isFriend, notify };
+// (15 Dec) for gold notes: a player's friends, and whether either of two players blocked the other
+const friendsOf = id => Object.keys(R(id).friends || {});
+const blockedEither = (x, y) => !!(R(x).blocked[y] || R(y).blocked[x]);
+module.exports = { friendsOf, blockedEither, forget, http, seenNow, ready, canWatch, isFriend, notify };

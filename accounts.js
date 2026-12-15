@@ -14,6 +14,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 const levelOf = xp => 1 + Math.floor(Math.sqrt((xp || 0) / 40));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v || 0)));
 const short = (v, n) => String(v == null ? '' : v).replace(/[<>"]/g, '').slice(0, n);
+// (15 Dec) every rupee the server adds goes through credit(): it also counts them in w.cr, so a phone that has not seen them yet cannot wipe them with an old balance (see sync)
+function credit(a, n) { n = Math.max(0, Math.floor(+n || 0)); a.w.tokens += n; a.w.cr = (a.w.cr || 0) + n; return n }
+// (15 Dec) one change at a time per account: load, change and save run in a queue, so two requests can never write over each other (a gift, a game's prize, a purchase)
+const LOCKS = new Map();
+// (15 Dec, owner) gold notes: gifting rupees to a friend, to someone from your last 3 games, or from a diwaniya's owner to its members
+const GIFT = { min: 100, max: 5000, sendDay: 5000, getDay: 10000, ageMs: 3 * 864e5, games: 5, holdMs: 48 * 36e5 };
+function lockId(id, fn) { const prev = LOCKS.get(id) || Promise.resolve(); let rel; const mine = new Promise(r => { rel = r }); const tail = prev.then(() => mine); LOCKS.set(id, tail);
+  return prev.then(async () => { try { return await fn() } finally { rel(); if (LOCKS.get(id) === tail) LOCKS.delete(id) } }) }
 
 // ---------- storage ----------
 class FileStore {
@@ -25,11 +33,32 @@ class FileStore {
   async del(id) { const a = this.map.get(id); if (!a) return; this.map.delete(id); for (const [t, v] of [...this.tok]) if (v === id) this.tok.delete(t); try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify([...this.map.values()])) } catch (e) {} }
   async top(n) { return [...this.map.values()].sort((x, y) => (y.st.rp || 0) - (x.st.rp || 0)).slice(0, n) }
   async above(rp) { let k = 0; for (const a of this.map.values()) if ((a.st.rp || 0) > rp) k++; return k }
+  // (15 Dec, gold notes) the gift ledger: every rupee gift between players, kept for support. A gift is taken from the sender and written here in one step, and added to the receiver only when he opens it.
+  gfile() { return path.join(path.dirname(this.file), 'gifts.json') }
+  gload() { if (this.gifts) return this.gifts; try { this.gifts = JSON.parse(fs.readFileSync(this.gfile(), 'utf8')) } catch (e) { this.gifts = [] } this.gseq = this.gifts.reduce((m, g) => Math.max(m, g.id), 0); return this.gifts }
+  gsave() { try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.gfile(), JSON.stringify(this.gifts)) } catch (e) { console.error('gifts save', e) } }
+  async giftSend(a, g) { const L = this.gload(); const row = { ...g, id: ++this.gseq, at: Date.now(), got: 0 }; L.push(row); this.gsave(); await this.put(a); return { ...row } }
+  async giftClaim(a, id) { const g = this.gload().find(x => x.id === id && x.dst === a.id && !x.got); if (!g) return null; g.got = Date.now(); credit(a, g.n); this.gsave(); await this.put(a); return { ...g } }
+  async giftsTo(dst, open) { return this.gload().filter(g => g.dst === dst && (!open || !g.got)).slice(-50).reverse().map(g => ({ ...g })) }
+  async giftsOf(id) { return this.gload().filter(g => g.src === id || g.dst === id).slice(-200).reverse().map(g => ({ ...g })) }
+  async giftSumTo(dst, since) { return this.gload().filter(g => g.dst === dst && g.at >= since).reduce((n, g) => n + g.n, 0) }
   async put(a) { this.map.set(a.id, JSON.parse(JSON.stringify(a))); this.tok.set(a.token, a.id); (a.tk2 || []).forEach(t => this.tok.set(t, a.id)); if (!this.t) this.t = setTimeout(() => { this.t = null; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify([...this.map.values()])) } catch (e) { console.error('save', e) } }, 500) }
 }
 class PgStore {
   constructor(url) { const { Pool } = require('pg'); this.pool = new Pool({ connectionString: url, ssl: (process.env.PGSSL === 'on' || /\.render\.com/.test(url)) ? { rejectUnauthorized: false } : false, max: 5 }) }
-  async init() { await this.pool.query(`CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL, data JSONB NOT NULL, updated TIMESTAMPTZ NOT NULL DEFAULT now())`) }
+  async init() { await this.pool.query(`CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL, data JSONB NOT NULL, updated TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    await this.pool.query(`CREATE TABLE IF NOT EXISTS gifts (id BIGSERIAL PRIMARY KEY, src TEXT NOT NULL, dst TEXT NOT NULL, n INT NOT NULL, kind TEXT NOT NULL DEFAULT 'gold', why TEXT NOT NULL DEFAULT '', sname TEXT NOT NULL DEFAULT '', at TIMESTAMPTZ NOT NULL DEFAULT now(), got TIMESTAMPTZ)`);
+    await this.pool.query('CREATE INDEX IF NOT EXISTS gifts_dst ON gifts (dst, at)'); await this.pool.query('CREATE INDEX IF NOT EXISTS gifts_src ON gifts (src, at)') }
+  // (15 Dec, gold notes) the sender's new balance and the gift row are written in one transaction: either both happen or neither does
+  async tx(fn) { const c = await this.pool.connect(); try { await c.query('BEGIN'); const r = await fn(c); await c.query('COMMIT'); return r } catch (e) { try { await c.query('ROLLBACK') } catch (x) {} throw e } finally { c.release() } }
+  async giftSend(a, g) { return this.tx(async c => { await c.query('UPDATE accounts SET data=$2, updated=now() WHERE id=$1', [a.id, a]);
+    const r = await c.query('INSERT INTO gifts (src, dst, n, kind, why, sname) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, extract(epoch from at)*1000 AS at', [g.src, g.dst, g.n, g.kind || 'gold', g.why || '', g.sname || '']);
+    return { ...g, id: +r.rows[0].id, at: +r.rows[0].at, got: 0 } }) }
+  async giftClaim(a, id) { return this.tx(async c => { const r = await c.query('UPDATE gifts SET got=now() WHERE id=$1 AND dst=$2 AND got IS NULL RETURNING id, src, dst, n, kind, why, sname, extract(epoch from at)*1000 AS at', [id, a.id]);
+    if (!r.rows[0]) return null; const g = r.rows[0]; credit(a, g.n); await c.query('UPDATE accounts SET data=$2, updated=now() WHERE id=$1', [a.id, a]); return { ...g, id: +g.id, at: +g.at, got: Date.now() } }) }
+  async giftsTo(dst, open) { const r = await this.pool.query(`SELECT id, src, dst, n, kind, why, sname, extract(epoch from at)*1000 AS at, extract(epoch from got)*1000 AS got FROM gifts WHERE dst=$1 ${open ? 'AND got IS NULL' : ''} ORDER BY id DESC LIMIT 50`, [dst]); return r.rows.map(g => ({ ...g, id: +g.id, at: +g.at, got: g.got ? +g.got : 0 })) }
+  async giftsOf(id) { const r = await this.pool.query('SELECT id, src, dst, n, kind, why, sname, extract(epoch from at)*1000 AS at, extract(epoch from got)*1000 AS got FROM gifts WHERE src=$1 OR dst=$1 ORDER BY id DESC LIMIT 200', [id]); return r.rows.map(g => ({ ...g, id: +g.id, at: +g.at, got: g.got ? +g.got : 0 })) }
+  async giftSumTo(dst, since) { const r = await this.pool.query('SELECT COALESCE(SUM(n),0)::int AS s FROM gifts WHERE dst=$1 AND at >= to_timestamp($2/1000.0)', [dst, since]); return r.rows[0].s }
   async byToken(h) { let r = await this.pool.query('SELECT data FROM accounts WHERE token=$1', [h]); if (!r.rows[0]) { try { r = await this.pool.query("SELECT data FROM accounts WHERE data->'tk2' @> $1::jsonb LIMIT 1", [JSON.stringify([h])]) } catch (e) { console.error('tk2 lookup', e.message); return null } } /* if this new lookup ever fails, the answer is the same as before it existed: key not found */ return r.rows[0] ? r.rows[0].data : null } // tk2: the keys of the other devices signed in to this account
   async byGid(g) { const r = await this.pool.query("SELECT data FROM accounts WHERE data->>'gid'=$1 LIMIT 1", [g]); return r.rows[0] ? r.rows[0].data : null } // only ever called by the Google sign-in
   async byId(id) { const r = await this.pool.query('SELECT data FROM accounts WHERE id=$1', [id]); return r.rows[0] ? r.rows[0].data : null }
@@ -78,7 +107,7 @@ function season(a) { const m = new Date().toISOString().slice(0, 7), st = a.st;
   if (!st.season) { st.season = m; st.peak = st.rp; return null }
   if (st.season === m) return null;
   const peak = rankIx(Math.max(st.peak || 0, st.rp)), prize = peak * 300;
-  a.w.tokens += prize; st.seasons = (st.seasons || []).concat({ m: st.season, r: peak }).slice(-24);
+  credit(a, prize); st.seasons = (st.seasons || []).concat({ m: st.season, r: peak }).slice(-24);
   st.rp = Math.floor(st.rp / 2); st.peak = st.rp; st.season = m; st.shield = 0; return { r: peak, prize, m: st.seasons[st.seasons.length - 1].m } }
 // a title under your name, from your best badge
 
@@ -105,6 +134,9 @@ function addDaily(st, r, pf, won) {
   if (won) add('wins', 1); add('games', 1);
   st.daily = t }
 function addHist(st, r, won) { if (r.my == null) return; st.last = [{ w: won ? 1 : 0, a: clamp(r.my, -99999, 99999), b: clamp(r.op, -99999, 99999) }, ...(Array.isArray(st.last) ? st.last : [])].slice(0, 5) }
+// (15 Dec) the last 3 online games and who was at the table: for «سجل قيومي» and so you can gift someone you just played with
+function addRecent(st, r, won, me) { if (!Array.isArray(r.ppl)) return; const ppl = r.ppl.filter(p => p && /^[0-9a-f]{12}$/.test(String(p.id)) && p.id !== me).slice(0, 5).map(p => ({ id: p.id, n: short(p.n, 16), av: /^p:\d{1,2}$/.test(String(p.av || '')) ? p.av : 'p:0', mate: !!p.mate }));
+  st.recent = [{ at: Date.now(), w: won ? 1 : 0, a: clamp(r.my, -99999, 99999), b: clamp(r.op, -99999, 99999), ppl }, ...(Array.isArray(st.recent) ? st.recent : [])].slice(0, 3) }
 function addPal(st, mates) { if (!Array.isArray(mates) || !mates.length) return; st.pal = st.pal && typeof st.pal === 'object' ? st.pal : {};
   for (const m of mates.slice(0, 2)) { const n = String((m && m.n) || '').trim().slice(0, 16); if (!n) continue; const o = st.pal[n] || { c: 0 }; o.c++; if (m.av && /^p:\d{1,3}$/.test(m.av)) o.av = m.av; st.pal[n] = o }
   const ks = Object.keys(st.pal); if (ks.length > 30) ks.sort((x, y) => st.pal[x].c - st.pal[y].c).slice(0, ks.length - 30).forEach(k => delete st.pal[k]) }
@@ -127,9 +159,9 @@ function levelUp(a, xpBefore) { const out = [], now = levelOf(a.st.xp);
       if (id.startsWith('title:')) { const t = id.slice(6); a.st.ach = a.st.ach || {}; if (!a.st.ach[t]) { a.st.ach[t] = Date.now(); items.push(id) } continue }
       if (CAT.items[id] == null) continue;
       if (a.w.owned.includes(id)) { const c = CAT.items[id] || 0; if (c < 100000) r += Math.round(c / 2) } else { a.w.owned.push(id); items.push(id) } }
-    a.w.tokens += r; out.push({ lv: L, r, items }) }
+    credit(a, r); out.push({ lv: L, r, items }) }
   return out }
-function checkAch(a) { const got = []; for (const x of ACH) if (!a.st.ach[x.id] && x.ok(a.st)) { a.st.ach[x.id] = Date.now(); a.w.tokens += x.r; got.push({ id: x.id, r: x.r }) } return got }
+function checkAch(a) { const got = []; for (const x of ACH) if (!a.st.ach[x.id] && x.ok(a.st)) { a.st.ach[x.id] = Date.now(); credit(a, x.r); got.push({ id: x.id, r: x.r }) } return got }
 // ---------- daily offers (round 337): three things the player does not own, 20% off, new ones every day ----------
 // Picked by the server and remembered on the account for the day, so the price the phone shows is the price the server charges.
 const OFFER_OFF = 0.2, OFFER_N = 3;
@@ -161,10 +193,10 @@ function cashSale(now) { // -> { bonus, ends } while a weekend sale runs, else n
 }
 function cashierOf(a) { const s = cashSale(); return { packs: CASH_PACKS, first: !a.w.topped, bonus: s ? s.bonus : 0, ends: s ? s.ends : 0 } }
 const cashGives = (a, n) => { const c = cashierOf(a); return Math.round(n * (c.first ? 2 : 1 + c.bonus)) }; // the first top-up is doubled; the weekend bonus does not stack on it
-function daily(a) { const d = today(); if (a.w.day !== d) { a.w.day = d; try { require('./stats').cameBack(a.created) } catch (e) {} const g = DAILY * (isVip(a) ? 2 : 1); a.w.tokens += g; return g } return 0 }
+function daily(a) { const d = today(); if (a.w.day !== d) { a.w.day = d; try { require('./stats').cameBack(a.created) } catch (e) {} const g = DAILY * (isVip(a) ? 2 : 1); credit(a, g); return g } return 0 }
 // what the phone gets
 const maskMail = m => { m = String(m || ''); const k = m.indexOf('@'); return k < 1 ? '' : m[0] + '***' + m.slice(k) };
-function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0 }, offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
+function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0 }, offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
 function pub(a) { return { id: a.id, soc: a.prof.soc || {}, name: a.prof.name, av: a.prof.av, flag: a.prof.flag, frame: a.prof.frame, efx: a.prof.efx, sfx: a.prof.sfx || 'plain', bub: a.prof.bub || 'plain', hit: a.prof.hit || 'classic', kit: { theme: (a.prof.prefs || {}).theme || '', back: (a.prof.prefs || {}).back || '', face: (a.prof.prefs || {}).face || '', joker: (a.prof.prefs || {}).joker || '' }, auto: a.prof.auto, level: levelOf(a.st.xp), games: a.st.games, wins: a.st.wins, wars: a.st.wars, rp: a.st.rp, streak: a.st.streak, tauf: a.st.tauf, bestStreak: a.st.bestStreak || 0, last: a.st.last || [], fav: favOf(a.st), bd: (a.w.owned || []).filter(x => /^bd-/.test(x)).map(x => x.slice(3)).slice(0, 80), vip: isVip(a), verified: !!a.verified, title: titleOf(a) } }
 
 // ---------- what a phone may ask ----------
@@ -189,7 +221,9 @@ async function sync(a, body) {
   if (sl > a.w.slams) { const add = sl - a.w.slams, pk = (CAT.slamPacks || []).find(([n]) => n === add), cost = pk ? pk[1] : Math.ceil(add * 8); if (tokens >= cost) { tokens -= cost; a.w.slams = sl } }
   else if (sl < a.w.slams) a.w.slams = sl;
   // other spending (gifts sent to the computer, etc.): accept only a decrease
-  const claimed = clamp(wal.tokens, 0, 1e9); if (wal.tokens != null && claimed < tokens) tokens = claimed;
+  // the phone's balance can only lower the server's. A phone that sends cr (what it last saw of the server's credits) gets the credits it has not seen yet added back first, so a gift that arrived meanwhile is never wiped
+  const claimed = clamp(wal.tokens, 0, 1e9), unseen = wal.cr != null ? Math.max(0, (a.w.cr || 0) - clamp(wal.cr, 0, a.w.cr || 0)) : 0;
+  if (wal.tokens != null && claimed + unseen < tokens) tokens = claimed + unseen;
   try { const sp = a.w.tokens - tokens; if (sp > 0) require('./stats').bump('spent', sp) } catch (e) {}
   a.w.tokens = tokens;
   if (body.prof) { const own = id => a.w.owned.includes(id) || CAT.items[id] === 0; const n = cleanProf({ ...a.prof, ...body.prof, prefs: { ...a.prof.prefs, ...(body.prof.prefs || {}) } }, own); a.prof = n }
@@ -202,14 +236,14 @@ async function challenge(a, r) {
   const k = Math.floor(+r.stage), stars = Math.max(1, Math.min(3, Math.floor(+r.stars) || 1)); if (!(k >= 0 && k < CH_PAY.length)) return me(a, { challenge: { refused: 'stage' } });
   const ch = a.st.ch && typeof a.st.ch === 'object' ? a.st.ch : (a.st.ch = {}); if (k > 0 && !(ch[k - 1] >= 1)) return me(a, { challenge: { refused: 'locked' } });
   const now = Date.now(); if (now - (a.w.chT || 0) < 120000) return me(a, { challenge: { refused: 'soon' } }); a.w.chT = now; // a stage cannot be won faster than this
-  const prev = ch[k] || 0; let pay = 0; if (stars > prev) { if (!prev) pay += CH_PAY[k]; pay += (stars - Math.max(prev, 1)) * Math.round(CH_PAY[k] * .25); ch[k] = stars; a.w.tokens += pay }
+  const prev = ch[k] || 0; let pay = 0; if (stars > prev) { if (!prev) pay += CH_PAY[k]; pay += (stars - Math.max(prev, 1)) * Math.round(CH_PAY[k] * .25); ch[k] = stars; credit(a, pay) }
   await store.put(a); return me(a, { challenge: { stage: k, stars: ch[k], pay } });
 }
 async function offline(a, r) {
   const won = !!r.won, wars = clamp(r.wars, 0, 60), best = clamp(r.best, 0, 2000), tauf = clamp(r.tauf, 0, 60);
   a.st.games++; if (won) a.st.wins++; a.st.wars += wars; a.st.best = Math.max(a.st.best, best); a.st.tauf += tauf; addStats(a.st, r, OFF_CAP); addHist(a.st, r, won); const pf = perf({ wars, best, bigwar: clamp(r.bigwar, 0, 20), tw: clamp(r.tw, 0, 10), faz: clamp(r.faz, 0, 15), ttw: clamp(r.ttw, 0, 5), fazb: clamp(r.fazb, 0, 8), jtw: clamp(r.jtw, 0, 5), jkn: clamp(r.jkn, 0, 24) }), bx = useBoost(a), xp = (10 + (won ? 25 : 0) + wars * 3 + Math.min(8, pf.total) * 2) * bx; const xp0 = a.st.xp; a.st.xp += xp; const lvup = levelUp(a, xp0);
   addDaily(a.st, r, pf, won);
-  const d = today(); if (a.w.offDay !== d) { a.w.offDay = d; a.w.offGot = 0 } const give = Math.max(0, Math.min(won ? 15 : 5, OFFLINE_CAP - a.w.offGot)); a.w.offGot += give; a.w.tokens += give;
+  const d = today(); if (a.w.offDay !== d) { a.w.offDay = d; a.w.offGot = 0 } const give = Math.max(0, Math.min(won ? 15 : 5, OFFLINE_CAP - a.w.offGot)); a.w.offGot += give; credit(a, give);
   // rank points against the computer too (round 135): smaller than online and capped each day, but a win, a streak and this game's badges all multiply it
   season(a); const st = a.st, before = st.rp || 0; let mult = 1;
   if (won) { st.streak = (st.streak || 0) + 1; st.bestStreak = Math.max(st.bestStreak || 0, st.streak); mult = 1 + Math.min(st.streak - 1, 6) * .25 } else st.streak = 0;
@@ -226,10 +260,10 @@ async function offline(a, r) {
 }
 const OFF_RP_CAP = 160; // most rank points a day from games against the computer
 // online games: the server saw everything, so these are the real rewards and the real rank
-async function warWon(a, gain) { const n = Math.max(1, Math.round(gain / 20)); a.w.tokens += n; await store.put(a); return me(a, { war: n }) }
+async function warWon(a, gain) { const n = Math.max(1, Math.round(gain / 20)); credit(a, n); await store.put(a); return me(a, { war: n }) }
 async function gameOver(a, r) {
   const sz = season(a); const won = !!r.won, st = a.st, before = st.rp; let mult = 1, d = 0; const bx = useBoost(a), pf = perf(r);
-  st.games++; st.wars += r.wars || 0; st.best = Math.max(st.best, r.best || 0); st.tauf += r.tauf || 0; addStats(st, r, ON_CAP); if (!r.ranked) st.fg = (st.fg || 0) + 1; addPartners(st, { ...r, won }); addHist(st, r, won); addDaily(st, r, pf, won); addPal(st, r.mates);
+  st.games++; st.wars += r.wars || 0; st.best = Math.max(st.best, r.best || 0); st.tauf += r.tauf || 0; addStats(st, r, ON_CAP); if (!r.ranked) st.fg = (st.fg || 0) + 1; addPartners(st, { ...r, won }); addHist(st, r, won); addRecent(st, r, won, a.id); addDaily(st, r, pf, won); addPal(st, r.mates);
   if (won) { st.wins++; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); mult = 1 + Math.min(st.streak - 1, 6) * .25 /* up to x2.5 on a 7-win streak */ } else st.streak = 0;
   let shielded = false;
   if (r.ranked) { // rank points move only in ranked games (the quick game), not in rooms with friends
@@ -240,7 +274,7 @@ async function gameOver(a, r) {
     st.rp = after; st.peak = Math.max(st.peak || 0, after);
   }
   const xp = (Math.round((10 + (won ? 25 : 0) + (r.wars || 0) * 3) * mult) + pf.total * 3) * bx; const xp0 = st.xp; st.xp += xp; const lvup = levelUp(a, xp0);
-  const prize = won ? 20 : 5; a.w.tokens += prize;
+  const prize = won ? 20 : 5; credit(a, prize);
   const got = checkAch(a); await store.put(a); return me(a, { game: { won, rp: st.rp - before, mult, prize, ranked: !!r.ranked, shielded, xp, parts: pf.parts, bonus: pf.total, base: won ? Math.round(20 * mult) : -12, boosted: bx > 1, streak: st.streak }, ach: got, season: sz, lvup });
 }
 // how you played, not only whether you won: every part is small and capped so nobody can farm one thing
@@ -305,6 +339,39 @@ async function gSignIn(g, cur, force) { await ready; const has = await store.byG
   if (cur && !cur.gid) { cur.gid = g.sub; cur.gmail = g.email; await store.put(cur); return { ok: true, linked: true, me: me(cur) } } // first time: this phone's account is now saved with Google
   const { token, a } = await create(null); a.gid = g.sub; a.gmail = g.email; if (g.name && !a.prof.name) a.prof.name = short(g.name, 16).trim(); await store.put(a); return { ok: true, token, switched: true, fresh: true, me: me(a) } }
 const XFER = new Map(), XTRY = new Map();
+// ---------- gold notes (rupee gifts) ----------
+const kwStart = () => Date.parse(kwDay() + 'T00:00:00Z') - 3 * 36e5; // midnight in Kuwait
+function giftable(a) { const now = Date.now(), held = (a.w.paid || []).filter(p => now - p.at < GIFT.holdMs).reduce((n, p) => n + p.n, 0); return Math.max(0, a.w.tokens - held) } // bought rupees wait 48 hours before they can be gifted
+const giftSent = a => a.w.gday === kwDay() ? (a.w.gsent || 0) : 0;
+function giftCan(a) { const now = Date.now(); if (a.ban && a.ban > now) return 'ban'; if (now - (a.created || now) < GIFT.ageMs) return 'age'; if ((a.st.games || 0) < GIFT.games) return 'games'; return '' }
+function giftWho(a) { let S = null, D = null; try { S = require('./social') } catch (e) {} try { D = require('./diwan') } catch (e) {} const out = new Map();
+  const add = (id, why, extra) => { if (!/^[0-9a-f]{12}$/.test(String(id)) || id === a.id || (S && S.blockedEither && S.blockedEither(a.id, id))) return; const o = out.get(id) || { id, why: [] }; if (!o.why.includes(why)) o.why.push(why); Object.assign(o, extra || {}); out.set(id, o) };
+  if (S && S.friendsOf) for (const id of S.friendsOf(a.id)) add(id, 'friend');
+  for (const g of (a.st.recent || [])) for (const p of (g.ppl || [])) add(p.id, 'played', { n: p.n, av: p.av });
+  if (D && D.ownedMembers) for (const id of D.ownedMembers(a.id)) add(id, 'diwan');
+  return out }
+async function giftHttp(a, url, body, send) {
+  if (url === '/api/gift/who') { const who = giftWho(a), list = [];
+    for (const o of [...who.values()].slice(0, 80)) { const t = await store.byId(o.id); if (!t) continue; list.push({ id: t.id, name: t.prof.name || o.n || 'لاعب', av: /^p:/.test(t.prof.av || '') ? t.prof.av : (t.prof.av && t.prof.av.length < 40000 ? t.prof.av : 'p:0'), frame: t.prof.frame || '', why: o.why }) }
+    return send(200, { can: giftCan(a), left: Math.max(0, GIFT.sendDay - giftSent(a)), giftable: giftable(a), min: GIFT.min, max: GIFT.max, list, recent: a.st.recent || [] }) }
+  if (url === '/api/gift/send' && body) { const to = String(body.to || ''), n = Math.floor(+body.n || 0);
+    const why = giftCan(a); if (why) return send(200, { err: why });
+    if (!/^[0-9a-f]{12}$/.test(to) || to === a.id) return send(200, { err: 'who' });
+    if (!(n >= GIFT.min && n <= GIFT.max)) return send(200, { err: 'n' });
+    const w = giftWho(a).get(to); if (!w) return send(200, { err: 'who' });
+    if (giftSent(a) + n > GIFT.sendDay) return send(200, { err: 'day', left: Math.max(0, GIFT.sendDay - giftSent(a)) });
+    if (giftable(a) < n) return send(200, { err: a.w.tokens >= n ? 'hold' : 'money' });
+    const t = await store.byId(to); if (!t) return send(200, { err: 'who' });
+    return lockId('rcv:' + to, async () => { // the receiver's daily cap is checked and written in one step
+      const got = await store.giftSumTo(to, kwStart()); if (got + n > GIFT.getDay) return send(200, { err: 'full' });
+      a.w.tokens -= n; a.w.gday = kwDay(); a.w.gsent = giftSent(a) + n;
+      const g = await store.giftSend(a, { src: a.id, dst: to, n, kind: 'gold', why: w.why.join(','), sname: a.prof.name || 'لاعب' });
+      try { require('./stats').bump('giftN'); require('./stats').bump('giftR', n) } catch (e) {}
+      return send(200, me(a, { giftSent: { id: g.id, n, to, name: t.prof.name || 'لاعب' } })) }) }
+  if (url === '/api/gift/inbox') { const L = await store.giftsTo(a.id, true); return send(200, { list: L.map(g => ({ id: g.id, n: g.n, from: g.src, name: g.sname, at: g.at })) }) }
+  if (url === '/api/gift/claim' && body) { const g = await store.giftClaim(a, Math.floor(+body.id || 0)); if (!g) return send(200, { err: 'nf' }); return send(200, me(a, { gift: { id: g.id, n: g.n, from: g.src, name: g.sname } })) }
+  if (url === '/api/gift/log') { const L = await store.giftsOf(a.id); return send(200, { list: L.map(g => ({ id: g.id, n: g.n, out: g.src === a.id, who: g.src === a.id ? g.dst : g.src, name: g.src === a.id ? '' : g.sname, at: g.at, got: g.got })) }) }
+  return null }
 // ---------- HTTP: /api/... ----------
 async function http(req, res, url) {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)) };
@@ -317,10 +384,11 @@ async function http(req, res, url) {
     if (url === '/api/delete' && req.method === 'POST') { const a = await load(tok); if (!a) return send(401, { err: 'auth' }); if (body.sure !== 'DELETE') return send(400, { err: 'sure' });
       try { require('./social').forget(a.id) } catch (e) { console.error('forget', e.message) } await store.del(a.id); console.log('ACCOUNT DELETED', a.id); return send(200, { ok: true }) }
     // the player agreed to the terms of use (no abuse in chat, voice and names)
-    if (url === '/api/terms' && req.method === 'POST') { const a = await load(tok); if (!a) return send(401, { err: 'auth' }); a.terms = Date.now(); await store.put(a); return send(200, me(a)) }
+    if (url === '/api/terms' && req.method === 'POST') { const a0 = await load(tok); if (!a0) return send(401, { err: 'auth' }); return await lockId(a0.id, async () => { const a = await store.byId(a0.id); a.terms = Date.now(); await store.put(a); return send(200, me(a)) }) }
     // the owner removes an abusive player: no rooms, chat or voice until the date (days: 0 lifts it, 3650 is for good). ADMIN_KEY only.
     if (url === '/api/admin/ban' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
       const t = await store.byId(String(body.id || '')); if (!t) return send(404, { err: 'nf' }); const days = Math.max(0, Math.min(3650, +body.days || 0)); t.ban = days ? Date.now() + days * 864e5 : 0; await store.put(t); console.log('BAN', t.id, days, 'days'); return send(200, { ok: true, ban: t.ban }) }
+    if (url === '/api/admin/gifts' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' }); return send(200, { list: await store.giftsOf(String(body.id || '')) }) } // support: every gift a player sent or got
     if (url === '/api/admin/verify' && req.method === 'POST') { // you give the blue check yourself: ADMIN_KEY on Render, then the player's account number
       if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
       const t = await store.byId(String(body.id || '')); if (!t) return send(404, { err: 'nf' }); t.verified = body.on !== false; await store.put(t); return send(200, { ok: true, verified: t.verified }) }
@@ -337,10 +405,12 @@ async function http(req, res, url) {
       const raw = String(body.code || ''), code = raw.length > 8 ? raw.slice(0, 40) : raw.replace(/\D/g, ''), x = XFER.get(code); // a long code is the one the game makes by itself when it moves a player to the new address
       if (!x || now > x.until) { t.n++; XTRY.set(ip, t); return send(404, { err: 'nf' }) }
       XFER.delete(code); const acc = await load(x.token); if (!acc) return send(404, { err: 'nf' }); return send(200, { token: x.token, name: acc.prof.name || '' }) }
-    const a = await load(tok); if (!a) return send(401, { err: 'auth' });
+    const a0 = await load(tok); if (!a0) return send(401, { err: 'auth' });
+    return await lockId(a0.id, async () => { const a = await store.byId(a0.id); if (!a) return send(401, { err: 'auth' });
+    if (url.startsWith('/api/gift/')) { const r = await giftHttp(a, url, req.method === 'POST' ? body : null, send); if (r !== null) return r }
     if (url === '/api/xfer/make' && req.method === 'POST') { const now = Date.now(); for (const [k, v] of XFER) if (now > v.until || v.id === a.id) XFER.delete(k);
       let code; do { code = body.long ? crypto.randomBytes(18).toString('base64url') : String(crypto.randomInt(100000, 1000000)) } while (XFER.has(code)); XFER.set(code, { id: a.id, token: tok, until: now + (body.long ? 120000 : 600000) }); return send(200, { code, min: 10 }) }
-    if (url === '/api/me') { const sz = season(a); const g = daily(a); const got = checkAch(a); let tt = false; if (TEST_MODE && !a.w.t100) { a.w.t100 = 1; tt = true; if (a.w.tokens < 100000) a.w.tokens = 100000 } /* test phase: everyone is topped up to 100,000 once */ if (g || got.length || sz || tt) await store.put(a); return send(200, me(a, g || got.length || sz ? { daily: g, ach: got, season: sz } : null)) }
+    if (url === '/api/me') { const gin = (await store.giftsTo(a.id, true)).length; const sz = season(a); const g = daily(a); const got = checkAch(a); let tt = false; if (TEST_MODE && !a.w.t100) { a.w.t100 = 1; tt = true; if (a.w.tokens < 100000) credit(a, 100000 - a.w.tokens) } /* test phase: everyone is topped up to 100,000 once */ if (g || got.length || sz || tt) await store.put(a); return send(200, { ...me(a, g || got.length || sz ? { daily: g, ach: got, season: sz } : null), giftIn: gin }) }
     if (url === '/api/top') { const list = await store.top(50); const mine = await store.above(a.st.rp || 0);
       return send(200, { me: { pos: mine + 1, rp: a.st.rp || 0 }, list: list.map((x, k) => ({ pos: k + 1, id: x.id === a.id ? 'me' : '', name: x.prof.name || 'لاعب', av: /^p:/.test(x.prof.av || '') ? x.prof.av : (x.prof.av && x.prof.av.length < 40000 ? x.prof.av : 'p:0'), flag: x.prof.flag, rp: x.st.rp || 0, vip: isVip(x), verified: !!x.verified, title: titleOf(x) })) }) }
 
@@ -350,12 +420,13 @@ async function http(req, res, url) {
     if (url === '/api/boost' && req.method === 'POST') return send(200, await buyBoost(a));
     if (url === '/api/test/topup' && req.method === 'POST') { // testing only (round 196): the money-exchange packs add rupees for free while the game is being tried; off when TEST_MODE is off
       if (!TEST_MODE) return send(403, { err: 'store' }); const n = Math.floor(+(body && body.n)); if (!CASH_PACKS.includes(n)) return send(400, { err: 'pack' });
-      const got = cashGives(a, n); a.w.topped = (a.w.topped || 0) + 1; a.w.tokens = Math.min(1000000, a.w.tokens + got); await store.put(a); return send(200, me(a, { topup: got })); }
+      const got = cashGives(a, n); a.w.topped = (a.w.topped || 0) + 1; credit(a, Math.max(0, Math.min(1000000, a.w.tokens + got) - a.w.tokens)); a.w.paid = [...(a.w.paid || []).filter(p => Date.now() - p.at < GIFT.holdMs), { n: got, at: Date.now() }]; await store.put(a); return send(200, me(a, { topup: got })); }
     if (url === '/api/vip/test' && req.method === 'POST') { // testing only: buy a month of VIP with rupees (the real one is bought in the App Store)
       if (!TEST_MODE) return send(403, { err: 'store' }); if (a.w.tokens < VIP_TEST_PRICE) return send(200, me(a, { refused: ['vip'] }));
       a.w.tokens -= VIP_TEST_PRICE; const now = Date.now(); if (!isVip(a)) a.vipStart = now; a.vip = Math.max(a.vip || 0, now) + VIP_DAYS * 864e5; await store.put(a); return send(200, me(a, { vip: true })) }
-    return send(404, { err: 'nf' });
+    return send(404, { err: 'nf' }); });
   } catch (e) { console.error('api', e); return send(500, { err: 'server' }) }
 }
+async function withToken(token, fn) { const a0 = await load(token); if (!a0) return fn(null); return lockId(a0.id, async () => fn(await store.byId(a0.id))) } // load, change and save one account with nobody else writing it meanwhile
 const byId = async id => { await ready; return /^[0-9a-f]{12}$/.test(String(id)) ? store.byId(String(id)) : null };
-module.exports = { _g: { verify: gVerify, signIn: gSignIn, setCerts: k => { GCERT = { at: Date.now(), keys: k } } }, byId, titleOf, SLAM_COST, spend, isVip, http, load, pub, me, warWon, gameOver, save, CAT, ready };
+module.exports = { withToken, lockId, GIFT, _g: { verify: gVerify, signIn: gSignIn, setCerts: k => { GCERT = { at: Date.now(), keys: k } } }, byId, titleOf, SLAM_COST, spend, isVip, http, load, pub, me, warWon, gameOver, save, CAT, ready };
