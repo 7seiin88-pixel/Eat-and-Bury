@@ -1323,7 +1323,7 @@ function toast(txt){const t=document.createElement('div');t.className='toast';t.
   t.animate([{opacity:0,transform:'translate(-50%,-10px)'},{opacity:1,transform:'translate(-50%,0)',offset:.15},{opacity:1,offset:.8},{opacity:0}],{duration:2200}).onfinish=()=>t.remove()}
 function addTokens(n,why){WAL.tokens+=n;saveWal();toast(`+${n} ${why||''}`)}
 function applySkin(){const d=document.documentElement;[...d.classList].filter(c=>/^(t|cb)-/.test(c)).forEach(c=>d.classList.remove(c));d.classList.add('t-'+WAL.theme,'cb-'+WAL.back)}
-(function daily(){const today=new Date().toISOString().slice(0,10);if(WAL.day!==today){WAL.day=today;WAL.tokens+=50;saveWal();setTimeout(()=>toast(`+50 ${L('daily gift','هدية اليوم')}`),900)}})();
+/* (15 Dec) the daily gift is the server's now (seven days, accounts.js daily); the phone's own +50 is gone */
 applySkin();saveWal();
 
 // Earn tokens: wars you win and games you finish
@@ -6079,9 +6079,9 @@ function applyMe(m,quiet){if(!m)return;ACCT.me=m;ACCT.on=true;applyingMe=true;
     WAL.tokens=w.tokens;WAL.owned=[...new Set([...(w.owned||[])])];WAL.slams=w.slams||0;
     origSaveWal();origSaveProf()}catch(e){console.error(e)}finally{applyingMe=false}
   try{if(typeof slamIcon==='function')slamIcon()}catch(e){}try{if(!$('home').hidden)renderHome()}catch(e){}
-  if(!quiet)acctNotes(m.note)}
-function acctNotes(n){if(!n)return;
-  if(n.daily)setTimeout(()=>toast(L(`+${n.daily} daily gift`,`+${n.daily} هدية اليوم`)),600);
+  if(!quiet)acctNotes(m.note,m)}
+function acctNotes(n,m){if(!n)return;
+  if(n.daily)setTimeout(()=>{try{showDaily7(n.daily,n.dstep||0,m&&m.daily7&&m.daily7.days)}catch(e){toast(L(`+${n.daily} daily gift`,`+${n.daily} هدية اليوم`))}},600);
   if(n.war&&(window.__warGain||0)>=50)toast(L(`+${n.war} war won`,`+${n.war} ربحت حرب`)); /* round 219: only for a war of 50 points or more (agreed); small eats stay quiet */
   if(n.offline)setTimeout(()=>toast(L(`+${n.offline} rupees`,`+${n.offline} روبية`)),1400);
   if(n.refused&&n.refused.length)toast(L('Not enough rupees','ما عندك روبيات كافية'));
@@ -21994,4 +21994,35 @@ setInterval(()=>{try{
 })();
 </script>
 
+<script id="daily7">
+/* (15 Dec, marketing + owner) the daily gift's sheet, as in the app: seven days 25, 50, 50, 75, 75, 100, 200 (VIP double),
+   the server gives it (note.daily, note.dstep); a day missed starts at day 1 again, and after day 7 a new week starts */
+(function(){
+const st=document.createElement('style');st.textContent=`
+#d7{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px}
+#d7 .bx{width:100%;max-width:380px;background:#24100b;border:2px solid #e0a445;border-radius:26px;padding:20px;text-align:center;color:#fff;font-family:inherit;animation:d7in .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes d7in{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+#d7 h3{margin:0 0 6px;color:#ffe08a;font-size:24px;font-weight:900}
+#d7 .sub{font-size:13px;opacity:.8;font-weight:700}
+#d7 .row{display:flex;gap:5px;margin:14px 0}
+#d7 .dy{flex:1;min-width:0;height:70px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,224,138,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#d7 .dy b{font-size:15px;font-weight:900;color:#ffe08a}#d7 .dy span{font-size:9.5px;font-weight:800;opacity:.7;white-space:nowrap}
+#d7 .dy i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.15)}
+#d7 .dy.past b{color:rgba(255,255,255,.4)}#d7 .dy.past i{background:#3bd16f}
+#d7 .dy.on{background:linear-gradient(#ffe08c,#dba345);border:0;transform:scale(1.06)}#d7 .dy.on b,#d7 .dy.on span{color:#331a0a;opacity:1}#d7 .dy.on i{background:#331a0a}
+#d7 .amt{font-size:34px;font-weight:900;color:#ffe08a}#d7 .amt small{font-size:16px;margin-inline-start:6px}
+#d7 .tm{font-size:12.5px;font-weight:700;opacity:.75;margin:4px 0 14px}
+#d7 button{width:100%;height:54px;border:0;border-radius:27px;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer}`;
+document.head.appendChild(st);
+window.showDaily7=function(n,step,days){
+  days=Array.isArray(days)&&days.length===7?days:[25,50,50,75,75,100,200];
+  const old=document.getElementById('d7');if(old)old.remove();
+  const w=document.createElement('div');w.id='d7';
+  const cells=days.map((v,i)=>`<div class="dy ${i+1===step?'on':i+1<step?'past':''}"><span>${L('Day '+(i+1),'يوم '+(i+1))}</span><b>${v}</b><i></i></div>`).join('');
+  const next=step>0&&step<7?L(`Tomorrow ${days[step]} if you come back`,`باجر ${days[step]} إذا دخلت`):step>=7?L('Week done! A new week starts tomorrow','كملت الأسبوع! باجر يبدا أسبوع جديد'):'';
+  w.innerHTML=`<div class="bx"><h3>${L("Today's gift",'مكافأة اليوم')}</h3><div class="sub">${L('Come every day and your gift grows','ادخل كل يوم وتكبر مكافأتك')}</div><div class="row">${cells}</div><div class="amt">+${Number(n)||0}<small>${L('rupees','روبية')}</small></div><div class="tm">${next}</div><button>${L('Take it','خذها')}</button></div>`;
+  w.querySelector('button').onclick=()=>{try{if(typeof SND!=='undefined'&&SND.ok&&SND.ok())SND.win&&SND.win()}catch(e){}w.remove()};
+  document.body.appendChild(w)};
+})();
+</script>
 </body></html>
