@@ -217,14 +217,14 @@ const offerPrice = id => Math.max(10, Math.round((CAT.items[id] || 0) * (1 - OFF
 const VIP_THEME_OFF = 0.2, vipThemePrice = c => Math.max(10, Math.round(c * (1 - VIP_THEME_OFF) / 10) * 10);
 function offersOf(a) {
   try {
-    const d = today();
+    const d = kwDay(); // (16 Dec, marketing) new offers at midnight in Kuwait
     if (a.w.ofDay !== d || !Array.isArray(a.w.of)) {
       const vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
       const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !a.w.owned.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
       const key = id => crypto.createHash('sha1').update(a.id + '|' + d + '|' + id).digest('hex');
       a.w.of = pool.map(id => [key(id), id]).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(0, OFFER_N).map(x => x[1]); a.w.ofDay = d;
     }
-    const ends = Date.parse(d + 'T00:00:00Z') + 864e5, prices = {}, was = {};
+    const ends = Date.parse(d + 'T00:00:00+03:00') + 864e5, prices = {}, was = {};
     a.w.of.forEach(id => { prices[id] = offerPrice(id); was[id] = CAT.items[id] });
     return { ids: a.w.of.slice(), prices, was, ends, off: OFFER_OFF };
   } catch (e) { return { ids: [], prices: {}, was: {}, ends: 0, off: OFFER_OFF } }
@@ -240,8 +240,10 @@ function cashSale(now) { // -> { bonus, ends } while a weekend sale runs, else n
   if (nth !== 0 && nth !== 2) return null;
   return { bonus: CASH_BONUS, ends: fri.getTime() + 2 * 864e5 - 3 * 36e5 };
 }
-function cashierOf(a) { const s = cashSale(); return { packs: CASH_PACKS, first: !a.w.topped, bonus: s ? s.bonus : 0, ends: s ? s.ends : 0 } }
-const cashGives = (a, n) => { const c = cashierOf(a); return Math.round(n * (c.first ? 2 : 1 + c.bonus)) }; // the first top-up is doubled; the weekend bonus does not stack on it
+// (16 Dec, marketing) the first top-up is doubled only on the packs up to $9.99 (500 … 8,000); bigger packs give their own bonus. The starter pack: 3,000 for $1.99, once, not doubled
+const FIRST_MAX = 8000, STARTER = { n: 3000, usd: 1.99 };
+function cashierOf(a) { const s = cashSale(); return { packs: CASH_PACKS, first: !a.w.topped, firstMax: FIRST_MAX, starter: a.w.starter ? null : STARTER, bonus: s ? s.bonus : 0, ends: s ? s.ends : 0 } }
+const cashGives = (a, n) => { const c = cashierOf(a); return Math.round(n * (c.first && n <= FIRST_MAX ? 2 : 1 + c.bonus)) }; // the first top-up is doubled; the weekend bonus does not stack on it
 function daily(a) { const d = kwDay(); if (a.w.day === d) return 0; const y = new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
   const step = a.w.day === y && (a.w.dstep || 0) < DAILY7.length ? (a.w.dstep || 0) + 1 : 1; a.w.day = d; a.w.dstep = step;
   try { require('./stats').cameBack(a.created) } catch (e) {} const g = DAILY7[step - 1] * (isVip(a) ? 2 : 1); credit(a, g); a.w.dlast = { n: g, step }; return g }
@@ -486,7 +488,9 @@ async function http(req, res, url) {
     if (url === '/api/challenge' && req.method === 'POST') return send(200, await challenge(a, body));
     if (url === '/api/boost' && req.method === 'POST') return send(200, await buyBoost(a));
     if (url === '/api/test/topup' && req.method === 'POST') { // testing only (round 196): the money-exchange packs add rupees for free while the game is being tried; off when TEST_MODE is off
-      if (!TEST_MODE) return send(403, { err: 'store' }); const n = Math.floor(+(body && body.n)); if (!CASH_PACKS.includes(n)) return send(400, { err: 'pack' });
+      if (!TEST_MODE) return send(403, { err: 'store' });
+      if (body && body.n === 'starter') { if (a.w.starter) return send(200, me(a, { refused: ['starter'] })); a.w.starter = Date.now(); credit(a, STARTER.n); a.w.paid = [...(a.w.paid || []).filter(p => Date.now() - p.at < GIFT.holdMs), { n: STARTER.n, at: Date.now() }]; await store.put(a); return send(200, me(a, { topup: STARTER.n, starter: true })) } // (16 Dec) the starter pack, once
+      const n = Math.floor(+(body && body.n)); if (!CASH_PACKS.includes(n)) return send(400, { err: 'pack' });
       const got = cashGives(a, n); a.w.topped = (a.w.topped || 0) + 1; credit(a, Math.max(0, Math.min(1000000, a.w.tokens + got) - a.w.tokens)); a.w.paid = [...(a.w.paid || []).filter(p => Date.now() - p.at < GIFT.holdMs), { n: got, at: Date.now() }]; await store.put(a); return send(200, me(a, { topup: got })); }
     if (url === '/api/vip/test' && req.method === 'POST') { // testing only: buy a month of VIP with rupees (the real one is bought in the App Store)
       if (!TEST_MODE) return send(403, { err: 'store' }); if (a.w.tokens < VIP_TEST_PRICE) return send(200, me(a, { refused: ['vip'] }));

@@ -1318,7 +1318,7 @@ const GIFT_SVG={
  tomato:'<svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="22" fill="#e23a2a" stroke="#9a1a10" stroke-width="1.5"/><path d="M32 16 l4 6 7-2-4 6 6 4-8 0-5 5-1-7-7-2 6-3-2-6z" fill="#2f8f3a"/><ellipse cx="24" cy="30" rx="5" ry="3" fill="rgba(255,255,255,.45)" transform="rotate(-30 24 30)"/></svg>'};
 const WKEY='eb-wallet',WDEF={tokens:500,owned:['night','sadu','red','grey'],theme:'night',back:'red',day:''};
 let WAL;try{WAL=Object.assign({},WDEF,JSON.parse(localStorage.getItem(WKEY)||'{}'))}catch(e){WAL={...WDEF}}
-function saveWal(){try{localStorage.setItem(WKEY,JSON.stringify(WAL))}catch(e){}const b=$('coinBadge');if(b)b.textContent=WAL.tokens}
+function saveWal(){try{localStorage.setItem(WKEY,JSON.stringify(WAL))}catch(e){}const b=$('coinBadge');if(b)b.textContent=(+WAL.tokens||0).toLocaleString('en') /* (16 Dec, design 14) with its comma */}
 function toast(txt){const t=document.createElement('div');t.className='toast';t.innerHTML=`<i class="cn"></i>${txt}`;document.body.appendChild(t);
   t.animate([{opacity:0,transform:'translate(-50%,-10px)'},{opacity:1,transform:'translate(-50%,0)',offset:.15},{opacity:1,offset:.8},{opacity:0}],{duration:2200}).onfinish=()=>t.remove()}
 function addTokens(n,why){WAL.tokens+=n;saveWal();toast(`+${n} ${why||''}`)}
@@ -1382,8 +1382,8 @@ function renderShop(){const s=$('shop');s.dir=LANG==='ar'?'rtl':'ltr';
       <div class="label">${L('Card backs','ظهر الورق')}</div><div class="grid">${BACKS.map(x=>card('back',x,`<div class="cbprev cb-${x.id}"><div class="cardback" style="--cw:40px;--ch:56px;margin:auto"></div></div>`)).join('')}</div>`}
   else{body=`<div class="grid">${PACKS.map(([n,tag])=>`<div class="item"><span class="price" style="font-size:16px"><i class="cn"></i>${n}</span>${tag?`<span class="own">${tag}</span>`:''}<span class="note">${L('Coming soon','قريباً')}</span></div>`).join('')}</div>
     <p class="note">${L('This preview has no real payments. In the released app, rupee packs, themes and gifts would be bought through the App Store and Google Play.','هذي نسخة تجريبية بدون دفع حقيقي. في التطبيق الرسمي تنشرى الروبيات والثيمات والهدايا عن طريق آب ستور وقوقل بلاي.')}</p>
-    <p class="note">${L('Earn free tokens: 50 every day, a few for every war you win, and 10–40 for each game.','اكسب روبية ببلاشة: ٥٠ كل يوم، وشوي مع كل حرب تربحها، و١٠–٤٠ مع كل لعبة.')}</p>`}
-  s.innerHTML=`<div class="head"><h2>${L('Majlis shop','متجر المجلس')}</h2><span class="coinpill"><i class="cn"></i>${WAL.tokens}</span></div>
+    <p class="note">${L('Earn rupees free: a daily gift (25 to 200), the day’s tasks (up to 190), every war you win online, and 20 for a win, 5 for a game.','اكسب روبية ببلاش: هدية يومية (25 لين 200)، ومهام اليوم (لين 190)، وكل حرب تربحها أونلاين، و20 لكل فوز و5 لكل قيم.')}</p>`}
+  s.innerHTML=`<div class="head"><h2>${L('Majlis shop','متجر المجلس')}</h2><span class="coinpill"><i class="cn"></i>${(+WAL.tokens||0).toLocaleString('en')}</span></div>
     <div class="tabs">${tabs.map(([k,en,ar])=>`<button type="button" data-tab="${k}" class="${shopTab===k?'on':''}">${L(en,ar)}</button>`).join('')}</div>${body}
     <button type="button" class="pill" id="shopClose">${L('Close','سَكِر')}</button>`}
 document.addEventListener('click',e=>{const t=e.target.closest('#shop [data-tab],#shop [data-gift],#shop [data-send],#shop [data-emote],#shop [data-skin],#shopClose');if(!t)return;
@@ -19410,12 +19410,13 @@ const left=ends=>{let s=Math.max(0,Math.floor((ends-Date.now())/1000));const p=n
 const num=n=>{try{return Number(n).toLocaleString('en-US')}catch(e){return String(n)}};
 function draw(){try{const sh=document.getElementById('shop');if(!sh)return;const o=offers();let b=sh.querySelector(':scope>.of337');const list=o?o.ids.map(id=>[id,info(id)]).filter(x=>x[1]):[];
   if(!list.length){if(b)b.remove();return}
-  const html='<div class="oh"><b>🔥 '+T("Today's offers",'عروض اليوم')+'</b><span class="tm" data-e337="'+o.ends+'">⏱ '+left(o.ends)+'</span></div><div class="o3">'+list.map(([id,x])=>{const got=(WAL.owned||[]).includes(id);
-    return '<button type="button" class="oc'+(got?' got':'')+'" data-o337="'+esc(id)+'"><span class="pc">-'+T('20%','٢٠٪')+'</span><div class="pv">'+x.pv+'</div><strong>'+esc(x.name)+'</strong><small>'+x.kind+'</small>'+(got?'<span class="np">✓ '+T('Yours','عندك')+'</span>':'<s>'+num(o.was[id])+'</s><span class="np"><i class="cn"></i> '+num(o.prices[id])+'</span>')+'</button>'}).join('')+'</div>';
+  const html='<div class="oh"><b>🔥 '+T("Today's offers",'عروض اليوم')+'<small class="rn16">'+T('New ones at midnight','تتجدد 12 بالليل')+'</small></b><span class="tm" data-e337="'+o.ends+'">⏱ '+left(o.ends)+'</span></div><div class="o3">'+list.map(([id,x])=>{const got=(WAL.owned||[]).includes(id);
+    return '<button type="button" class="oc'+(got?' got':'')+'" data-o337="'+esc(id)+'"><span class="pc">'+T('20% off','خصم 20%')+'</span><div class="pv">'+x.pv+'</div><strong>'+esc(x.name)+'</strong><small>'+x.kind+'</small>'+(got?'<span class="np">✓ '+T('Yours','عندك')+'</span>':'<s>'+num(o.was[id])+'</s><span class="np"><i class="cn"></i> '+num(o.prices[id])+'</span>')+'</button>'}).join('')+'</div>';
   if(!b){b=document.createElement('div');b.className='of337';b.dir=typeof LANG!=='undefined'&&LANG==='en'?'ltr':'rtl'}
   const anchor=sh.querySelector(':scope>.rail300')||sh.querySelector(':scope>.head');if(anchor){if(anchor.nextElementSibling!==b)anchor.after(b)}else if(b.parentElement!==sh)sh.prepend(b);
   const key=html.replace(/⏱ [\d:]+/,'');if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=html}}catch(e){try{console.error('of337',e)}catch(_){}}}
 try{if(typeof renderShop==='function')renderShop=(function(p){return function(){const r=p.apply(this,arguments);draw();return r}})(renderShop)}catch(e){}
+window.__of337=draw; // (16 Dec) the badges' shop draws the offers too
 setInterval(()=>{try{const t=document.querySelector('#shop .of337 .tm');if(!t||!t.offsetWidth)return;const e=+t.dataset.e337;if(e<=Date.now()){draw();return}const s='⏱ '+left(e);if(t.textContent!==s)t.textContent=s}catch(x){}},1000);
 function ask(id){const o=offers(),x=info(id);if(!o||!x||!o.ids.includes(id))return;if((WAL.owned||[]).includes(id))return;const price=o.prices[id];
   if(WAL.tokens<price){try{toast(T('Not enough rupees','روبياتك ما تكفي'))}catch(e){}return}
@@ -19512,15 +19513,15 @@ function sale(now){const k=new Date((now||Date.now())+3*36e5),dow=k.getUTCDay();
 function cashier(){try{if(window.__cash340)return window.__cash340;const m=typeof ACCT!=='undefined'&&ACCT.on&&ACCT.me&&ACCT.me.cashier;if(m)return m;if(typeof ACCT!=='undefined'&&ACCT.on)return null;const s=sale();return {first:true,bonus:s?s.bonus:0,ends:s?s.ends:0}}catch(e){return null}}
 const left=ends=>{let s=Math.max(0,Math.floor((ends-Date.now())/1000));const p=n=>String(n).padStart(2,'0');return p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)};
 const num=n=>{try{return Number(n).toLocaleString('en-US')}catch(e){return String(n)}};
-function draw(){try{const sh=document.getElementById('shop');if(!sh)return;const on=typeof shopTab!=='undefined'&&shopTab==='store';let b=sh.querySelector(':scope>.cs340');const c=on?cashier():null;const mult=c?(c.first?2:1+(c.bonus||0)):1;
+function draw(){try{const sh=document.getElementById('shop');if(!sh)return;const on=typeof shopTab!=='undefined'&&shopTab==='store';let b=sh.querySelector(':scope>.cs340');const c=on?cashier():null;const mk=n=>c?(c.first&&n<=(c.firstMax||8000)?2:1+(c.bonus||0)):1 /* (16 Dec, marketing) ×2 only up to the $9.99 pack */,mult=c?(c.first?2:1+(c.bonus||0)):1;
   const grid=on?[...sh.querySelectorAll(':scope>.grid')].find(g=>g.querySelector('.item .price')):null;
   if(grid){const its=[...grid.querySelectorAll('.item')];its.forEach((it,k)=>{if(k>=4&&!it.querySelector('.pkart')&&its[3]){const a=its[3].querySelector('.pkart');if(a){const cl=a.cloneNode(true);cl.classList.add('pk'+(k+1));it.prepend(cl)}}
       const pr=it.querySelector('.price');const n=pr?parseInt(pr.textContent.replace(/[^\d]/g,''),10):0;
-      /* round 341, approved by the owner: the real-money price of each pack (same ladder the big card games use) */if(pr&&USD[n]&&!it.querySelector('.pp340')){const u=document.createElement('span');u.className='pp340';u.textContent='$'+USD[n].toFixed(2);pr.after(u)}let x=it.querySelector('.bx340');const txt=mult>1&&n?T('You get ','تاخذ ')+num(Math.round(n*mult)):'';
+      /* round 341, approved by the owner: the real-money price of each pack (same ladder the big card games use) */if(pr&&USD[n]&&!it.querySelector('.pp340')){const u=document.createElement('span');u.className='pp340';u.textContent='$'+USD[n].toFixed(2);pr.after(u)}let x=it.querySelector('.bx340');const txt=mk(n)>1&&n?T('You get ','تاخذ ')+num(Math.round(n*mk(n))):'';if(pr&&n&&pr.firstChild&&pr.firstChild.nodeType===3&&/^\d+$/.test(pr.firstChild.textContent.trim()))pr.firstChild.textContent=num(n) /* 1,200 with its comma */;
       if(txt){if(!x){x=document.createElement('span');x.className='bx340';pr.after(x)}if(x.textContent!==txt)x.textContent=txt}else if(x)x.remove()})}
   if(!on||!c||mult<=1||!grid){if(b)b.remove();return}
-  const html=c.first?'<div><b>🎁 '+T('First top-up is doubled','أول شحنه دبل ×٢')+'</b><small>'+T('Any pack gives twice the rupees, once.','أي باقه تعطيك ضعف الروبيات، مره وحده.')+'</small></div>'
-    :'<div><b>🔥 '+T('Exchange offer: +20% rupees','عرض الصرّاف: +٢٠٪ روبيات')+'</b><small>'+T('Extra on every pack, this weekend only.','زياده على كل الباقات، هالويكند بس.')+'</small></div><span class="tm" data-e340="'+c.ends+'">⏱ '+left(c.ends)+'</span>';
+  const html=c.first?'<div><b>🎁 '+T('First top-up is doubled','أول شحنة دبل ×2')+'</b><small>'+T('Packs up to $9.99 give twice the rupees, once.','الباقات لين $9.99 تعطيك ضعف الروبيات، مرة وحدة.')+'</small></div>'
+    :'<div><b>🔥 '+T('Exchange offer: +20% rupees','عرض الصرّاف: +20% روبيات')+'</b><small>'+T('Extra on every pack, this weekend only.','زياده على كل الباقات، هالويكند بس.')+'</small></div><span class="tm" data-e340="'+c.ends+'">⏱ '+left(c.ends)+'</span>';
   if(!b){b=document.createElement('div');b.className='cs340';b.dir=typeof LANG!=='undefined'&&LANG==='en'?'ltr':'rtl'}
   if(grid.previousElementSibling!==b)grid.before(b);const key=html.replace(/⏱ [\d:]+/,'');if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=html}}catch(e){try{console.error('cs340',e)}catch(_){}}}
 try{if(typeof renderShop==='function')renderShop=(function(p){return function(){const r=p.apply(this,arguments);draw();return r}})(renderShop)}catch(e){}
@@ -22250,6 +22251,31 @@ window.C16={open};
 function door(){try{document.querySelectorAll('.h2-card').forEach(c=>{if(c.dataset.c16)return;const b=c.querySelector('b');if(!b||!/Cups & leagues|الكؤوس والدوري/.test(b.textContent))return;c.dataset.c16='1';c.classList.add('c16-chip');
   b.textContent=LL("Week's cup",'كأس الأسبوع');const sm=c.querySelector('small');if(sm)sm.textContent=LL('Every Thursday 9 pm · free · sign up ‹','كل خميس 9 بالليل · ببلاش · سجّل ‹');c.addEventListener('click',open)})}catch(e){}}
 setInterval(door,1200);
+})();
+</script>
+<script id="store16">
+/* (16 Dec, design 11-17) the store: the offers above the badges' shop too, and its balance in the same pill as the other shops */
+(function(){
+const T=(en,ar)=>typeof L==='function'?L(en,ar):ar;
+const st=document.createElement('style');st.textContent=`
+.of337 .oh b small.rn16{display:block;font-size:10.5px;font-weight:700;opacity:.75;margin-top:1px}
+.sp16{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:16px;border:2px solid #ffd35a;background:linear-gradient(135deg,#4a2c06,#24100b)}.sp16 .sp16i{flex:1}.sp16 b{display:block;color:#ffe08a;font-size:15px}.sp16 small{font-size:12px;opacity:.85}.sp16 button{border:0;border-radius:14px;padding:9px 14px;font:900 13px inherit;font-family:inherit;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;cursor:pointer}
+.sec159 .no16{display:block;font-size:12.5px;opacity:.75;padding:6px 4px}
+#shop>.of337:has(+.bd196){margin-top:50px!important}
+.bd196 .bal.bal16{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;border-radius:999px;background:linear-gradient(180deg,#3a2414,#1e120b);border:1.5px solid rgba(232,196,106,.85);color:#ffe9b8;font:900 15px inherit;font-variant-numeric:tabular-nums}`;
+document.head.appendChild(st);
+function bank(){try{const sh=document.getElementById('shop');if(!sh||typeof shopTab==='undefined'||shopTab!=='store')return;const grid=[...sh.querySelectorAll(':scope>.grid')].find(g=>g.querySelector('.item .price'));if(!grid)return;
+  const c=(typeof ACCT!=='undefined'&&ACCT.me&&ACCT.me.cashier)||null,sec=sh.querySelector(':scope>.sec159');
+  grid.querySelectorAll('.item .price').forEach(pr=>{const w=document.createTreeWalker(pr,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){const v=t.textContent.trim();if(/^\d{4,}$/.test(v))t.textContent=t.textContent.replace(v,(+v).toLocaleString('en'))}}) /* 1,200 with its comma */;
+  /* the starter pack, once */
+  let sp=sh.querySelector(':scope>.sp16');if(c&&c.starter){const h='<div class="sp16i"><b>🎁 '+T('Starter pack','باقة البداية')+'</b><small>'+T('3,000 rupees for $1.99 · once','3,000 روبية بـ$1.99 · مرة وحدة')+'</small></div><button type="button" data-sp16="1">'+T('Top up (test)','اشحن (تجربة)')+'</button>';if(!sp){sp=document.createElement('div');sp.className='sp16'}if(sp.innerHTML!==h)sp.innerHTML=h;if(grid.previousElementSibling!==sp)grid.before(sp)}else if(sp)sp.remove();
+  /* «ما في عروض الحين» where there is no offer */
+  const hasOffer=!!sh.querySelector(':scope>.cs340')||!!(c&&c.starter);if(sec){sec.style.display=hasOffer?'none':'';let n=sec.querySelector('.no16');if(!hasOffer&&!n){n=document.createElement('small');n.className='no16';n.textContent=T('No offers right now','ما في عروض الحين');sec.appendChild(n)}else if(hasOffer&&n)n.remove()}}catch(e){}}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-sp16]');if(!b)return;e.stopPropagation();b.disabled=true;try{const m=await api('/api/test/topup',{n:'starter'});if(m&&m.note&&m.note.topup){applyMe(m,true);toast(T('Added 3,000 rupees','انضاف 3,000 روبية'))}else toast(T('Starter pack already taken','باقة البداية انشحنت من قبل'))}catch(x){toast(T('No connection','ما في اتصال'))}try{renderShop()}catch(x){}},true);
+function fix(){try{const sh=document.getElementById('shop');if(!sh)return;const bd=sh.querySelector(':scope>.bd196');if(!bd)return;
+  if(!sh.querySelector(':scope>.of337')&&typeof window.__of337==='function'){window.__of337();const o=sh.querySelector(':scope>.of337');if(o&&o.nextElementSibling!==bd)bd.before(o)}
+  const bal=bd.querySelector('.bal');if(bal){const t='<i class="cn"></i> '+(+WAL.tokens||0).toLocaleString('en');if(!bal.classList.contains('bal16'))bal.classList.add('bal16');if(bal.innerHTML!==t)bal.innerHTML=t}}catch(e){}}
+try{new MutationObserver(()=>{fix();bank()}).observe(document.body,{childList:true,subtree:true})}catch(e){setInterval(()=>{fix();bank()},800)}
 })();
 </script>
 </body></html>
