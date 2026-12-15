@@ -426,6 +426,7 @@ async function giftHttp(a, url, body, send) {
       a.w.tokens -= n; a.w.gday = kwDay(); a.w.gsent = giftSent(a) + n;
       const g = await store.giftSend(a, { src: a.id, dst: to, n, kind: 'gold', why: w.why.join(','), sname: a.prof.name || 'لاعب' });
       try { require('./stats').bump('giftN'); require('./stats').bump('giftR', n) } catch (e) {}
+      try { const nm = a.prof.name || 'لاعب'; setTimeout(() => require('./push').to(to, { kind: 'gift', title: '🎁 أوراق ذهبية', body: `${nm} أهداك ${n.toLocaleString('en')} روبية. افتح اللعبة واستلمها` }), 10) } catch (e) {} // (16 Dec) an Apple notification
       return send(200, me(a, { giftSent: { id: g.id, n, to, name: t.prof.name || 'لاعب' } })) }) }
   if (url === '/api/gift/inbox') { const L = await store.giftsTo(a.id, true), out = [];
     for (const g of L) { const f = await store.byId(g.src); const av = f && f.prof.av || 'p:0'; out.push({ id: g.id, n: g.n, from: g.src, name: f && f.prof.name || g.sname, av: /^p:/.test(av) ? av : (av.length < 40000 ? av : 'p:0'), at: g.at }) }
@@ -480,6 +481,7 @@ async function http(req, res, url) {
     if (url === '/api/pass/claim' && req.method === 'POST') return send(200, await passClaim(a, body));
     if (url === '/api/pass/test' && req.method === 'POST') { // testing only: the gold track for free while the game is tried (the real one is an Apple purchase, $4.99, once a season)
       if (!TEST_MODE) return send(403, { err: 'store' }); passOf(a).gold = true; await store.put(a); return send(200, me(a, { pass: { gold: true } })) }
+    if (url === '/api/push/token' && req.method === 'POST') return send(200, await require('./push').token(a, body)); // (16 Dec) the phone's Apple notification token
     if (url === '/api/task/claim' && req.method === 'POST') return send(200, await taskClaim(a, body));
     if (url === '/api/challenge' && req.method === 'POST') return send(200, await challenge(a, body));
     if (url === '/api/boost' && req.method === 'POST') return send(200, await buyBoost(a));

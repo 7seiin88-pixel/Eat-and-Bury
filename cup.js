@@ -9,6 +9,8 @@
 'use strict';
 const crypto = require('crypto'), fs = require('fs'), path = require('path');
 const ACC = require('./accounts');
+const PUSH = (() => { try { return require('./push') } catch (e) { return { to() {} } } })(); // (16 Dec) Apple notifications
+const tell = (ids, title, body) => { for (const id of ids) if (id && id !== 'cpu') PUSH.to(id, { kind: 'cup', title, body }) };
 const KW = 3 * 36e5, CHECKIN = 5 * 60e3, MAX_TEAMS = 16;
 const ROUND_AT = ['21:00', '21:30', '22:00', '22:30'], CLOSE_AT = '20:45';
 
@@ -82,9 +84,14 @@ async function prize(id, place, until) { try { await ACC.lockId(id, async () => 
 let H = null;
 function tick(hooks) {
   if (!C) return; if (hooks) H = hooks; const c = current(), now = NOW(); let ch = false;
-  if (c.state === 'reg' && now >= c.close) { draw(c); ch = true }
+  // an hour before: everyone signed up is told
+  if (c.state === 'reg' && !c.told1 && now >= at(c.id, '20:00') && now < c.close) { c.told1 = 1; ch = true; tell(c.players.map(p => p.id), '🏆 كأس الأسبوع بعد ساعة', 'البطولة تبدا 9 بالليل. 8:45 نقرنك مع شريكك.') }
+  if (c.state === 'reg' && now >= c.close) { draw(c); ch = true
+    if (c.state === 'drawn') for (const t of c.teams) for (const id of t.ids) { const mate = t.ids.find(x => x !== id); tell([id], '🤝 شريكك بالبطولة', mate === 'cpu' ? 'تلعب مع الكمبيوتر. افتح البطولة وشوف مباراتك.' : 'انقرنت مع شريكك. افتح البطولة وشوف مباراتك.') }
+    else if (c.state === 'off') tell(c.players.map(p => p.id), '🏆 كأس الأسبوع', 'ما كمل العدد هالأسبوع. نشوفك الخميس الجاي!') }
   if (c.state === 'drawn' || c.state === 'live') {
     for (let r = 0; r < c.nRounds; r++) {
+      if (now >= c.rounds[r] - 5 * 60e3 && now < c.rounds[r]) for (const m of c.bracket[r]) if (!m.told5 && m.a != null && m.b != null && m.a >= 0 && m.b >= 0) { m.told5 = 1; ch = true; tell([...c.teams[m.a].ids, ...c.teams[m.b].ids], '⏰ مباراتك بعد 5 دقايق', 'جهّز نفسك وافتح البطولة.') }
       if (now < c.rounds[r]) break;
       for (const m of c.bracket[r]) {
         if (m.win != null) continue;
@@ -93,7 +100,7 @@ function tick(hooks) {
         if (m.a == null || m.b == null) continue; // still waiting for the round before
         if (c.state === 'drawn') { c.state = 'live'; ch = true }
         const seats = [...c.teams[m.a].ids.map((id, k) => ({ aid: id, seat: k * 2 })), ...c.teams[m.b].ids.map((id, k) => ({ aid: id, seat: k * 2 + 1 }))];
-        if (!m.room && H) { m.room = H.open({ cup: c.id, r, i: m.i }, seats); m.opened = now; ch = true }
+        if (!m.room && H) { m.room = H.open({ cup: c.id, r, i: m.i }, seats); m.opened = now; ch = true; tell(seats.map(s => s.aid), '⚔️ مباراتك بدت!', 'عندك 5 دقايق تقعد، وإلا فريقك يخسر.') }
         if (m.room && H && !H.started(m.room)) {
           const here = H.present(m.room), aHere = c.teams[m.a].ids.some(id => here.has(id)), bHere = c.teams[m.b].ids.some(id => here.has(id));
           const all = seats.filter(s => s.aid !== 'cpu').every(s => here.has(s.aid));
