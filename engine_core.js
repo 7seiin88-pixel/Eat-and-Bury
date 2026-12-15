@@ -492,3 +492,19 @@ const wrap=n=>{const f=this&&this[n]||eval(n);return function(i){if(S&&S.slowAI=
 aiChoose=wrap('aiChoose');aiThrow=wrap('aiThrow');
 })();
 
+// (14 Dec, owner) «ملك الدفان»: a big war won (its loot worth 100 points or more) and then BURIED: the winner puts cards over it
+// in his pile before anyone takes it, so it is safe. Counted once per war, on the turn it is found covered.
+(function(){
+const KST=i=>{if(typeof S==='undefined'||!S||!S.players)return null;S.stats=S.stats||S.players.map(()=>({wars:0,best:0}));return S.stats[i]||(S.stats[i]={wars:0,best:0})};
+const _rw=resolveWar;resolveWar=function(){const w=S&&S.war;let pre=null;
+  try{if(w){const cs=[...(w.targets||[]),...(w.pot||[])].filter(Boolean);pre={W:w.leader,ids:cs.map(c=>c.id),pts:sum(cs)}}}catch(e){pre=null}
+  const r=_rw.apply(this,arguments);
+  try{if(pre&&pre.pts>=100&&S.players[pre.W])S.players[pre.W].kingWatch={ids:pre.ids}}catch(e){}
+  return r};
+const _stt=startTurn;startTurn=function(i){
+  try{if(S&&S.players)S.players.forEach((p,j)=>{const kw=p.kingWatch;if(!kw)return;const pile=p.pile||[];
+    const at=pile.map((c,k)=>c&&kw.ids.indexOf(c.id)>=0?k:-1).filter(k=>k>=0);
+    if(!at.length){p.kingWatch=null;return}                     // taken from him: no king
+    if(Math.max(...at)<pile.length-1){p.kingWatch=null;const s=KST(j);if(s)s.king=(s.king||0)+1}})}catch(e){}
+  return _stt.apply(this,arguments)};
+})();
