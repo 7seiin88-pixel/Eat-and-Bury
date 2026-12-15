@@ -21794,4 +21794,57 @@ go();try{document.fonts&&document.fonts.addEventListener('loadingdone',kick);doc
 })();
 }catch(e){try{console.error('storename441.js',e)}catch(_){}}
 </script>
+<script>
+try{
+// ===================== Dec 15: versus screen before a 2v2 quick online game (Hussain) =====================
+// four cards fall face down (my team on top, the other team below), flip to each player's rank badge, name and rank;
+// a flame with the number for a player on a win streak; «قوة الفريق» = the two players' rank points; «ضد» in the middle. About 3 s.
+(function(){
+if(typeof NET==='undefined'||!NET.handlers)return;
+const css=`#vs15{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at 50% 50%,#3a0c14 0%,#1A0509 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;direction:rtl;font-family:inherit;transition:opacity .35s}
+#vs15.out{opacity:0;pointer-events:none}
+#vs15 .vt{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+#vs15 .vr{display:flex;gap:min(5vw,26px)}
+#vs15 .vc{width:min(33vw,150px);aspect-ratio:.72;perspective:700px;opacity:0;animation:vs15in .5s cubic-bezier(.2,.9,.3,1.15) forwards}
+#vs15 .vc:nth-child(1){--r:-5deg}#vs15 .vc:nth-child(2){--r:5deg}
+#vs15 .vf{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(180deg);animation:vs15flip .55s ease-in-out forwards}
+#vs15 .vf>div{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+#vs15 .vb{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#5a1420 0 6px,#4a0f19 6px 12px);border:2px solid #F2D07A;box-shadow:inset 0 0 0 4px #1A0509,inset 0 0 0 5px #F2D07A80}
+#vs15 .vface{background:linear-gradient(160deg,#3b0e16,#200609);border:2px solid #F2D07A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;padding:8px 6px;box-shadow:0 6px 18px #000a}
+#vs15 .vface .rk svg{width:min(19vw,86px);height:auto;display:block}
+#vs15 .vface b{color:#fff3d6;font-weight:900;font-size:min(4vw,17px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vs15 .vface small{color:#F2D07A;font-weight:800;font-size:min(3.3vw,14px)}
+#vs15 .vface:after{content:'';position:absolute;top:0;bottom:0;width:45%;left:-60%;background:linear-gradient(100deg,transparent,#fff6cf66,transparent);animation:vs15shine .7s ease-out forwards;animation-delay:inherit}
+#vs15 .fl{position:absolute;top:6px;left:6px;display:flex;align-items:center;gap:1px;color:#ffd27a;font-weight:900;font-size:min(3.4vw,14px);text-shadow:0 0 6px #ff6a00}
+#vs15 .rb{background:linear-gradient(180deg,#ffe9a0,#c9a04a);color:#3a1006;font-weight:900;font-size:min(3.6vw,15px);padding:5px 18px;border-radius:4px;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);opacity:0;animation:vs15fade .4s ease forwards}
+#vs15 .vs{display:flex;align-items:center;gap:12px;color:#F2D07A;font-weight:900;font-size:min(9vw,40px);opacity:0;animation:vs15pop .45s cubic-bezier(.2,.9,.3,1.3) forwards;animation-delay:.9s}
+#vs15 .vs i{display:block;width:min(24vw,110px);height:2px;background:linear-gradient(90deg,transparent,#F2D07A,transparent)}
+@media (orientation:landscape){#vs15{flex-direction:row;gap:3vw}#vs15 .vc{width:min(15vw,150px,31vh)}#vs15 .vface .rk svg{width:min(9vw,86px,17vh)}#vs15 .vface b{font-size:min(2.2vw,17px,4.4vh)}#vs15 .vface small{font-size:min(1.8vw,14px,3.6vh)}#vs15 .vs{flex-direction:column}#vs15 .vs i{width:2px;height:min(18vh,110px);background:linear-gradient(180deg,transparent,#F2D07A,transparent)}}
+@keyframes vs15in{from{opacity:0;transform:translateY(-70vh) rotate(var(--r))}to{opacity:1;transform:translateY(0) rotate(var(--r))}}
+@keyframes vs15flip{to{transform:rotateY(0)}}
+@keyframes vs15shine{to{left:120%}}
+@keyframes vs15fade{to{opacity:1}}
+@keyframes vs15pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}`;
+const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let VN=0;
+// a player at place i on my screen (0 me, 2 my partner, 1 and 3 the other team): name, rank points, win streak
+function who(i){let pr=null;try{pr=profOf(i)}catch(e){}const p=S&&S.players&&S.players[i];const name=(pr&&pr.name)||(p&&p.name)||'';
+  if(i===0)return {name,rp:(typeof MYPROF!=='undefined'&&MYPROF.rp)||0,streak:(typeof MYPROF!=='undefined'&&MYPROF.streak)||0};
+  if(!pr||pr.bot){const b=typeof botProf==='function'?botProf(name):{level:1};const lv=b.level||1;return {name,rp:lv*lv*4,streak:0}}   // computers: the table's own rule (rank from level)
+  return {name,rp:pr.rp||0,streak:pr.streak||0}}
+function card(w,d){const r=rankOf(w.rp);
+  return `<div class="vc" style="animation-delay:${d}s"><div class="vf" style="animation-delay:${d+.45}s"><div class="vb"></div><div class="vface" style="animation-delay:${d+.75}s">`+
+   (w.streak>0?`<span class="fl">🔥${w.streak}</span>`:'')+`<span class="rk">${rankSVG(r,'vs15r'+(VN++))}</span><b>${esc(w.name)}</b><small>${esc(L(r.en,r.ar))}</small></div></div></div>`}
+function team(a,b,d){const A=who(a),B=who(b);return `<div class="vt"><div class="vr">${card(A,d)}${card(B,d+.12)}</div><div class="rb" style="animation-delay:${d+1.1}s">${L('Team power','قوة الفريق')} ${(A.rp+B.rp).toLocaleString('en')}</div></div>`}
+function show(){try{if(document.getElementById('vs15'))return;
+  const el=document.createElement('div');el.id='vs15';
+  el.innerHTML=team(2,0,0)+`<div class="vs"><i></i>${L('VS','ضد')}<i></i></div>`+team(1,3,.25);
+  document.body.appendChild(el);const bye=()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)};el.addEventListener('click',bye);setTimeout(bye,3000)}catch(e){console.error('vs15',e)}}
+window.vs15show=show;
+const _r=NET.handlers.room;NET.handlers.room=r=>{if(r&&r.qmode!=null)NET.qmode=r.qmode;_r&&_r(r)};
+const _s=NET.handlers.started;NET.handlers.started=d=>{_s&&_s(d);try{if(!NET.quick||(NET.qmode||'2v2')!=='2v2')return;let n=0;const t=setInterval(()=>{if((S&&S.players&&S.players.length===4)||++n>20){clearInterval(t);if(S&&S.players&&S.players.length===4)show()}},100)}catch(e){}};
+})();
+}catch(e){try{console.error('vs15.js',e)}catch(_){}}
+</script>
 </body></html>
