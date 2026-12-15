@@ -159,9 +159,27 @@ function dtasks(a) {
 async function taskClaim(a, b) {
   const k = String(b && b.k || ''), x = dtasks(a).list.find(y => y.k === k); if (!x) return me(a, { task: { refused: 'none' } });
   if (!x.done) return me(a, { task: { refused: 'notyet' } }); if (x.got) return me(a, { task: { refused: 'got' } });
-  const d = kwDay(); if (!a.st.daily || a.st.daily.d !== d) a.st.daily = { d }; a.st.daily.got = [...(a.st.daily.got || []), k]; credit(a, x.pay);
+  const d = kwDay(); if (!a.st.daily || a.st.daily.d !== d) a.st.daily = { d }; a.st.daily.got = [...(a.st.daily.got || []), k]; credit(a, x.pay); passAdd(a, 50, false);
   await store.put(a); return me(a, { task: { k, pay: x.pay } });
 }
+// (15 Dec, owner «سوها لاتوقفها» + marketing) the season pass: 30 levels of 400 points; a game +10, a win +20, a day's task +50
+// (against the computer at most 100 a day). The free track for everyone, the gold one bought once a season (Apple, $4.99, does not
+// renew); bought mid-season it gives every gold level already passed. Rewards are taken one by one.
+const PASS = { id: 's1', ar: 'موسم الشتاء', en: 'Winter season', start: Date.parse('2026-12-15T00:00:00+03:00'), end: Date.parse('2027-02-26T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100 };
+// the items are from the shop's own (marketing to confirm which): kind f face, j joker, b back, h counter, t theme, fr frame
+const PASS_FREE = { 3: { n: 75 }, 6: { n: 75 }, 9: { n: 75 }, 12: { n: 75 }, 15: { item: 'hit-coin', kind: 'h' }, 18: { n: 75 }, 21: { n: 75 }, 24: { n: 75 }, 27: { n: 75 }, 30: { item: 'fr-gold', kind: 'fr' } };
+const PASS_GOLD = (() => { const g = {}; for (let l = 1; l <= 30; l++) g[l] = { n: 100 }; Object.assign(g, { 1: { item: 'nblantern', kind: 'b' }, 5: { item: 'jmagic', kind: 'j' }, 10: { item: 'hit-neon', kind: 'h' }, 15: { item: 'jroyal', kind: 'j' }, 20: { item: 'pkroyal', kind: 'f' }, 25: { item: 'jharle', kind: 'j' }, 29: { n: 300 }, 30: { item: 'ramadan', kind: 't' } }); return g })();
+function passOf(a) { const p = a.pass && a.pass.s === PASS.id ? a.pass : (a.pass = { s: PASS.id, pts: 0, gold: false, got: { f: [], g: [] }, cpu: { d: '', n: 0 } }); return p }
+function passAdd(a, n, cpu) { const now = Date.now(); if (now < PASS.start || now >= PASS.end || !(n > 0)) return 0; const p = passOf(a);
+  if (cpu) { const d = kwDay(); if (p.cpu.d !== d) p.cpu = { d, n: 0 }; n = Math.max(0, Math.min(n, PASS.cpuDay - p.cpu.n)); p.cpu.n += n }
+  p.pts += n; return n }
+function passView(a) { const p = passOf(a), lv = Math.min(PASS.levels, Math.floor(p.pts / PASS.per));
+  return { id: PASS.id, ar: PASS.ar, en: PASS.en, end: PASS.end, per: PASS.per, levels: PASS.levels, pts: p.pts, lv, gold: !!p.gold, got: p.got, free: PASS_FREE, goldR: PASS_GOLD, price: '4.99', test: TEST_MODE } }
+async function passClaim(a, b) { const p = passOf(a), lv = Math.floor(+b.lv), tr = b.track === 'g' ? 'g' : 'f', R = (tr === 'g' ? PASS_GOLD : PASS_FREE)[lv];
+  if (!R) return me(a, { pass: { refused: 'none' } }); if (tr === 'g' && !p.gold) return me(a, { pass: { refused: 'gold' } });
+  if (Math.floor(p.pts / PASS.per) < lv) return me(a, { pass: { refused: 'notyet' } }); if (p.got[tr].includes(lv)) return me(a, { pass: { refused: 'got' } });
+  p.got[tr].push(lv); if (R.n) credit(a, R.n); if (R.item && !a.w.owned.includes(R.item)) a.w.owned.push(R.item);
+  await store.put(a); return me(a, { pass: { lv, track: tr, n: R.n || 0, item: R.item || null, kind: R.kind || null } }) }
 function addHist(st, r, won) { if (r.my == null) return; st.last = [{ w: won ? 1 : 0, a: clamp(r.my, -99999, 99999), b: clamp(r.op, -99999, 99999) }, ...(Array.isArray(st.last) ? st.last : [])].slice(0, 5) }
 // (15 Dec) the last 3 online games and who was at the table: for «سجل قيومي» and so you can gift someone you just played with
 function addRecent(st, r, won, me) { if (!Array.isArray(r.ppl)) return; const ppl = r.ppl.filter(p => p && /^[0-9a-f]{12}$/.test(String(p.id)) && p.id !== me).slice(0, 5).map(p => ({ id: p.id, n: short(p.n, 16), av: /^p:\d{1,2}$/.test(String(p.av || '')) ? p.av : 'p:0', mate: !!p.mate }));
@@ -229,7 +247,7 @@ function daily(a) { const d = kwDay(); if (a.w.day === d) return 0; const y = ne
 const daily7 = a => ({ days: DAILY7.map(n => n * (isVip(a) ? 2 : 1)), step: a.w.dstep || 0, today: a.w.day === kwDay() })
 // what the phone gets
 const maskMail = m => { m = String(m || ''); const k = m.indexOf('@'); return k < 1 ? '' : m[0] + '***' + m.slice(k) };
-function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0 }, daily7: daily7(a), tasks: dtasks(a), offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
+function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0 }, daily7: daily7(a), tasks: dtasks(a), pass: passView(a), offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
 function pub(a) { return { id: a.id, soc: a.prof.soc || {}, name: a.prof.name, av: a.prof.av, flag: a.prof.flag, frame: a.prof.frame, efx: a.prof.efx, sfx: a.prof.sfx || 'plain', bub: a.prof.bub || 'plain', hit: a.prof.hit || 'classic', kit: { theme: (a.prof.prefs || {}).theme || '', back: (a.prof.prefs || {}).back || '', face: (a.prof.prefs || {}).face || '', joker: (a.prof.prefs || {}).joker || '' }, auto: a.prof.auto, level: levelOf(a.st.xp), games: a.st.games, wins: a.st.wins, wars: a.st.wars, rp: a.st.rp, streak: a.st.streak, tauf: a.st.tauf, bestStreak: a.st.bestStreak || 0, last: a.st.last || [], fav: favOf(a.st), bd: (a.w.owned || []).filter(x => /^bd-/.test(x)).map(x => x.slice(3)).slice(0, 80), vip: isVip(a), verified: !!a.verified, title: titleOf(a) } }
 
 // ---------- what a phone may ask ----------
@@ -276,7 +294,7 @@ async function challenge(a, r) {
 async function offline(a, r) {
   const won = !!r.won, wars = clamp(r.wars, 0, 60), best = clamp(r.best, 0, 2000), tauf = clamp(r.tauf, 0, 60);
   a.st.games++; if (won) a.st.wins++; a.st.wars += wars; a.st.best = Math.max(a.st.best, best); a.st.tauf += tauf; addStats(a.st, r, OFF_CAP); addHist(a.st, r, won); const pf = perf({ wars, best, bigwar: clamp(r.bigwar, 0, 20), tw: clamp(r.tw, 0, 10), faz: clamp(r.faz, 0, 15), ttw: clamp(r.ttw, 0, 5), fazb: clamp(r.fazb, 0, 8), jtw: clamp(r.jtw, 0, 5), jkn: clamp(r.jkn, 0, 24) }), bx = useBoost(a), xp = (10 + (won ? 25 : 0) + wars * 3 + Math.min(8, pf.total) * 2) * bx; const xp0 = a.st.xp; a.st.xp += xp; const lvup = levelUp(a, xp0);
-  addDaily(a.st, r, pf, won);
+  addDaily(a.st, r, pf, won); passAdd(a, 10 + (won ? 20 : 0), true);
   const d = today(); if (a.w.offDay !== d) { a.w.offDay = d; a.w.offGot = 0 } const give = Math.max(0, Math.min(won ? 15 : 5, OFFLINE_CAP - a.w.offGot)); a.w.offGot += give; credit(a, give);
   // rank points against the computer too (round 135): smaller than online and capped each day, but a win, a streak and this game's badges all multiply it
   season(a); const st = a.st, before = st.rp || 0; let mult = 1;
@@ -297,7 +315,7 @@ const OFF_RP_CAP = 160; // most rank points a day from games against the compute
 async function warWon(a, gain) { const n = Math.max(1, Math.round(gain / 20)); credit(a, n); await store.put(a); return me(a, { war: n }) }
 async function gameOver(a, r) {
   const sz = season(a); const won = !!r.won, st = a.st, before = st.rp; let mult = 1, d = 0; const bx = useBoost(a), pf = perf(r);
-  st.games++; st.wars += r.wars || 0; st.best = Math.max(st.best, r.best || 0); st.tauf += r.tauf || 0; addStats(st, r, ON_CAP); if (!r.ranked) st.fg = (st.fg || 0) + 1; addPartners(st, { ...r, won }); addHist(st, r, won); addRecent(st, r, won, a.id); addDaily(st, r, pf, won); addPal(st, r.mates);
+  st.games++; st.wars += r.wars || 0; st.best = Math.max(st.best, r.best || 0); st.tauf += r.tauf || 0; addStats(st, r, ON_CAP); if (!r.ranked) st.fg = (st.fg || 0) + 1; addPartners(st, { ...r, won }); addHist(st, r, won); addRecent(st, r, won, a.id); addDaily(st, r, pf, won); passAdd(a, 10 + (won ? 20 : 0), false); addPal(st, r.mates);
   if (won) { st.wins++; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); mult = 1 + Math.min(st.streak - 1, 6) * .25 /* up to x2.5 on a 7-win streak */ } else st.streak = 0;
   let shielded = false;
   if (r.ranked) { // rank points move only in ranked games (the quick game), not in rooms with friends
@@ -452,6 +470,9 @@ async function http(req, res, url) {
 
     if (url === '/api/sync' && req.method === 'POST') return send(200, await sync(a, body));
     if (url === '/api/offline' && req.method === 'POST') return send(200, await offline(a, body));
+    if (url === '/api/pass/claim' && req.method === 'POST') return send(200, await passClaim(a, body));
+    if (url === '/api/pass/test' && req.method === 'POST') { // testing only: the gold track for free while the game is tried (the real one is an Apple purchase, $4.99, once a season)
+      if (!TEST_MODE) return send(403, { err: 'store' }); passOf(a).gold = true; await store.put(a); return send(200, me(a, { pass: { gold: true } })) }
     if (url === '/api/task/claim' && req.method === 'POST') return send(200, await taskClaim(a, body));
     if (url === '/api/challenge' && req.method === 'POST') return send(200, await challenge(a, body));
     if (url === '/api/boost' && req.method === 'POST') return send(200, await buyBoost(a));

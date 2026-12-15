@@ -22078,4 +22078,66 @@ try{const T0=toast;toast=function(txt){const r=T0.apply(this,arguments);try{if(S
   document.body.appendChild(b);const t=setTimeout(()=>b.remove(),5000);b.querySelector('button').onclick=()=>{clearTimeout(t);b.remove();try{document.querySelectorAll('.overlay:not([hidden])').forEach(o=>{if(o.id!=='shopSheet')o.hidden=true});openShop('store')}catch(e){}}}}catch(e){}return r}}catch(e){}
 })();
 </script>
+<script id="pass16">
+/* (15 Dec, owner «سوها لاتوقفها» + marketing) the season pass: 30 levels of 400 points (a game +10, a win +20, a task +50;
+   against the computer at most 100 a day). Gold above, free below; each reward taken by hand. Gold: Apple, $4.99, once a season,
+   does not renew (while the game is tried: free here). A card on «ملفي» under the rank, and a chip beside the season in «الأوائل». */
+(function(){
+const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar, N=n=>(+n||0).toLocaleString('en'), $q=s=>document.querySelector(s);
+let P=null;
+const st=document.createElement('style');st.textContent=`
+.p16-card{display:flex;align-items:center;gap:10px;margin:10px 0;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,#3a1408,#1f0a06);border:1.5px solid #e0a445;color:#f4ead6;cursor:pointer;font-family:inherit}
+.p16-card .lv{width:44px;height:44px;border-radius:12px;background:linear-gradient(#ffe08c,#c3912f);color:#331a0a;display:flex;align-items:center;justify-content:center;font:900 19px inherit;flex:none}
+.p16-card .tx{flex:1;min-width:0}.p16-card b{display:block;font-size:15px;color:#ffe08a}.p16-card small{font-size:11.5px;opacity:.8}
+.p16-card .bar,.p16-sh .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:5px;overflow:hidden}.p16-card .bar i,.p16-sh .bar i{display:block;height:100%;background:linear-gradient(90deg,#e0a445,#ffe08a)}
+.p16-card .go{font:900 12px inherit;padding:6px 10px;border-radius:12px;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;white-space:nowrap}
+.p16-chip{display:inline-flex;align-items:center;gap:4px;margin-inline-start:8px;padding:3px 10px;border-radius:12px;border:1px solid #e0a445;color:#ffe08a;font:900 12px inherit;cursor:pointer;background:rgba(0,0,0,.25)}
+.p16-ov{position:fixed;inset:0;z-index:9000;background:rgba(10,2,4,.75);display:flex;align-items:center;justify-content:center;padding:12px}
+.p16-sh{width:min(560px,100%);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#3a0d16,#1f060b);border:2px solid #e0a445;border-radius:22px;padding:14px;color:#f4ead6}
+.p16-sh h3{margin:0;text-align:center;color:#ffe08a;font-size:21px;font-weight:900}.p16-sub{text-align:center;font-size:12.5px;opacity:.8;margin:3px 0 10px}
+.p16-x{float:left;cursor:pointer;color:#f2d27a;font-size:18px;width:30px;text-align:center}html[dir=ltr] .p16-x{float:right}
+.p16-me{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border-radius:14px;padding:10px}.p16-me .big{font:900 30px inherit;color:#ffe08a;min-width:44px;text-align:center}
+.p16-tr{margin-top:10px}.p16-tr .hd{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:13px;margin-bottom:5px}
+.p16-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.p16-c{flex:none;width:64px;height:88px;border-radius:12px;border:1px solid rgba(232,196,106,.35);background:rgba(255,255,255,.04);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:800;scroll-snap-align:start;position:relative}
+.p16-c .n{font-size:10px;opacity:.7}.p16-c .i{font-size:22px;line-height:1.1}.p16-c.can{border:2px solid #ffe08a;background:rgba(255,224,138,.14);cursor:pointer}.p16-c.got{opacity:.5}.p16-c.lock{filter:grayscale(.6);opacity:.6}
+.p16-c.empty{opacity:.25}.p16-c .t{position:absolute;bottom:3px;font-size:9.5px;color:#7fd99a}
+.p16-gold .p16-c{border-color:rgba(255,213,90,.6);background:linear-gradient(180deg,rgba(255,213,90,.12),rgba(255,213,90,.03))}
+.p16-how{margin-top:10px;font-size:12.5px;background:rgba(255,255,255,.04);border-radius:12px;padding:8px 10px;line-height:1.9}
+.p16-buy{display:block;width:100%;margin-top:10px;border:0;border-radius:24px;height:48px;font:900 16px inherit;font-family:inherit;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;cursor:pointer}
+.p16-note{text-align:center;font-size:11px;opacity:.7;margin-top:6px}`;
+document.head.appendChild(st);
+const ICON={h:'🎯',j:'🃏',b:'🎴',f:'👤',t:'🛋️',fr:'🖼️'};
+const NAME={h:LL('Counter','عداد'),j:LL('Joker','جوكر'),b:LL('Card back','ظهر ورق'),f:LL('Card face','وجه ورق'),t:LL('Season theme','ثيم الموسم'),fr:LL('Season frame','إطار الموسم')};
+const days=()=>P?Math.max(0,Math.ceil((P.end-Date.now())/864e5)):0;
+const ready=()=>{if(!P)return 0;let n=0;for(let l=1;l<=P.lv;l++){if(P.free[l]&&!P.got.f.includes(l))n++;if(P.gold&&P.goldR[l]&&!P.got.g.includes(l))n++}return n};
+function cardHTML(){if(!P)return '';const into=P.pts-P.lv*P.per,pc=P.lv>=P.levels?100:Math.round(100*into/P.per),r=ready();
+  return `<div class="p16-card" data-p16="1"><div class="lv">${P.lv}</div><div class="tx"><b>🎟 ${LL('Season pass','تذكرة الموسم')} · ${LL(P.en,P.ar)}</b><small>${LL(`Level ${P.lv} of ${P.levels} · ends in ${days()} days`,`مستواك ${P.lv} من ${P.levels} · يخلص بعد ${days()} يوم`)}</small><div class="bar"><i style="width:${pc}%"></i></div></div><span class="go">${r?LL(`Take ${r}`,`استلم ${r}`):LL('Open','افتحها')}</span></div>`}
+function place(){try{const rk=$q('#h2Page .me-top~.h2-rank');if(rk&&P){let c=rk.parentNode.querySelector('.p16-card');const h=cardHTML();if(!c){rk.insertAdjacentHTML('afterend',h)}else if(c.outerHTML!==h){c.outerHTML=h}}
+  const sz=$q('#tpSeason');if(sz&&P&&!sz.parentNode.querySelector('.p16-chip'))sz.insertAdjacentHTML('afterend',`<span class="p16-chip" data-p16="1">🎟 ${LL('Pass','التذكرة')} ${P.lv}</span>`)}catch(e){}}
+function cell(tr,l){const R=(tr==='g'?P.goldR:P.free)[l];if(!R)return `<div class="p16-c empty"><span class="n">${l}</span></div>`;
+  const got=P.got[tr].includes(l),reach=P.lv>=l,lock=tr==='g'&&!P.gold,can=reach&&!got&&!lock;
+  const ic=R.n?'🪙':ICON[R.kind]||'🎁',lab=R.n?N(R.n):NAME[R.kind]||'';
+  return `<div class="p16-c ${can?'can':''} ${got?'got':''} ${!reach||lock?'lock':''}" ${can?`data-cl="${tr}:${l}"`:''}><span class="n">${l}</span><span class="i">${!reach||lock?'🔒':ic}</span><span>${lab}</span>${got?'<span class="t">✓</span>':''}</div>`}
+function draw(o){const into=P.pts-P.lv*P.per,pc=P.lv>=P.levels?100:Math.round(100*into/P.per),L30=[...Array(P.levels)].map((_,i)=>i+1);
+  o.querySelector('#p16b').innerHTML=`<div class="p16-me"><div class="big">${P.lv}</div><div style="flex:1"><b>${LL(`Your level ${P.lv} of ${P.levels}`,`مستواك بالتذكرة ${P.lv} من ${P.levels}`)}</b><div style="font-size:12px;opacity:.8">${P.lv>=P.levels?LL('All levels done!','خلصت كل المستويات!'):LL(`${N(P.per-into)} points to level ${P.lv+1}`,`باقي ${N(P.per-into)} نقطة للمستوى ${P.lv+1}`)}</div><div class="bar"><i style="width:${pc}%"></i></div></div></div>
+   <div class="p16-tr p16-gold"><div class="hd"><span>👑 ${LL('Gold','الذهبية')}</span>${P.gold?`<span style="color:#7fd99a">✓ ${LL('Open','مفتوحة')}</span>`:''}</div><div class="p16-row">${L30.map(l=>cell('g',l)).join('')}</div></div>
+   <div class="p16-tr"><div class="hd"><span>${LL('Free','المجانية')}</span></div><div class="p16-row">${L30.map(l=>cell('f',l)).join('')}</div></div>
+   <div class="p16-how"><b>${LL('How do you get points?','كيف تجمع نقاط التذكرة؟')}</b><br>${LL('Every game +10 · every win +20 · every daily task +50','كل قيم تلعبه +10 · كل فوز +20 · كل مهمة يومية +50')}<br><small style="opacity:.75">${LL('Against the computer up to 100 a day. Not rank points.','ضد الكمبيوتر لين 100 باليوم. هذي غير نقاط الرتبة.')}</small></div>
+   ${P.gold?'':`<button class="p16-buy" data-gold="1">${P.test?LL('Open the gold (test, free)','افتح الذهبية (تجربة ببلاش)'):LL(`Open the gold · $${P.price}`,`افتح الذهبية · ${P.price}$`)}</button><div class="p16-note">${LL('Bought from Apple, once for this season, it does not renew by itself. Bought mid-season it gives every gold level you passed.','شراء من أبل، مرة وحدة لهالموسم، وما يتجدد تلقائي. لو شريتها بنص الموسم تاخذ جوايز الذهبية للمستويات اللي عديتها.')}</div>`}`;
+  setTimeout(()=>{o.querySelectorAll('.p16-row').forEach(r=>{const c=r.children[Math.max(0,P.lv-2)];if(c)c.scrollIntoView({inline:'start',block:'nearest'})})},30)}
+async function open(){let m;try{m=await api('/api/me')}catch(e){return toast(LL('No connection','ما في اتصال'))}try{applyMe(m,true)}catch(e){}P=m.pass;if(!P)return;
+  const o=document.createElement('div');o.className='p16-ov';o.dir=LL('ltr','rtl');o.innerHTML=`<div class="p16-sh"><span class="p16-x" data-x="1">✕</span><h3>🎟 ${LL('Season pass','تذكرة الموسم')}</h3><div class="p16-sub">${LL(P.en,P.ar)} · ${LL(`ends in ${days()} days`,`يخلص بعد ${days()} يوم`)}</div><div id="p16b"></div></div>`;
+  document.body.appendChild(o);draw(o);
+  o.addEventListener('click',async e=>{if(e.target===o||e.target.closest('[data-x]'))return o.remove();
+    if(e.target.closest('[data-gold]')){if(!P.test)return toast(LL('From the app (Apple)','من التطبيق (أبل)'));let r;try{r=await api('/api/pass/test',{})}catch(x){return toast(LL('No connection','ما في اتصال'))}try{applyMe(r,true)}catch(x){}if(r.pass)P=r.pass;draw(o);place();return toast(LL('The gold is open 👑','انفتحت الذهبية 👑'))}
+    const c=e.target.closest('[data-cl]');if(!c)return;const [tr,l]=c.dataset.cl.split(':');c.removeAttribute('data-cl');let r;try{r=await api('/api/pass/claim',{lv:+l,track:tr})}catch(x){return toast(LL('No connection','ما في اتصال'))}
+    try{applyMe(r,true)}catch(x){}if(r.pass)P=r.pass;draw(o);place();const nt=r.note&&r.note.pass;if(nt&&!nt.refused){try{if(typeof sfx==='function')sfx('coin')}catch(x){}toast(nt.n?LL(`+${N(nt.n)} rupees`,`+${N(nt.n)} روبية`):LL(`${NAME[nt.kind]||'Item'} is yours`,`${NAME[nt.kind]||'الغرض'} صار لك`))}})}
+window.P16={open};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-p16]');if(!t)return;e.stopPropagation();e.preventDefault();open()},true);
+try{if(typeof applyMe==='function')applyMe=(function(p){return function(m){const r=p.apply(this,arguments);try{if(m&&m.pass){P=m.pass;place()}}catch(e){}return r}})(applyMe)}catch(e){}
+try{if(typeof renderHome==='function')renderHome=(function(p){return function(){const r=p.apply(this,arguments);try{place()}catch(e){}return r}})(renderHome)}catch(e){}
+setInterval(place,1500);
+})();
+</script>
 </body></html>
