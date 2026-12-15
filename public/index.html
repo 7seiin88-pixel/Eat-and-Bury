@@ -6366,7 +6366,7 @@ function meTab(p){const pr=profPublic(),g=MYPROF.games||0,w=MYPROF.wins||0,got=A
     <section class="h2-sec"><h3>${L('Badges','الإنجازات')} <i>${got} ${L('of','من')} ${ACH.length}</i></h3><div class="me-ach">${ACH.map(a=>`<div class="${MYPROF.ach&&MYPROF.ach[a.id]?'':'lock'}" title="${L(a.en,a.ar)}"><span>${a.ic}</span><small>${L(a.en,a.ar)}</small></div>`).join('')}</div></section>
     ${vipCard()}
     <div class="me-list">${[['💬',L('My phrases','عباراتي'),'data-qpedit="1"'],['🔊',L('Sounds','الأصوات'),'data-h2aud="1"'],['🛋️',L('Table themes','ثيمات الجلسة'),'data-hm="skins"'],['🌐',LANG==='ar'?'English':'العربية','data-hm="lang"'],...(typeof IS_APP==='function'&&!IS_APP()?[['📲',L('Install as an app','ثبّت اللعبة كتطبيق'),'data-hm="install"']]:[])].map(([i,t,a])=>`<button type="button" ${a}><span>${i} ${t}</span><em>‹</em></button>`).join('')}</div>${ACCT.me?`<div class="me-id">${L('Account number','رقم حسابك')}: ${ACCT.me.id}</div>`:''}`}
-function vipCard(){const me=typeof ACCT!=='undefined'&&ACCT.me;const feats=[['🏛',L('One diwaniya free, and be in two','ديوانية ببلاش، وتكون بديوانيتين')],['🎁',L('Double daily gift (100)','هدية يومية دبل (١٠٠)')],['👑',L('Gold VIP badge next to your name','شارة VIP ذهبية جنب اسمك')],['🛋️',L('5 exclusive table themes','٥ جلسات حصرية')]] /* (14 Dec, owner) «بدون إعلانات» out: the game has no ads */;
+function vipCard(){const me=typeof ACCT!=='undefined'&&ACCT.me;const feats=[['🏛',L('One diwaniya free, and be in two','ديوانية ببلاش، وتكون بديوانيتين')],['🎁',L('Double daily gift (up to 400)','هدية يومية دبل (لين ٤٠٠)')],['👑',L('Gold VIP badge next to your name','شارة VIP ذهبية جنب اسمك')],['🛋️',L('5 exclusive table themes','٥ جلسات حصرية')],['🏷️',L('20% off every other table theme','خصم ٢٠٪ على باقي الجلسات')]] /* (15 Dec, owner + marketing) VIP-only themes and 20% off the rest; the daily gift is the seven days now */ /* (14 Dec, owner) «بدون إعلانات» out: the game has no ads */;
   if(isVipMe())return `<div class="vip-card on"><div class="vip-h"><b>👑 VIP</b><small>${L('until ','لين ')+new Date(me.vip).toLocaleDateString(LANG==='ar'?'ar-KW':'en',{day:'numeric',month:'long'})}</small></div><div class="vip-f">${feats.map(([i,t])=>`<div>${i} ${t}</div>`).join('')}</div></div>`;
   return `<div class="vip-card"><div class="vip-h"><b>👑 ${L('VIP membership','عضوية VIP')}</b><small>${me&&me.vipPrice||'$4.99'} ${L('a month','بالشهر')}</small></div><div class="vip-f">${feats.map(([i,t])=>`<div>${i} ${t}</div>`).join('')}</div>
     ${me&&me.vipTest?`<button type="button" class="gold" data-vipbuy="1">${L(`Try a month · ${me.vipTest.toLocaleString('en')} rupees`,`جرّبها شهر · ${me.vipTest.toLocaleString('en')} روبية`)}</button><small class="vip-t">${L('Testing: paid with rupees for now. In the App Store it will be a real subscription.','وضع التجربة: الحين بالروبيات، وبالآب ستور بتصير اشتراك حقيقي.')}</small>`:`<button type="button" class="gold" disabled>${L('Coming with the App Store','قريباً مع الآب ستور')}</button>`}</div>`}
@@ -22056,6 +22056,15 @@ window.T16={open:async function(){let m;try{m=await api('/api/me')}catch(e){retu
     try{applyMe(r,true)}catch(x){}if(r.tasks)T=r.tasks;draw(o);mark();if(r.note&&r.note.task&&r.note.task.pay){toast(LL(`+${r.note.task.pay} task done`,`+${r.note.task.pay} مهمة خلصت`));try{if(typeof sfx==='function')sfx('coin')}catch(x){}}})}};
 try{if(typeof applyMe==='function')applyMe=(function(p){return function(m){const r=p.apply(this,arguments);try{if(m&&m.tasks){T=m.tasks;mark()}}catch(e){}return r}})(applyMe)}catch(e){}
 try{if(typeof renderProfile==='function')renderProfile=(function(p){return function(i){const r=p.apply(this,arguments);try{if(i===0){const row=$q('#profBox .g16-pbtn');if(row&&!row.querySelector('[data-t16]')){row.insertAdjacentHTML('beforeend',`<button type="button" class="g16-btn g16-gh" data-t16="1">📋 ${LL("Today's tasks",'مهام اليوم')}</button>`);row.style.flexWrap='wrap';row.querySelectorAll('.g16-btn').forEach(x=>x.style.flex='1 1 40%');row.querySelector('[data-t16]').style.flex='1 1 100%';row.querySelector('[data-t16]').onclick=e=>{e.stopPropagation();T16.open()};mark()}}}catch(e){}return r}})(renderProfile)}catch(e){}
+})();
+</script>
+<script id="vip16">
+/* (15 Dec, owner + marketing) VIP: 20% off every table theme that is not VIP-only; the server charges the same (accounts.js priceOf) */
+(function(){
+const on=()=>{try{return typeof ACCT!=='undefined'&&ACCT.me&&ACCT.me.vip>Date.now()}catch(e){return false}};
+function apply(){try{if(typeof THEMES==='undefined')return;const v=on();THEMES.forEach(x=>{if(x.base==null)x.base=x.cost;x.cost=v&&!x.vip&&x.base>0?Math.max(10,Math.round(x.base*.8/10)*10):x.base})}catch(e){}}
+try{if(typeof applyMe==='function')applyMe=(function(p){return function(){const r=p.apply(this,arguments);apply();return r}})(applyMe)}catch(e){}
+apply();setTimeout(apply,3000);
 })();
 </script>
 </body></html>

@@ -195,6 +195,7 @@ function checkAch(a) { const got = []; for (const x of ACH) if (!a.st.ach[x.id] 
 // Picked by the server and remembered on the account for the day, so the price the phone shows is the price the server charges.
 const OFFER_OFF = 0.2, OFFER_N = 3;
 const offerPrice = id => Math.max(10, Math.round((CAT.items[id] || 0) * (1 - OFFER_OFF) / 10) * 10);
+const VIP_THEME_OFF = 0.2, vipThemePrice = c => Math.max(10, Math.round(c * (1 - VIP_THEME_OFF) / 10) * 10);
 function offersOf(a) {
   try {
     const d = today();
@@ -242,7 +243,8 @@ async function sync(a, body) {
   let tokens = a.w.tokens;
   // cards and jokers that match a theme the player owns cost less (same rule as the shop)
   const ofr = offersOf(a);
-  const priceOf = id => { const c0 = CAT.items[id]; /* today's offer: 20% off, and never dearer than the theme-match price */ const c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (!c || !CAT.match) return c;
+  const priceOf = id => { const c0 = CAT.items[id]; /* today's offer: 20% off, and never dearer than the theme-match price */ let c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (!c || !CAT.match) return c;
+    /* (15 Dec, owner + marketing) VIP: 20% off every table theme that is not one of the VIP-only ones */ if (isVip(a) && Object.keys(CAT.match).includes(id) && !(CAT.vipThemes || []).includes(id)) c = Math.min(c, vipThemePrice(c0));
     for (const [th, m] of Object.entries(CAT.match)) { if (!m.includes(id)) continue; const vipT = (CAT.vipThemes || []).includes(th);
       if (vipT ? isVip(a) : (CAT.items[th] > 0 && a.w.owned.includes(th))) return Math.round(c * (1 - (CAT.off || 0)) / 10) * 10 }
     return c };
