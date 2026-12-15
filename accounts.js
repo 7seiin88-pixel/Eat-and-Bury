@@ -135,6 +135,33 @@ function addDaily(st, r, pf, won) {
   add('wars', clamp(r.wars, 0, 60));                                                                     // wars won
   if (won) add('wins', 1); add('games', 1);
   st.daily = t }
+// (15 Dec, design 43 + marketing) the day's three tasks, an easy, a middling and a hard one, picked for each player out of 11;
+// they pay 30, 60 and 100 rupees once done and taken. They start again at midnight Kuwait time, with the counters (addDaily).
+const DTASKS = [
+  { k: 'g2', t: 0, key: 'games', need: 2, ar: 'العب قيمين', en: 'Play 2 games' },
+  { k: 't1', t: 0, key: 'tauf', need: 1, ar: 'طوّف مرة', en: 'Make a tauf once' },
+  { k: 'd1', t: 0, key: 'dig', need: 1, ar: 'احفر مرة', en: 'Dig once' },
+  { k: 'g3', t: 0, key: 'games', need: 3, ar: 'العب 3 قيوم', en: 'Play 3 games' },
+  { k: 'w1', t: 1, key: 'wars', need: 1, ar: 'فوز بحرب', en: 'Win a war' },
+  { k: 'win1', t: 1, key: 'wins', need: 1, ar: 'فوز بقيم', en: 'Win a game' },
+  { k: 'h1', t: 1, key: 'hisn', need: 1, ar: 'احمِ كومة كبيرة (الحصن)', en: 'Save a big pile (the fort)' },
+  { k: 't3', t: 1, key: 'tauf', need: 3, ar: 'طوّف 3 مرات', en: 'Make 3 taufs' },
+  { k: 'king', t: 2, key: 'king', need: 1, ar: 'فوز بحرب 100+ وادفنها وما تنوخذ', en: 'Win a 100+ war and bury it safe' },
+  { k: 'jkg', t: 2, key: 'jkGold', need: 1, ar: 'فوز بحرب بأربع جواكر', en: 'Win a war with four jokers' },
+  { k: 'w5', t: 2, key: 'wars', need: 5, ar: 'فوز بـ5 حروب', en: 'Win 5 wars' }];
+const DPAY = [30, 60, 100];
+function dtasks(a) {
+  const d = kwDay(), t = a.st.daily && a.st.daily.d === d ? a.st.daily : { d }, got = Array.isArray(t.got) ? t.got : [];
+  const h = s => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619) >>> 0; return x };
+  return { d, list: [0, 1, 2].map(tier => { const pool = DTASKS.filter(x => x.t === tier), x = pool[h(a.id + '|' + d + '|' + tier) % pool.length], have = Math.min(x.need, t[x.key] || 0);
+    return { k: x.k, tier, ar: x.ar, en: x.en, need: x.need, have, pay: DPAY[tier], done: have >= x.need, got: got.includes(x.k) } }) };
+}
+async function taskClaim(a, b) {
+  const k = String(b && b.k || ''), x = dtasks(a).list.find(y => y.k === k); if (!x) return me(a, { task: { refused: 'none' } });
+  if (!x.done) return me(a, { task: { refused: 'notyet' } }); if (x.got) return me(a, { task: { refused: 'got' } });
+  const d = kwDay(); if (!a.st.daily || a.st.daily.d !== d) a.st.daily = { d }; a.st.daily.got = [...(a.st.daily.got || []), k]; credit(a, x.pay);
+  await store.put(a); return me(a, { task: { k, pay: x.pay } });
+}
 function addHist(st, r, won) { if (r.my == null) return; st.last = [{ w: won ? 1 : 0, a: clamp(r.my, -99999, 99999), b: clamp(r.op, -99999, 99999) }, ...(Array.isArray(st.last) ? st.last : [])].slice(0, 5) }
 // (15 Dec) the last 3 online games and who was at the table: for «سجل قيومي» and so you can gift someone you just played with
 function addRecent(st, r, won, me) { if (!Array.isArray(r.ppl)) return; const ppl = r.ppl.filter(p => p && /^[0-9a-f]{12}$/.test(String(p.id)) && p.id !== me).slice(0, 5).map(p => ({ id: p.id, n: short(p.n, 16), av: /^p:\d{1,2}$/.test(String(p.av || '')) ? p.av : 'p:0', mate: !!p.mate }));
@@ -201,7 +228,7 @@ function daily(a) { const d = kwDay(); if (a.w.day === d) return 0; const y = ne
 const daily7 = a => ({ days: DAILY7.map(n => n * (isVip(a) ? 2 : 1)), step: a.w.dstep || 0, today: a.w.day === kwDay() })
 // what the phone gets
 const maskMail = m => { m = String(m || ''); const k = m.indexOf('@'); return k < 1 ? '' : m[0] + '***' + m.slice(k) };
-function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0 }, daily7: daily7(a), offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
+function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0 }, daily7: daily7(a), tasks: dtasks(a), offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
 function pub(a) { return { id: a.id, soc: a.prof.soc || {}, name: a.prof.name, av: a.prof.av, flag: a.prof.flag, frame: a.prof.frame, efx: a.prof.efx, sfx: a.prof.sfx || 'plain', bub: a.prof.bub || 'plain', hit: a.prof.hit || 'classic', kit: { theme: (a.prof.prefs || {}).theme || '', back: (a.prof.prefs || {}).back || '', face: (a.prof.prefs || {}).face || '', joker: (a.prof.prefs || {}).joker || '' }, auto: a.prof.auto, level: levelOf(a.st.xp), games: a.st.games, wins: a.st.wins, wars: a.st.wars, rp: a.st.rp, streak: a.st.streak, tauf: a.st.tauf, bestStreak: a.st.bestStreak || 0, last: a.st.last || [], fav: favOf(a.st), bd: (a.w.owned || []).filter(x => /^bd-/.test(x)).map(x => x.slice(3)).slice(0, 80), vip: isVip(a), verified: !!a.verified, title: titleOf(a) } }
 
 // ---------- what a phone may ask ----------
@@ -423,6 +450,7 @@ async function http(req, res, url) {
 
     if (url === '/api/sync' && req.method === 'POST') return send(200, await sync(a, body));
     if (url === '/api/offline' && req.method === 'POST') return send(200, await offline(a, body));
+    if (url === '/api/task/claim' && req.method === 'POST') return send(200, await taskClaim(a, body));
     if (url === '/api/challenge' && req.method === 'POST') return send(200, await challenge(a, body));
     if (url === '/api/boost' && req.method === 'POST') return send(200, await buyBoost(a));
     if (url === '/api/test/topup' && req.method === 'POST') { // testing only (round 196): the money-exchange packs add rupees for free while the game is being tried; off when TEST_MODE is off

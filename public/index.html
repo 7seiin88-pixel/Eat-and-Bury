@@ -22025,4 +22025,37 @@ window.showDaily7=function(n,step,days){
   document.body.appendChild(w)};
 })();
 </script>
+<script id="tasks16">
+/* (15 Dec, design 43 + marketing) the day's three tasks: easy 30, middle 60, hard 100 rupees, from the server (me.tasks);
+   they start again at midnight Kuwait time. On my profile beside the gold notes' buttons; a red dot when one is ready to take */
+(function(){
+const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar, N=n=>(+n||0).toLocaleString('en'), $q=s=>document.querySelector(s);
+const ES=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let T=null;
+const st=document.createElement('style');st.textContent=`
+.t16-ov{position:fixed;inset:0;z-index:9000;background:rgba(10,2,4,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.t16-sh{width:min(420px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#3a0d16,#1f060b);border:2px solid #e0a445;border-radius:22px;padding:16px;color:#f4ead6}
+.t16-sh h3{margin:0;text-align:center;color:#ffe08a;font-size:21px;font-weight:900}.t16-sub{text-align:center;font-size:12.5px;opacity:.75;margin:4px 0 12px}
+.t16-x{float:left;cursor:pointer;color:#f2d27a;font-size:18px;width:30px;text-align:center}html[dir=ltr] .t16-x{float:right}
+.t16-t{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid rgba(232,196,106,.3);border-radius:14px;padding:10px;margin-bottom:8px}
+.t16-t .lv{font-size:11px;font-weight:900;padding:2px 8px;border-radius:9px;background:#5c2a10;color:#ffd58a;white-space:nowrap}
+.t16-t .nm{flex:1;min-width:0}.t16-t .nm b{display:block;font-size:14px}.t16-t .nm small{font-size:11.5px;opacity:.75}
+.t16-t .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:5px;overflow:hidden}.t16-t .bar i{display:block;height:100%;background:linear-gradient(90deg,#e0a445,#ffe08a)}
+.t16-t .go{border:0;border-radius:16px;padding:8px 12px;font:900 13px inherit;font-family:inherit;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;cursor:pointer;white-space:nowrap}
+.t16-t .ok{color:#7fd99a;font-weight:900;font-size:13px;white-space:nowrap}.t16-t .pay{font-weight:900;color:#ffe08a;font-size:13px;white-space:nowrap}
+.t16-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b30;margin-inline-start:6px;vertical-align:middle}`;
+document.head.appendChild(st);
+const ready=()=>T&&T.list.some(x=>x.done&&!x.got);
+function mark(){const b=$q('[data-t16]');if(b){const d=b.querySelector('.t16-dot');if(ready()&&!d)b.insertAdjacentHTML('beforeend','<i class="t16-dot"></i>');if(!ready()&&d)d.remove()}}
+function draw(o){const lv=[LL('Easy','سهلة'),LL('Middle','متوسطة'),LL('Hard','صعبة')];
+  o.querySelector('#t16b').innerHTML=T.list.map(x=>`<div class="t16-t"><span class="lv">${lv[x.tier]}</span><div class="nm"><b>${ES(LL(x.en,x.ar))}</b><small>${x.have} / ${x.need}</small><div class="bar"><i style="width:${Math.round(100*x.have/x.need)}%"></i></div></div>${x.got?`<span class="ok">✓ ${LL('Taken','استلمتها')}</span>`:x.done?`<button class="go" data-k="${x.k}">${LL('Take','استلم')} ${x.pay}</button>`:`<span class="pay">${x.pay} ${LL('rupees','روبية')}</span>`}</div>`).join('')}
+window.T16={open:async function(){let m;try{m=await api('/api/me')}catch(e){return toast(LL('No connection','ما في اتصال'))}try{applyMe(m,true)}catch(e){}T=m.tasks;if(!T)return;
+  const o=document.createElement('div');o.className='t16-ov';o.dir=LL('ltr','rtl');o.innerHTML=`<div class="t16-sh"><span class="t16-x" data-x="1">✕</span><h3>${LL("Today's tasks",'مهام اليوم')}</h3><div class="t16-sub">${LL('New ones at midnight, Kuwait time','تتجدد 12 بالليل بتوقيت الكويت')}</div><div id="t16b"></div></div>`;
+  document.body.appendChild(o);draw(o);
+  o.addEventListener('click',async e=>{if(e.target===o||e.target.closest('[data-x]'))return o.remove();const b=e.target.closest('[data-k]');if(!b)return;b.disabled=true;let r;try{r=await api('/api/task/claim',{k:b.dataset.k})}catch(x){b.disabled=false;return toast(LL('No connection','ما في اتصال'))}
+    try{applyMe(r,true)}catch(x){}if(r.tasks)T=r.tasks;draw(o);mark();if(r.note&&r.note.task&&r.note.task.pay){toast(LL(`+${r.note.task.pay} task done`,`+${r.note.task.pay} مهمة خلصت`));try{if(typeof sfx==='function')sfx('coin')}catch(x){}}})}};
+try{if(typeof applyMe==='function')applyMe=(function(p){return function(m){const r=p.apply(this,arguments);try{if(m&&m.tasks){T=m.tasks;mark()}}catch(e){}return r}})(applyMe)}catch(e){}
+try{if(typeof renderProfile==='function')renderProfile=(function(p){return function(i){const r=p.apply(this,arguments);try{if(i===0){const row=$q('#profBox .g16-pbtn');if(row&&!row.querySelector('[data-t16]')){row.insertAdjacentHTML('beforeend',`<button type="button" class="g16-btn g16-gh" data-t16="1">📋 ${LL("Today's tasks",'مهام اليوم')}</button>`);row.style.flexWrap='wrap';row.querySelectorAll('.g16-btn').forEach(x=>x.style.flex='1 1 40%');row.querySelector('[data-t16]').style.flex='1 1 100%';row.querySelector('[data-t16]').onclick=e=>{e.stopPropagation();T16.open()};mark()}}}catch(e){}return r}})(renderProfile)}catch(e){}
+})();
+</script>
 </body></html>
