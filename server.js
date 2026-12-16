@@ -415,3 +415,5 @@ process.on('uncaughtException', e => console.error('uncaught', e));
 process.on('unhandledRejection', e => console.error('unhandled', e));
 // keep "last seen" fresh for everyone connected
 setInterval(() => { for (const aid of online.keys()) try { SO.seenNow(aid) } catch (e) {} }, 60000);
+// (16 Dec, owner design 8) «كريم الأسبوع»: when a new week starts, the first three of the week before get the badge for a week
+ACC.ready.then(() => { const go = () => ACC.kiramClose().then(r => { if (r) console.log('kiram week', r.week, r.ids) }).catch(e => console.error('kiram close', e)); go(); setInterval(go, 10 * 60e3).unref() });

@@ -16,5 +16,11 @@ function call(url, token, body) { return new Promise(res => { const { Readable }
   const d = await call('/api/top', A, { tab: 'diwan' }); ok(d.tab === 'diwan' && d.list.some(x => x.id === 'me'), 'diwan: me among my diwaniyas');
   const all = await call('/api/top', A, {}); ok(all.tab === 'all' && all.list.length > 0 && all.me.pos >= 1, 'all: the season as before');
   const all2 = await call('/api/top', A); ok(all2.tab === 'all' && Array.isArray(all2.list), 'a GET (the app before this) still gets the list');
+  { const fs = require('fs'), path = require('path'), f = path.join(__dirname, '..', 'data', 'kiram.json'), old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
+    await ACC.withToken(A, async a => { a.st.kw = { w: '2000-01-02', n: 99999 }; await ACC.save(a) }); fs.writeFileSync(f, JSON.stringify({ last: '2000-01-02' }));
+    const r = await ACC.kiramClose(); const m = await call('/api/me', A); const pa = ACC.pub(await ACC.byId(m.id));
+    ok(r && r.week === '2000-01-02' && r.ids.includes(m.id) && pa.kiram === true, 'a new week: the last week\'s first three are «كريم الأسبوع»');
+    ok((await ACC.kiramClose()) === null, 'only once a week');
+    if (old != null) fs.writeFileSync(f, old); else fs.unlinkSync(f) }
   console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0)
 })();
