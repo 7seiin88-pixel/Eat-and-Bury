@@ -22809,7 +22809,7 @@ function fix(){try{const pg=document.getElementById('h2Page');if(!pg)return;cons
   if(!pg.querySelector(':scope>.pf9log')){const b=document.createElement('button');b.type='button';b.className='pf9log';b.textContent='🎬 '+LL('My games','سجل قيومي');top.before(b)}
   if(!top.dataset.pf9){top.dataset.pf9='1';top.classList.add('pf9');
     let th=null;try{th=THEMES.find(t=>t.id===WAL.theme)||THEMES[0]}catch(e){}
-    const bn=document.createElement('div');bn.className='pf9bn';if(th){let bg=th.sw;try{const pv=(typeof TPREV!=='undefined')&&(TPREV[th.id]||TPREV.sadu);if(pv&&pv.rug){bg=pv.rug;bn.style.boxShadow='inset 0 0 0 6px '+(pv.edge||'#d8b056')+',inset 0 0 40px rgba(0,0,0,.45)'}}catch(e){}if(!bg)bg=th.bg?'linear-gradient(135deg,'+th.bg+','+(th.bg2||th.bg)+')':'radial-gradient(ellipse at 50% 45%,#8e1b22,#3a0a0d)';bn.style.background=bg;const c=document.createElement('span');c.textContent=LL('Your table: ','جلستك: ')+LL(th.en,th.ar);bn.appendChild(c)}top.prepend(bn);
+    const bn=document.createElement('div');bn.className='pf9bn';if(th){let bg=th.sw;try{const pv=(typeof TPREV!=='undefined')&&(TPREV[th.id]||TPREV.sadu);if(pv&&pv.rug){bg=pv.rug;bn.style.boxShadow='inset 0 0 0 6px '+(pv.edge||'#d8b056')+',inset 0 0 40px rgba(0,0,0,.45)'}}catch(e){}if(!bg)bg=th.bg?'linear-gradient(135deg,'+th.bg+','+(th.bg2||th.bg)+')':'radial-gradient(ellipse at 50% 45%,#8e1b22,#3a0a0d)';bn.style.background=bg;const c=document.createElement('span');c.className='pf9ch';c.textContent=LL('Your table: ','جلستك: ')+LL(th.en,th.ar);bn.appendChild(c)}top.prepend(bn);
     const ring=top.querySelector(':scope>.me-ring');const sm=top.querySelector(':scope>small');
     if(ring&&sm){const m=sm.textContent.match(/(\d+)\s*$/);if(m){const i=document.createElement('i');i.className='pf9lv';i.textContent=m[1];ring.appendChild(i)}}
     const nm=document.createElement('div');nm.className='pf9nm';[...top.querySelectorAll(':scope>b,:scope>.me-title,:scope>small')].forEach(x=>nm.appendChild(x));
@@ -22819,7 +22819,7 @@ function fix(){try{const pg=document.getElementById('h2Page');if(!pg)return;cons
   const rk=pg.querySelector(':scope>.h2-rank');
   if(rk&&!rk.dataset.pf9){try{const rp=MYPROF.rp||0,r=rankOf(rp),nx=RANKS2[RANKS2.indexOf(r)+1],pct=nx?Math.round((rp-r.min)/(nx.min-r.min)*100):100;
     rk.dataset.pf9='1';rk.classList.add('pf9');
-    rk.innerHTML='<div class="pf9r1"><span>'+rankIcon(rp)+'<b></b></span><span class="nx">'+(nx?rankIcon(nx.min)+'<b></b>':'')+'</span></div><div class="h2-bar"><i style="width:'+Math.max(pct,4)+'%"></i></div><div class="pf9r2"><span></span><span></span></div>';
+    rk.innerHTML='<div class="pf9r1"><span class="pf9c">'+rankIcon(rp)+'<b></b></span><span class="nx">'+(nx?rankIcon(nx.min)+'<b></b>':'')+'</span></div><div class="h2-bar pf9bar"><i style="width:'+Math.max(pct,4)+'%"></i></div><div class="pf9r2"><span class="pf9p"></span><span class="pf9l"></span></div>';
     const bb=rk.querySelectorAll('.pf9r1 b');bb[0].textContent=LL(r.en,r.ar);if(nx)bb[1].textContent=LL(nx.en,nx.ar);
     const ss=rk.querySelectorAll('.pf9r2 span');ss[0].textContent=rp.toLocaleString('en')+' '+LL('pts','نقطة');ss[1].textContent=nx?LL((nx.min-rp)+' to '+nx.en,'باقي '+(nx.min-rp)+' لل'+nx.ar):LL('Top rank!','أعلى رتبة!')}catch(e){}}
   const wide=document.documentElement.classList.contains('lh249me');const ps=pg.querySelector(':scope>.p16-card'),ms=pg.querySelector(':scope>.me-stats');if(ps&&ms&&ms.nextElementSibling!==ps)ms.after(ps);void wide;
