@@ -45,7 +45,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ice, relay: urls.length > 0 })) }
   // round 196: what the «watch» page shows for a game being played: the teams with their names and score, the pile, the mode
   const liveOf = r => { try { if (!r.started || !r.game || r.over) return null; const S = r.game.S, E = r.game.ctx.__ctx(); if (!S || !S.teams) return null;
-    return { mode: S.cfg && S.cfg.mode || '2v2', decks: S.cfg && S.cfg.decks || 4, pile: S.draw ? S.draw.length : 0, teams: S.teams.map((t, k) => ({ names: S.players.filter(p => p.team === k).map(p => String(p.name || '').slice(0, 16)), score: E.teamScore(k) })) } } catch (e) { return null } };
+    return { mode: S.cfg && S.cfg.mode || '2v2', decks: S.cfg && S.cfg.decks || 4, pile: S.draw ? S.draw.length : 0, war: !!(S.war && !S.war.done) /* (16 Dec, design 22) «⚔ حرب الحين» */, teams: S.teams.map((t, k) => ({ names: S.players.filter(p => p.team === k).map(p => String(p.name || '').slice(0, 16)), score: E.teamScore(k) })) } } catch (e) { return null } };
   // (14 Dec, owner) the admin page: every room open now, who is in it, who watches, the score (ADMIN_KEY or STATS_KEY; read only)
   if (url === '/api/admin/rooms') { if (!STATS.okKey(req)) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end('{"err":"no"}') }
     const kind = r => r.dw ? 'diwan' : r.quick ? 'quick' : r.priv ? 'private' : 'room';
