@@ -6365,7 +6365,7 @@ function meTab(p){const pr=profPublic(),g=MYPROF.games||0,w=MYPROF.wins||0,got=A
     <div class="me-top"><span class="me-ring ${isVipMe()?'vip':''}"><span class="hx-av">${avInner(pr)}</span></span><b>${esc(MYPROF.name||L('Your name','اسمك'))}${vipB()}</b>${ACCT.me&&ACCT.me.title&&window.titleText?`<span class="me-title">${titleText(ACCT.me.title)}</span>`:''}<small>${window.EBI&&EBI.flagHTML?EBI.flagHTML(MYPROF.flag):esc(MYPROF.flag||'')} · ${L('Level ','المستوى ')+levelOf(MYPROF.xp)}</small>
       <button type="button" class="me-edit" data-hm="prof">✎ ${L('Edit picture, name & replies','عدّل الصورة والاسم والردود')}</button></div>
     ${rankCard()}
-    <div class="me-stats">${[[g,L('games','قيم')],[w,L('wins','فوز')],[g?Math.round(w/g*100)+'%':'—',L('win rate','نسبة الفوز')],[MYPROF.wars||0,L('wars won','حرب ربحتها')]].map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>
+    <div class="me-stats">${[[g,L('games','قيم'),'🃏'],[w,L('wins','فوز'),'🏆'],[g?Math.round(w/g*100)+'%':'—',L('win rate','نسبة الفوز'),'🎯'],[MYPROF.wars||0,L('wars won','حرب ربحتها'),'⚔️'],[(MYPROF.best||0).toLocaleString('en'),L('best score','أعلى نتيجة'),'💯'],[MYPROF.bestStreak||0,L('longest streak','أطول سلسلة'),'🔥']].map(([a,b,c])=>`<div><i class="pf9i">${c}</i><b>${a}</b><small>${b}</small></div>`).join('')}</div>
     <div id="myStuff"></div>
     <section class="h2-sec"><h3>${L('Badges','الإنجازات')} <i>${got} ${L('of','من')} ${ACH.length}</i></h3><div class="me-ach">${ACH.map(a=>`<div class="${MYPROF.ach&&MYPROF.ach[a.id]?'':'lock'}" title="${L(a.en,a.ar)}"><span>${a.ic}</span><small>${L(a.en,a.ar)}</small></div>`).join('')}</div></section>
     ${vipCard()}
@@ -22418,7 +22418,7 @@ function owned(){try{const i=document.querySelector('#myStuff .ms-t i');if(i)ret
 function draw(){try{const pg=document.getElementById('h2Page');if(!pg)return;const st=pg.querySelector(':scope>.me-stats');if(!st)return;
   document.documentElement.dataset.mt16=TAB;
   let t=pg.querySelector(':scope>.mt16');const h=[['n',LL('My numbers','أرقامي')],['i',LL('My things','أغراضي')+' <i>'+owned()+'</i>'],['g',LL('My games','سجل قيومي')]].map(([k,x])=>'<button type="button" data-mt16="'+k+'" class="'+(k===TAB?'on':'')+'">'+x+'</button>').join('');
-  if(!t){t=document.createElement('div');t.className='mt16'}t.dir=LANG==='ar'?'rtl':'ltr';if(t.dataset.h!==h){t.dataset.h=h;t.innerHTML=h}if(st.nextElementSibling!==t)st.after(t);
+  if(!t){t=document.createElement('div');t.className='mt16'}t.dir=LANG==='ar'?'rtl':'ltr';if(t.dataset.h!==h){t.dataset.h=h;t.innerHTML=h}if(st.previousElementSibling!==t)st.before(t);      /* (design 9) the tabs sit above the numbers */
   // (16 Dec) each box and row named by a class, so the app knows them whatever their words or places (the English page stands a row lower)
   [...st.children].forEach((c,i)=>{c.classList.add('st16','s'+i)});
   const list=pg.querySelector(':scope>.me-list');if(list){list.querySelectorAll(':scope>button').forEach(b=>{const k=b.dataset.qpedit?'r-phr':b.dataset.h2aud?'r-snd':b.dataset.hm==='skins'?'r-thm':b.dataset.hm==='lang'?'r-lang':b.dataset.lg16?'r-priv':b.dataset.fb?'r-fb':b.dataset.del348?'r-del':'';if(k)b.classList.add(k)})}
@@ -22761,5 +22761,64 @@ html body #home .h2-head>.rbw>b{display:inline-block!important;margin:0!importan
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-e45]');if(!b)return;e.preventDefault();const j=document.getElementById('lbJoin')||document.getElementById('lbCreate');const p=b.closest('p');if(p)p.remove();if(j)j.click()},true);
 const st=document.createElement('style');st.textContent=`p.lberr.e45{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px;border-radius:20px;background:rgba(22,9,8,.94);box-shadow:inset 0 0 0 1px rgba(242,210,122,.35);text-align:center;color:#efe1c6}
 p.e45 .ic{font-size:42px}p.e45 b{font:900 20px Cairo,Tahoma,sans-serif;color:#f3cf73}p.e45 span{font-size:13.5px;font-weight:700;color:#efe1c6}p.e45 button{width:100%;height:46px;border:0;border-radius:99px;background:linear-gradient(180deg,#f8dd8e,#d7a548);color:#2a1706;font:900 16px Cairo,Tahoma,sans-serif;cursor:pointer}p.e45 small{color:#cdb991;font-size:11.5px}`;document.head.appendChild(st)}catch(e){}})();
+</script>
+<script id="pf9">
+// (16 Dec, design 9) the profile: a header card with the table you sit at, the rank road, the tabs, then six numbers
+(()=>{if(window.__nopf9)return;const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar;
+const st=document.createElement('style');st.textContent=`
+html.lh249me #h2Page>.pf9log{display:none!important}
+html.lh249me #h2Page>.p16-card{grid-column:1/-1!important;grid-row:auto!important;height:auto!important;min-height:78px;align-self:start}
+#h2Page>.pf9log{flex:none;width:max-content;align-self:flex-start;justify-self:start;margin-inline-end:auto!important;margin:0 0 10px;height:40px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(233,191,90,.6);background:rgba(0,0,0,.35);color:#f2d27a;font:900 14px Cairo,Tahoma,sans-serif;cursor:pointer}
+#h2Page>.me-top.pf9{flex:none;position:relative;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"bn bn bn" "av nm rk" "av bt rk";align-items:center;column-gap:12px;row-gap:6px;padding:0 14px 14px;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,rgba(26,8,4,.6),rgba(26,8,4,.92));border:1.5px solid rgba(233,191,90,.55);text-align:start}
+#h2Page>.me-top.pf9 .pf9bn{grid-area:bn;margin:0 -14px;height:120px;position:relative;border-bottom:3px solid #d8b056}
+#h2Page>.me-top.pf9 .pf9bn span{position:absolute;top:10px;inset-inline-start:12px;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#f4ead6;font:800 12.5px Cairo,Tahoma,sans-serif}
+#h2Page>.me-top.pf9 .me-ring{grid-area:av;margin-top:-52px!important;position:relative;background:conic-gradient(from 0deg,#fff2b8,#c9a04a,#fff2b8,#8a5a1c,#fff2b8)!important;box-shadow:0 6px 16px rgba(0,0,0,.6)!important}
+#h2Page>.me-top.pf9 .me-ring .hx-av{box-shadow:0 0 0 2px #1b0f0c,0 0 0 4.5px #e2bd5c!important;background:conic-gradient(from 0deg,#fff2b8,#c9a04a,#fff2b8,#8a5a1c,#fff2b8)!important}
+#h2Page>.h2-rank.pf9 .h2-bar{display:flex!important;direction:${LANG==='ar'?'rtl':'ltr'}!important}
+#h2Page>.me-top.pf9 .cam157{bottom:auto!important;top:-4px}
+#h2Page>.me-top.pf9 .pf9lv{position:absolute;bottom:-4px;inset-inline-end:-6px;min-width:26px;height:24px;padding:0 6px;border-radius:999px;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;font:900 13px/24px Cairo,Tahoma,sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:2}
+#h2Page>.me-top.pf9 .pf9nm{grid-area:nm;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+#h2Page>.me-top.pf9 .pf9nm>b{font-size:21px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#h2Page>.me-top.pf9 .pf9bt{grid-area:bt;display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+#h2Page>.me-top.pf9 .pf9bt .me-edit{margin:0!important;height:34px;padding:0 10px;font-size:12.5px;white-space:nowrap}
+#h2Page>.me-top.pf9 .pf9rk{grid-area:rk;display:flex;flex-direction:column;align-items:center;gap:2px;color:#f2d27a;font:900 13px Cairo,Tahoma,sans-serif}
+#h2Page>.me-top.pf9 .pf9rk .rkic.big{width:48px;height:52px}
+#h2Page>.h2-rank.pf9{flex:none;display:block!important;text-align:start;padding:12px 14px}
+#h2Page>.h2-rank.pf9 .pf9r1,#h2Page>.h2-rank.pf9 .pf9r2{display:flex!important;flex-direction:row!important;width:100%;justify-content:space-between;align-items:center;gap:8px}
+#h2Page>.h2-rank.pf9 .pf9r1 span{display:flex;align-items:center;gap:6px;font:900 15px Cairo,Tahoma,sans-serif;color:#f2d27a}
+#h2Page>.h2-rank.pf9 .pf9r1 .nx{color:#a8926a}
+#h2Page>.h2-rank.pf9 .rkic{width:22px;height:24px}
+#h2Page>.h2-rank.pf9 .h2-bar{height:12px;margin:10px 0 8px}
+#h2Page>.h2-rank.pf9 .pf9r2{font:700 13px Cairo,Tahoma,sans-serif;color:#cdb98f}
+#h2Page>.h2-rank.pf9 small::after{content:none!important}
+#h2Page>.me-stats{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+#h2Page>.me-stats>div{padding:12px 2px!important;border-radius:16px!important;border:1px solid rgba(233,191,90,.35);gap:2px}
+#h2Page>.me-stats>div b{font-size:22px!important}
+#h2Page>.me-stats .pf9i{font-style:normal;font-size:22px;line-height:1.2}
+#h2Page>.me-stats>.s2{order:6}#h2Page>.me-stats>.s3{order:3}#h2Page>.me-stats>.s4{order:4}#h2Page>.me-stats>.s5{order:5}
+html[data-mt16="i"]:not(.lh249me) #h2Page>.me-stats,html[data-mt16="g"]:not(.lh249me) #h2Page>.me-stats,html[data-mt16="i"]:not(.lh249me) #h2Page>.p16-card,html[data-mt16="g"]:not(.lh249me) #h2Page>.p16-card{display:none!important}
+`;document.head.appendChild(st);
+function fix(){try{const pg=document.getElementById('h2Page');if(!pg)return;const top=pg.querySelector(':scope>.me-top');if(!top)return;
+  if(!pg.querySelector(':scope>.pf9log')){const b=document.createElement('button');b.type='button';b.className='pf9log';b.textContent='🎬 '+LL('My games','سجل قيومي');top.before(b)}
+  if(!top.dataset.pf9){top.dataset.pf9='1';top.classList.add('pf9');
+    let th=null;try{th=THEMES.find(t=>t.id===WAL.theme)||THEMES[0]}catch(e){}
+    const bn=document.createElement('div');bn.className='pf9bn';if(th){let bg=th.sw;try{const pv=(typeof TPREV!=='undefined')&&(TPREV[th.id]||TPREV.sadu);if(pv&&pv.rug){bg=pv.rug;bn.style.boxShadow='inset 0 0 0 6px '+(pv.edge||'#d8b056')+',inset 0 0 40px rgba(0,0,0,.45)'}}catch(e){}if(!bg)bg=th.bg?'linear-gradient(135deg,'+th.bg+','+(th.bg2||th.bg)+')':'radial-gradient(ellipse at 50% 45%,#8e1b22,#3a0a0d)';bn.style.background=bg;const c=document.createElement('span');c.textContent=LL('Your table: ','جلستك: ')+LL(th.en,th.ar);bn.appendChild(c)}top.prepend(bn);
+    const ring=top.querySelector(':scope>.me-ring');const sm=top.querySelector(':scope>small');
+    if(ring&&sm){const m=sm.textContent.match(/(\d+)\s*$/);if(m){const i=document.createElement('i');i.className='pf9lv';i.textContent=m[1];ring.appendChild(i)}}
+    const nm=document.createElement('div');nm.className='pf9nm';[...top.querySelectorAll(':scope>b,:scope>.me-title,:scope>small')].forEach(x=>nm.appendChild(x));
+    const bt=document.createElement('div');bt.className='pf9bt';[...top.querySelectorAll(':scope>button')].forEach(x=>bt.appendChild(x));
+    top.appendChild(nm);top.appendChild(bt);
+    try{const rp=MYPROF.rp||0,r=rankOf(rp);const k=document.createElement('div');k.className='pf9rk';k.innerHTML=rankIcon(rp,'big')+'<span></span>';k.lastChild.textContent=LL(r.en,r.ar);top.appendChild(k)}catch(e){}}
+  const rk=pg.querySelector(':scope>.h2-rank');
+  if(rk&&!rk.dataset.pf9){try{const rp=MYPROF.rp||0,r=rankOf(rp),nx=RANKS2[RANKS2.indexOf(r)+1],pct=nx?Math.round((rp-r.min)/(nx.min-r.min)*100):100;
+    rk.dataset.pf9='1';rk.classList.add('pf9');
+    rk.innerHTML='<div class="pf9r1"><span>'+rankIcon(rp)+'<b></b></span><span class="nx">'+(nx?rankIcon(nx.min)+'<b></b>':'')+'</span></div><div class="h2-bar"><i style="width:'+Math.max(pct,4)+'%"></i></div><div class="pf9r2"><span></span><span></span></div>';
+    const bb=rk.querySelectorAll('.pf9r1 b');bb[0].textContent=LL(r.en,r.ar);if(nx)bb[1].textContent=LL(nx.en,nx.ar);
+    const ss=rk.querySelectorAll('.pf9r2 span');ss[0].textContent=rp.toLocaleString('en')+' '+LL('pts','نقطة');ss[1].textContent=nx?LL((nx.min-rp)+' to '+nx.en,'باقي '+(nx.min-rp)+' لل'+nx.ar):LL('Top rank!','أعلى رتبة!')}catch(e){}}
+  const wide=document.documentElement.classList.contains('lh249me');const ps=pg.querySelector(':scope>.p16-card'),ms=pg.querySelector(':scope>.me-stats');if(ps&&ms&&ms.nextElementSibling!==ps)ms.after(ps);void wide;
+}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#h2Page>.pf9log');if(b){const t=document.querySelector('#h2Page [data-mt16="g"]');t&&t.click();const m=document.querySelector('#h2Page>.mt16');m&&m.scrollIntoView({block:'start',behavior:'smooth'})}});
+let q=0;new MutationObserver(()=>{if(q)return;q=1;requestAnimationFrame(()=>{q=0;fix()})}).observe(document.body,{childList:true,subtree:true});fix();
+})();
 </script>
 </body></html>
