@@ -223,14 +223,14 @@ const rentsOf = a => { const r = a.w.rent && typeof a.w.rent === 'object' ? a.w.
 async function rent(a, b) { const id = String(b && b.id || ''), themes = Object.keys(CAT.match || {});
   if (!themes.includes(id) || !(CAT.items[id] > 0) || (CAT.vipThemes || []).includes(id)) return me(a, { rent: { refused: 'theme' } });
   if (a.w.owned.includes(id)) return me(a, { rent: { refused: 'owned' } });
-  const c = rentPrice(CAT.items[id]); if (a.w.tokens < c) return me(a, { rent: { refused: 'money' } });
+  const c = rentPrice(isVip(a) ? vipThemePrice(CAT.items[id]) : CAT.items[id]); if (a.w.tokens < c) return me(a, { rent: { refused: 'money' } });
   const r = rentsOf(a); a.w.tokens -= c; r[id] = Math.max(r[id] || 0, Date.now()) + RENT_DAYS * 864e5; a.w.rent = r; try { require('./stats').bump('spent', c) } catch (e) {}
   await store.put(a); return me(a, { rent: { id, n: c, until: r[id] } }) }
 // (16 Dec, owner + marketing) «مقترح لك»: four things a day the player does not own (not today's offers), at their price
-function suggestOf(a) { try { const d = kwDay(); if (a.w.sgDay !== d || !Array.isArray(a.w.sg)) { const ofr = (a.w.of || []), vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
+function suggestOf(a) { try { const d = kwDay(); if (a.w.sgDay !== d || !Array.isArray(a.w.sg)) { offersOf(a); const ofr = (a.w.of || []), vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
     const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !a.w.owned.includes(id) && !ofr.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
     const key = id => crypto.createHash('sha1').update('sg|' + a.id + '|' + d + '|' + id).digest('hex'); a.w.sg = pool.map(id => [key(id), id]).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(0, 4).map(x => x[1]); a.w.sgDay = d }
-  return { ids: a.w.sg.filter(id => !a.w.owned.includes(id)), prices: Object.fromEntries(a.w.sg.map(id => [id, CAT.items[id]])), ends: Date.parse(d + 'T00:00:00+03:00') + 864e5 } } catch (e) { return null } }
+  return { all: a.w.sg.slice(), ids: a.w.sg.filter(id => !a.w.owned.includes(id)), prices: Object.fromEntries(a.w.sg.map(id => [id, CAT.items[id]])), ends: Date.parse(d + 'T00:00:00+03:00') + 864e5 } } catch (e) { return null } }
 function offersOf(a) {
   try {
     const d = kwDay(); // (16 Dec, marketing) new offers at midnight in Kuwait
