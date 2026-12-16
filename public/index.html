@@ -1760,10 +1760,10 @@ function renderLobby(){const s=$('lobbySheet');s.dir=LANG==='ar'?'rtl':'ltr';
     <div class="lbrow"><button type="button" class="pill" id="lbMic">${VOICE.on?L('Mute mic','اقفل المايك'):L('Turn on mic','افتح المايك')}</button><button type="button" class="pill" id="lbLeave">${L('Leave','اطلع')}</button></div>`}
 async function doEnter(create){const name=($('lbName').value||'').trim();if(!name){lobbyErr=L('Write your name first','اكتب اسمك أول');return renderLobby()}
   try{localStorage.setItem('eb-name',name)}catch(e){}
-  try{await netConnect()}catch(e){lobbyErr=L('Could not reach the server','ما قدرنا نتصل بالسيرفر');return renderLobby()}
+  try{await netConnect()}catch(e){lobbyErr=L('Could not reach the server','ما قدرنا نتصل بالسيرفر')+' — '+L('If it keeps happening, write to us · code E-NET','إذا تكرر، راسلنا · رمز E-NET');return renderLobby()}
   const code=($('lbCode')&&$('lbCode').value||'').toUpperCase().trim();
   const wantWatch=!create&&!!window.__joinWatch;window.__joinWatch=false;const res=create?await netAsk('create',{name}):await netAsk('join',wantWatch?{code,name,watch:true}:{code,name});
-  if(!res.ok){lobbyErr={locked:L('The room is locked: the host is not taking anyone','الغرفة مقفولة: المضيف ما يبي أحد يدخل'),over:L('The game at this table has ended','القيم بهالطاولة خلص'),notfound:L('Room not found','الغرفة مو موجودة'),full:L('The room is full','الغرفة مليانة'),started:L('The game already started','اللعبة بدأت'),nowatch:res.why==='friends'?L('A player at this table lets only friends watch','لاعب بهالطاولة يخلي ربعه بس يتفرجون'):L('A player at this table does not allow watching','لاعب بهالطاولة مسكر المشاهدة')}[res.err]||res.err;return renderLobby()}
+  if(!res.ok){lobbyErr={locked:L('The room is locked: the host is not taking anyone','الغرفة مقفولة: المضيف ما يبي أحد يدخل'),over:L('The game at this table has ended','القيم بهالطاولة خلص'),notfound:L('Room not found','الغرفة مو موجودة'),full:L('The room is full','الغرفة مليانة'),started:L('The game already started','اللعبة بدأت'),nowatch:res.why==='friends'?L('A player at this table lets only friends watch','لاعب بهالطاولة يخلي ربعه بس يتفرجون'):L('A player at this table does not allow watching','لاعب بهالطاولة مسكر المشاهدة')}[res.err]||(L('Something went wrong','صار خطأ')+' — '+L('If it keeps happening, write to us · code E-','إذا تكرر، راسلنا · رمز E-')+String(res.err||'X').slice(0,6).toUpperCase());return renderLobby()}  /* (16 Dec, design 45) */
   lobbyErr='';NET.on=true;window.NET_ON=true;NET.host=create;NET.me=res.me;NET.room=res.room.code;NET.priv=!!res.room.priv;document.documentElement.classList.toggle('nomic',!NET.priv);NET.members=res.room.members;sessSave(res.token);
   NET.mySeat=(NET.members.find(m=>m.sid===NET.me)||{}).seat||0;document.documentElement.classList.add('online');
   wrapGuest();if(!create)document.documentElement.classList.add('online-guest')
@@ -3584,8 +3584,11 @@ function eyesUI(){if(amWatch()&&NET.mySeat!==0){NET.mySeat=0;if(S)render()}const
   if(amWatch()&&typeof S!=='undefined'&&S&&S.players&&$('lobby'))$('lobby').hidden=true}
 function openEyes(){const w=watchers(),s=$('eyesBox');s.dir=LANG==='ar'?'rtl':'ltr';
   s.innerHTML=`<h2 style="font-size:22px">${EYE.replace('<svg','<svg width="22" height="22" style="vertical-align:-4px"')} ${L('Watching','يتفرجون')} (${w.length})</h2>`+
-    (w.length?`<div class="eyelist">${w.map(m=>`<div class="eyerow"><span class="avatar mini">${avInner(m.prof||{av:'p:0'})}</span><b>${esc(m.name)}</b>${m.sid===NET.me?`<small>${L('you','أنت')}</small>`:''}${m.away?`<small>${L('away','طالع')}</small>`:''}</div>`).join('')}</div>`:`<p class="note">${L('Nobody is watching','محد يتفرج')}</p>`)+
+    (w.length?`<div class="eyelist">${w.map(m=>`<div class="eyerow"><span class="avatar mini">${avInner(m.prof||{av:'p:0'})}</span><b>${esc(m.name)}</b>${m.sid===NET.me?`<small>${L('you','أنت')}</small>`:''}${m.away?`<small>${L('away','طالع')}</small>`:''}${m.sid!==NET.me&&m.prof&&m.prof.id?`<span class="eyemod"><button type="button" data-eyrep="${esc(m.prof.id)}" data-nm="${esc(m.name)}">🚩 ${L('Report','إبلاغ')}</button><button type="button" data-eyblk="${esc(m.prof.id)}">⛔ ${L('Block','حظر')}</button></span>`:''}</div>`).join('')}</div>`:`<p class="note">${L('Nobody is watching','محد يتفرج')}</p>`)+
     `<button type="button" class="pill" id="eyesClose">${L('Close','سَكِر')}</button>`;$('eyesSheet').hidden=false}
+document.addEventListener('click',async e=>{const r=e.target.closest&&e.target.closest('[data-eyrep],[data-eyblk]');if(!r)return;e.preventDefault();e.stopPropagation();   /* (16 Dec, design 22) the watchers can be reported and blocked */
+  if(r.dataset.eyrep){$('eyesSheet').hidden=true;openReport(r.dataset.eyrep,r.dataset.nm||'',{where:'watch'});return}
+  if(await ebAsk(L('Block him? He will not be able to message or add you, or watch your games.','متأكد تبي تحظره؟ ما راح يقدر يراسلك ولا يضيفك ولا يتفرج عليك.'),L('Block','احظره'),L('No','لا'))){try{const x=await api('/api/so/block',{id:r.dataset.eyblk});toast(x&&!x.err?L('Blocked','انحظر'):L('Could not block','ما قدرنا نحظره'))}catch(x){toast(L('No connection','ما في اتصال'))}}},true);
 document.addEventListener('click',e=>{if(e.target.closest('#eyesBtn'))return openEyes();if(e.target.closest('#eyesClose')||e.target.id==='eyesSheet')$('eyesSheet').hidden=true});
 if(typeof NET!=='undefined'&&NET.handlers){const _hr=NET.handlers.room;NET.handlers.room=r=>{_hr&&_hr(r);if(amWatch())NET.mySeat=0;eyesUI();voiceMute();if(S)render()}}
 setInterval(eyesUI,1500);
@@ -22700,6 +22703,7 @@ const css=document.createElement('style');css.textContent=`
 }catch(e){try{console.error('mk2',e)}catch(_){}}})();
 </script>
 <style id="dw19">
+.eyerow .eyemod{display:flex;gap:6px;margin-inline-start:auto}.eyerow .eyemod button{padding:4px 10px;border-radius:99px;border:1px solid rgba(235,102,92,.6);background:rgba(0,0,0,.3);color:#ff8f86;font:inherit;font-size:12px;font-weight:900}
 .dwact{display:flex;gap:6px;justify-content:center;margin:2px 0 8px}.dwact button{padding:5px 12px;border-radius:99px;border:1px solid rgba(235,102,92,.6);background:rgba(0,0,0,.3);color:#ff8f86;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
 .dw-msg[data-dwl]{cursor:pointer}.rq19n{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-inline-start:6px;border-radius:99px;background:#dc3333;color:#fff;font-style:normal;font-size:11.5px;font-weight:900}
 .dw-mem.rq19 .dw1-b{min-width:44px}.dw-mem.br small{display:block;color:#c9b79a;font-size:11.5px}.br18 #dwBrowse{display:grid;gap:6px;margin-top:8px}
