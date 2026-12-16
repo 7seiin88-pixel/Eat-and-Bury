@@ -22555,9 +22555,12 @@ const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 let openAt=-1,busy=false;
 function aidOf(seat){try{const m=(NET.members||[]).find(x=>x.seat===seat&&!x.watch);return(m&&m.prof&&m.prof.id)||''}catch(e){return''}}
 function key(x){const a=aidOf(x.seat);return a||('n:'+x.from)}
-function deco(){const box=document.querySelector('#lobbySheet .chat167 .msgs');if(!box||busy)return;busy=true;try{
+function micBtn(){const row=document.querySelector('#lobbySheet .chat167 .row');if(!row||row.querySelector('.mic4'))return;const m=document.createElement('button');m.type='button';m.className='mic4';m.setAttribute('aria-label',L('Mic','المايك'));
+  m.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';row.appendChild(m)}
+document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('.mic4');if(!m)return;e.preventDefault();e.stopPropagation();const h=[...document.querySelectorAll('#lobbySheet button, #lbMic')].find(b=>b!==m&&!b.classList.contains('mic4')&&/المايك|mic/i.test(b.textContent));if(h)h.click();else toast(L('The mic works in private rooms only.','المايك يشتغل بالغرف الخاصة بس.'))},true);
+function deco(){micBtn();const box=document.querySelector('#lobbySheet .chat167 .msgs');if(!box||busy)return;busy=true;try{
   const L2=(NET.lchat||[]).slice(-30),me=(NET.members||[]).find(x=>x.sid===NET.me),mu=get(KM),bl=get(KB);
-  [...box.children].forEach((d,i)=>{const x=L2[i];if(!x||d.tagName!=='DIV'||d.classList.contains('act4'))return;d.dataset.i4=i;const mine=me&&x.seat===me.seat;
+  [...box.children].filter(d=>!d.classList.contains('act4')).forEach((d,i)=>{const x=L2[i];if(!x||d.tagName!=='DIV')return;d.dataset.i4=i;const mine=me&&x.seat===me.seat;
     if(!mine){d.classList.add('tap4');const a=aidOf(x.seat);if(a&&bl.has(a)){d.hidden=true;return}
       if(mu.has(key(x))&&!d.dataset.mu4){d.dataset.mu4=1;d.innerHTML='<b>'+E(x.from)+':</b> <i class="mu4">'+L('(muted)','(مكتوم)')+'</i>'}}});
   box.querySelectorAll('.act4').forEach(n=>n.remove());
@@ -22587,7 +22590,8 @@ const st=document.createElement('style');st.textContent=`
 .act4>b{display:block;color:#f3cf73;font-size:14px;margin-bottom:6px}.act4>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .act4 button{padding:5px 12px;border-radius:99px;border:1px solid rgba(242,210,122,.6);background:rgba(0,0,0,.3);color:#f3cf73;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
 .act4 button.g{background:linear-gradient(180deg,#f8dd8e,#d7a548);color:#3a1a06;border-color:transparent}.act4 button.r{color:#ff8f86;border-color:rgba(235,102,92,.6)}
-.act4 small{display:block;margin-top:5px;color:#a8977c;font-size:11px}`;document.head.appendChild(st);
+.act4 small{display:block;margin-top:5px;color:#a8977c;font-size:11px}
+#lobbySheet .chat167 .row .mic4{flex:none;width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;border:1.4px solid rgba(242,210,122,.7);background:rgba(0,0,0,.35);color:#f3cf73;cursor:pointer}#lobbySheet .chat167 .row .mic4 svg{width:20px;height:20px}`;document.head.appendChild(st);
 }catch(e){try{console.error('chat4',e)}catch(_){}}})();
 </script>
 </body></html>
