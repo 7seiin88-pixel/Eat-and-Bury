@@ -22821,4 +22821,43 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 let q=0;new MutationObserver(()=>{if(q)return;q=1;requestAnimationFrame(()=>{q=0;fix()})}).observe(document.body,{childList:true,subtree:true});fix();
 })();
 </script>
+<script id="c26">
+// (16 Dec, design 26) «الأوائل»: the week's cup banner on top (time, the kind, teams so far, time left to sign up) and a red dot
+// on the «الأوائل» tab while sign-up is open and you are not in. The banner opens the cup sheet (C16).
+(()=>{if(window.__noc26)return;const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar;let V=null,at=0,busy=false;
+const st=document.createElement('style');st.textContent=`
+#h2Page .c26{flex:none;position:relative;margin:4px 0 12px;padding:14px;border-radius:20px;border:1.5px solid #e0a445;background:radial-gradient(ellipse 70% 90% at 85% 0,rgba(255,200,90,.22),transparent 70%),linear-gradient(180deg,#3a0c12,#1c0508);color:#f4ead6;cursor:pointer;text-align:start;font-family:Cairo,Tahoma,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#h2Page .c26 .top{display:flex;align-items:center;gap:12px}
+#h2Page .c26 .cup{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:radial-gradient(circle,#4a2a08,#1c0c02);border:2px solid #e2bd5c}
+#h2Page .c26 .tx{flex:1;min-width:0}
+#h2Page .c26 small{display:block;font-size:12px;font-weight:800;color:#f2d27a}
+#h2Page .c26 b{display:block;font-size:21px;font-weight:900;color:#ffe08a;line-height:1.3}
+#h2Page .c26 em{display:block;font-style:normal;font-size:12.5px;color:#cdb98f}
+#h2Page .c26 .bt{display:flex;align-items:center;gap:10px;margin-top:10px}
+#h2Page .c26 .go{flex:none;height:38px;padding:0 16px;border-radius:14px;border:0;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;font:900 14px Cairo,Tahoma,sans-serif;cursor:pointer}
+#h2Page .c26 .pr{flex:1;min-width:0}
+#h2Page .c26 .pr span{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#e9d6ae}
+#h2Page .c26 .pr span i{font-style:normal;font-variant-numeric:tabular-nums;direction:ltr}
+#h2Page .c26 .bar{height:7px;margin-top:4px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+#h2Page .c26 .bar u{display:block;height:100%;background:linear-gradient(90deg,#c9a04a,#f8e3a0)}
+.dot26{position:absolute!important;top:6px!important;left:calc(50% + 6px)!important;right:auto!important;width:10px!important;height:10px!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;background:#e0262f!important;box-shadow:0 0 0 2px #1b0f0c!important;pointer-events:none;font-size:0!important;transform:none!important}
+`;document.head.appendChild(st);
+const NN=n=>(+n||0).toLocaleString('en');
+function when(t){try{const d=new Date(t);const day=d.toLocaleDateString(LANG==='ar'?'ar':'en',{weekday:'long',timeZone:'Asia/Kuwait'});let h=+d.toLocaleString('en',{hour:'numeric',hour12:false,timeZone:'Asia/Kuwait'})%24;const m=d.toLocaleString('en',{minute:'2-digit',timeZone:'Asia/Kuwait'}).padStart(2,'0');const pm=h>=12;h=h%12||12;return day+' '+h+':'+m+' '+(LANG==='ar'?(pm?'م':'ص'):(pm?'pm':'am'))}catch(e){return ''}}
+function left(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h>99?Math.floor(h/24)+(LANG==='ar'?' يوم ':'d ')+String(h%24).padStart(2,'0'):String(h).padStart(2,'0'))+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
+async function pull(){if(busy||Date.now()-at<45000)return;busy=true;try{const r=await api('/api/cup');if(r&&!r.err){V=r;V._t=Date.now()-(r.now||Date.now())}}catch(e){}at=Date.now();busy=false;paint()}
+function html(){const c=V,max=Math.max(1,Math.floor((c.max||32)/2)),teams=Math.min(max,Math.ceil((c.count||0)/2)),now=Date.now()-(c._t||0);
+  const start=c.rounds&&c.rounds[0]||c.close,reg=c.state==='reg'&&now<c.close;
+  const top=reg?LL('This week\'s cup · ','بطولة هالأسبوع · ')+when(start):c.state==='done'?LL('Last cup is over','البطولة خلصت'):LL('The cup is on now','البطولة شغالة الحين');
+  const pr=reg?`<div class="pr"><span><b style="display:inline;font-size:12px;color:#e9d6ae">${LL(teams+' of '+max+' teams',NN(teams)+' من '+NN(max)+' فريق')}</b><i>${left(c.close-now)}</i></span><div class="bar"><u style="width:${Math.round(teams/max*100)}%"></u></div></div>`:'<div class="pr"></div>';
+  return `<div class="top"><div class="cup">🏆</div><div class="tx"><small>${top}</small><b>${LL("Week's cup",'كأس الأسبوع')}</b><em>${LL('2 vs 2 · random partner · '+max+' teams','2 ضد 2 · شريك عشوائي · '+NN(max)+' فريق')}</em></div></div><div class="bt"><button type="button" class="go">${LL('See the cup','شوف البطولة')}</button>${pr}</div>`}
+function paint(){try{const tab=document.querySelector('[data-tab="cup"]');const want=!!(V&&V.state==='reg'&&Date.now()-(V._t||0)<V.close&&!(V.me&&V.me.in));if(tab){let d=tab.querySelector('.dot26');if(want&&!d){if(getComputedStyle(tab).position==='static')tab.style.position='relative';d=document.createElement('span');d.className='dot26';tab.appendChild(d)}else if(!want&&d)d.remove()}
+  const pg=document.getElementById('h2Page'),tw=pg&&pg.querySelector(':scope>.tw16');if(!tw){return}
+  let b=pg.querySelector(':scope>.c26');const on=tw.querySelector('.on');if(on&&on.dataset.tw16==='kiram'){if(b)b.remove();return}
+  if(!V){return}if(!b){b=document.createElement('div');b.className='c26';b.setAttribute('role','button');tw.before(b)}
+  const h=html();if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#h2Page .c26');if(b){try{window.C16&&C16.open()}catch(x){}setTimeout(()=>{at=0},1500)}});
+let wasOpen=false;setInterval(()=>{const o=!!document.querySelector('.c16-ov');if(wasOpen&&!o)at=0;wasOpen=o;pull();paint()},1000);      /* the sheet closed: read the cup again (signed up → no dot) */
+})();
+</script>
 </body></html>
