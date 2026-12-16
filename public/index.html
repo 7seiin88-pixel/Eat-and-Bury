@@ -22377,11 +22377,14 @@ function draw(){try{const pg=document.getElementById('h2Page');if(!pg)return;con
   document.documentElement.dataset.mt16=TAB;
   let t=pg.querySelector(':scope>.mt16');const h=[['n',LL('My numbers','أرقامي')],['i',LL('My things','أغراضي')+' <i>'+owned()+'</i>'],['g',LL('My games','سجل قيومي')]].map(([k,x])=>'<button type="button" data-mt16="'+k+'" class="'+(k===TAB?'on':'')+'">'+x+'</button>').join('');
   if(!t){t=document.createElement('div');t.className='mt16'}t.dir=LANG==='ar'?'rtl':'ltr';if(t.dataset.h!==h){t.dataset.h=h;t.innerHTML=h}if(st.nextElementSibling!==t)st.after(t);
-  const list=pg.querySelector(':scope>.me-list');if(list&&!list.querySelector('[data-lg16]')){
+  // (16 Dec) each box and row named by a class, so the app knows them whatever their words or places (the English page stands a row lower)
+  [...st.children].forEach((c,i)=>{c.classList.add('st16','s'+i)});
+  const list=pg.querySelector(':scope>.me-list');if(list){list.querySelectorAll(':scope>button').forEach(b=>{const k=b.dataset.qpedit?'r-phr':b.dataset.h2aud?'r-snd':b.dataset.hm==='skins'?'r-thm':b.dataset.hm==='lang'?'r-lang':b.dataset.lg16?'r-priv':b.dataset.fb?'r-fb':b.dataset.del348?'r-del':'';if(k)b.classList.add(k)})}
+  if(list&&!list.querySelector('[data-lg16]')){
     const add=(a,i,x,cls)=>{const b=document.createElement('button');b.type='button';b.setAttribute(a[0],a[1]);if(cls)b.className=cls;b.innerHTML='<span>'+i+' '+x+'</span><em>‹</em>';list.appendChild(b)};
     add(['data-lg16','1'],'🔒',LL('Privacy & terms','الخصوصية والشروط'));
     add(['data-fb','1'],'📮',LL('Suggestions & contact','اقتراحات وتواصل'));
-    add(['data-del348','1'],'🗑',LL('Delete my account','حذف الحساب'),'del16')}
+    add(['data-del348','1'],'🗑',LL('Delete my account','حذف الحساب'),'del16 r-del');list.querySelector('[data-lg16]').classList.add('r-priv');list.querySelector(':scope>[data-fb]').classList.add('r-fb')}
 }catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mt16]');if(b){TAB=b.dataset.mt16;try{sessionStorage.setItem('eb-mt16',TAB)}catch(x){}draw();const pg=document.getElementById('h2Page'),t=pg&&pg.querySelector('.mt16');if(t&&pg.scrollTop>t.offsetTop-60)pg.scrollTop=Math.max(0,t.offsetTop-60);return}
   if(e.target.closest&&e.target.closest('[data-lg16]')){try{window.open('privacy.html','_blank','noopener')}catch(x){location.href='privacy.html'}}});
