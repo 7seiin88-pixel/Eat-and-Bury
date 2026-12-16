@@ -12055,7 +12055,7 @@ function draw(){const b=document.getElementById('roomsBox');if(!b)return;b.dir=L
     :`<p class="rm-empty">${L('No open rooms right now. Make one, or try the quick game.','ما في غرف مفتوحة الحين. سوّ وحدة، أو جرب اللعب السريع.')}</p>`;
   if(code)codeOpen=true;
   b.innerHTML=`<div class="rm-head"><h2><span class="rb328">${L('Rooms','الغرف')}</span></h2><button type="button" class="rm-x" id="rmClose" aria-label="close">✕</button></div>
-    <button type="button" class="rm-make1" id="rmMake"><span><b>${L('Make a new room','سوّ غرفة جديدة')}</b><small>${L('Pick the settings and invite your friends','تختار الإعدادات وتدعي ربعك')}</small></span><i>+</i></button>
+    <button type="button" id="rmMake" hidden></button><button type="button" class="rm-make1" id="rmMake1"><span><b>${L('Make a new room','سوّ غرفة جديدة')}</b><small>${L('Pick the settings and invite your friends','تختار الإعدادات وتدعي ربعك')}</small></span><i>+</i></button>
     <div class="rm-code rm-code1"><span class="lb">${L('Or enter<br>a room code','أو ادخل<br>برمز الغرفة')}</span><input id="rmCode" maxlength="5" dir="ltr" value="${esc2(code)}" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="${L('Room code','رمز الغرفة')}"><button type="button" id="rmJoin">${L('Join','دخول')}</button></div>
     <div class="rm-sec1"><b>${L('Your friends now','ربعك الحين')}</b><span class="on1"><i></i>${(fr.filter(f=>f.st&&f.st!=='off').length||frRooms.length)} ${L('online','أونلاين')}</span></div>
     ${frHTML}
@@ -22617,5 +22617,67 @@ function pills(){try{const sh=document.getElementById('lobbySheet');if(!sh||sh.h
 setInterval(pills,600);
 const st=document.createElement('style');st.textContent=`.lbseat .rd3{display:block;width:max-content;margin:2px auto 0;padding:0 7px;border-radius:99px;font:900 9.5px/16px Cairo,Tahoma,sans-serif;background:#85e69a;color:#1f5229}.lbseat .rd3.away{background:rgba(0,0,0,.5);color:#f3cf73;box-shadow:inset 0 0 0 1px rgba(243,207,115,.6)}`;document.head.appendChild(st);
 }catch(e){try{console.error('rdy3',e)}catch(_){}}})();
+</script>
+<script id="mk2">
+// ===================== (16 Dec, design 2) «سوّ غرفة جديدة» in one step: the kind of game, how to call your friends, your friends online
+// (tap to pick), then «سوّ الغرفة وادعهم» — the room is made, set, the picked friends get the invite, and the chosen way opens =====================
+(function(){try{
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={mode:'2v2',how:'',ids:new Set()},fr=[],go=false;
+const IC={wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.7 15l-1.3 5 5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.1 1.6z"/></svg>',
+ link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
+ qr:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm2 2h2v2h-2zm-6 4h2v2h-2zm4 0h2v2h-2zm2-2h2v2h-2z"/></svg>',
+ fr:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="4"/><path d="M1 20c0-4 4-6 8-6s8 2 8 6z"/><circle cx="17" cy="9" r="3"/><path d="M17 14c3 0 6 1.5 6 5h-5c0-2-.5-3.5-1-5z"/></svg>'};
+function draw(){const b=document.getElementById('roomsBox');if(!b)return;b.dir=LANG==='ar'?'rtl':'ltr';
+  const rank={on:0,play:1,off:2},list=fr.slice().sort((a,c)=>(rank[a.st]??2)-(rank[c.st]??2)),on=list.filter(f=>f.st&&f.st!=='off').length,many=st.ids.size||st.how;
+  b.innerHTML=`<div class="rm-head"><h2><span class="rb328">${L('New room','سوّ غرفة جديدة')}</span></h2><button type="button" class="rm-x" data-mk2x aria-label="close">✕</button></div>
+  <div class="mk2"><b class="h">${L('Kind of game','نوع القيم')}</b>
+  <div class="seg">${[['2v2',L('2 vs 2','٢ ضد ٢')],['3v3',L('3 vs 3','٣ ضد ٣')],['solo',L('Alone','بروحه')],['1v1',L('1 vs 1','١ ضد ١')]].map(([k,t])=>`<button type="button" data-mk2m="${k}" class="${st.mode===k?'on':''}">${t}</button>`).join('')}</div>
+  <b class="h">${L('Call your friends right away','ادعُ ربعك على طول')}</b>
+  <div class="ways">${[['wa',L('WhatsApp','واتساب'),IC.wa],['link',L('Copy link','انسخ الرابط'),IC.link],['qr',L('QR code','باركود'),IC.qr],['friends',L('My friends','أصدقائي'),IC.fr]].map(([k,t,i])=>`<button type="button" data-mk2h="${k}" class="${st.how===k?'on':''} ${k}"><i>${i}</i>${t}</button>`).join('')}</div>
+  <div class="fh"><b class="h">${L('Your friends now','أصدقائك الحين')}</b><span class="on1"><i></i>${on} ${L('online','أونلاين')}</span></div>
+  ${list.length?`<div class="frs">${list.map(f=>`<button type="button" data-mk2f="${E(f.id)}" class="${st.ids.has(f.id)?'on':''}"><span class="av ${E(f.st||'off')}">${typeof avInner==='function'?avInner(f):''}<em></em></span><small>${E(f.name||'')}</small></button>`).join('')}</div><p class="tip">${L('Tap friends to send them an invite when the room is made','اضغط على صديق عشان توصله دعوة لما تنسوى الغرفة')}</p>`
+   :`<p class="tip c">${typeof ACCT!=='undefined'&&ACCT.on?L('No friends yet.','ما عندك أصدقاء للحين.'):L('Sign in and add friends to invite them here','سجّل دخول وضيف ربعك عشان تدعيهم من هني')}</p>`}
+  <p class="info">${L('The name and settings come from your account; you can change them inside the room.','الاسم والإعدادات تاخذها من حسابك، وتقدر تغيّرها داخل الغرفة.')}</p>
+  <button type="button" class="go" data-mk2go>${many?L('Make it and invite them','سوّ الغرفة وادعهم'):L('Make the room','سوّ الغرفة')}</button><button type="button" id="rmMake" hidden></button></div>`}
+async function open(){isOpen=true;st={mode:'2v2',how:'',ids:new Set()};fr=[];draw();try{if(typeof ACCT!=='undefined'&&ACCT.on){const d=await api('/api/so/list');fr=(d&&d.friends)||[];draw()}}catch(e){}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#roomsBox #rmMake1');if(!t)return;e.preventDefault();e.stopPropagation();open()},true);
+// the rooms page redraws itself every few seconds: while this page is open it is drawn again on top
+let isOpen=false;new MutationObserver(()=>{const b=document.getElementById('roomsBox');if(isOpen&&b&&!b.querySelector('.mk2')&&!document.getElementById('roomsSheet')?.hidden)draw()}).observe(document.documentElement,{childList:true,subtree:false});
+setInterval(()=>{const b=document.getElementById('roomsBox');if(isOpen&&b&&!b.querySelector('.mk2')){const sh=b.closest('[hidden]');if(sh)isOpen=false;else draw()}},300);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#roomsBox [data-mk2m],#roomsBox [data-mk2h],#roomsBox [data-mk2f],#roomsBox [data-mk2x],#roomsBox [data-mk2go]');if(!t)return;e.preventDefault();e.stopPropagation();
+  if(t.dataset.mk2m){st.mode=t.dataset.mk2m;draw()}else if(t.dataset.mk2h){st.how=st.how===t.dataset.mk2h?'':t.dataset.mk2h;draw()}else if(t.dataset.mk2f){const id=t.dataset.mk2f;st.ids.has(id)?st.ids.delete(id):st.ids.add(id);draw()}
+  else if('mk2x' in t.dataset){isOpen=false;const x=document.getElementById('rmClose');if(typeof window.openRooms==='function')window.openRooms();else x&&x.click()}
+  else if('mk2go' in t.dataset){const want={mode:st.mode,how:st.how,ids:[...st.ids]};
+    if(want.how==='link'){try{navigator.clipboard&&navigator.clipboard.writeText('')}catch(x){}}
+    isOpen=false;document.getElementById('rmMake').click();
+    let k=0;const iv=setInterval(()=>{k++;if(k>60){clearInterval(iv);return}try{const code=(NET&&NET.room)||'';if(!(NET.on&&NET.host&&code&&(NET.members||[]).length))return;clearInterval(iv);apply(want,code)}catch(x){}},250)}},true);
+async function apply(w,code){try{
+  if(w.mode==='3v3')netSend('rsize',{n:6});else if(w.mode==='1v1')netSend('rsize',{n:2});else if(w.mode==='solo')netSend('rcfg',{k:'solo',v:'on'});
+  let sent=0;for(const id of w.ids){try{const r=await api('/api/so/invite',{id,code});if(r&&r.ok)sent++}catch(x){}}
+  const link=location.origin+'/?room='+code;
+  if(w.how||sent){setTimeout(()=>{const tb=document.querySelector('[data-t331b="inv"]');tb&&tb.click();
+    setTimeout(()=>{if(w.how==='link'){try{navigator.clipboard.writeText(link).then(()=>toast(L('Link copied ✓','تم نسخ الرابط ✓')),()=>{const c=document.querySelector('[data-c160="link"]');c&&c.click()})}catch(x){const c=document.querySelector('[data-c160="link"]');c&&c.click()}}
+      else if(w.how==='qr'){const c=document.querySelector('[data-c160="qr"]');c&&c.click()}
+      else if(w.how==='friends'){const c=document.getElementById('lbInvite');if(c)c.click();else if(typeof openInv==='function')openInv()}
+      else if(w.how==='wa'){toast(L('Tap WhatsApp to send the link','اضغط واتساب وأرسل الرابط'))}
+      if(sent)setTimeout(()=>toast(L('Invites sent ✓','انرسلت الدعوة لربعك ✓')),w.how?1600:0)},350)},400)}
+}catch(e){}}
+const css=document.createElement('style');css.textContent=`
+#roomsBox .mk2{display:flex;flex-direction:column;gap:10px;padding:2px 2px 10px}#roomsBox .mk2 .h{font:900 14px Cairo,Tahoma,sans-serif;color:#f3cf73}
+#roomsBox .mk2 .seg{display:flex;gap:4px;padding:4px;border-radius:99px;background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 1px rgba(242,210,122,.25)}
+#roomsBox .mk2 .seg button{flex:1;height:40px;border:0;border-radius:99px;background:transparent;color:#efe1c6;font:900 14px Cairo,Tahoma,sans-serif;cursor:pointer}#roomsBox .mk2 .seg button.on{background:linear-gradient(180deg,#f8dd8e,#d7a548);color:#2a1706}
+#roomsBox .mk2 .ways{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#roomsBox .mk2 .ways button{display:flex;flex-direction:column;align-items:center;gap:6px;height:84px;justify-content:center;border:0;border-radius:16px;background:#26100c;box-shadow:inset 0 0 0 1px rgba(242,210,122,.3);color:#efe1c6;font:900 12px Cairo,Tahoma,sans-serif;cursor:pointer}
+#roomsBox .mk2 .ways button.on{box-shadow:inset 0 0 0 2.2px #f3cf73}#roomsBox .mk2 .ways i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.5);color:#f3cf73}#roomsBox .mk2 .ways i svg{width:19px;height:19px}#roomsBox .mk2 .ways .wa i{background:#25c464;color:#fff}
+#roomsBox .mk2 .fh{display:flex;align-items:center;justify-content:space-between;margin-top:4px}#roomsBox .mk2 .on1{display:flex;align-items:center;gap:5px;font:900 13px Cairo,Tahoma,sans-serif;color:#7fe59a}#roomsBox .mk2 .on1 i{width:8px;height:8px;border-radius:50%;background:#4cd973}
+#roomsBox .mk2 .frs{display:flex;gap:12px;overflow-x:auto;padding:6px 4px}#roomsBox .mk2 .frs button{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:#efe1c6;cursor:pointer;width:64px}
+#roomsBox .mk2 .frs .av{position:relative;width:56px;height:56px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1.5px rgba(242,210,122,.35);display:block}#roomsBox .mk2 .frs button.on .av{box-shadow:0 0 0 3px #f3cf73}
+#roomsBox .mk2 .frs .av em{position:absolute;bottom:2px;inset-inline-start:2px;width:12px;height:12px;border-radius:50%;background:#888;border:2px solid #000}#roomsBox .mk2 .frs .av.on em{background:#4cd973}#roomsBox .mk2 .frs .av.play em{background:#f3cf73}
+#roomsBox .mk2 .frs small{font:800 12px Cairo,Tahoma,sans-serif;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#roomsBox .mk2 .tip{margin:0;font:700 11px Cairo,Tahoma,sans-serif;color:#cdb991}#roomsBox .mk2 .tip.c{text-align:center;padding:12px 0}
+#roomsBox .mk2 .info{margin:0;padding:14px;border-radius:16px;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1px rgba(242,210,122,.2);font:700 13px Cairo,Tahoma,sans-serif;color:#efe1c6}
+#roomsBox .mk2 .go{height:58px;margin-top:6px;border:0;border-radius:18px;font:900 19px Cairo,Tahoma,sans-serif;color:#2a1706;background:linear-gradient(180deg,#ffeaad,#d7a548);box-shadow:0 5px 0 #8c6120;cursor:pointer}`;document.head.appendChild(css);
+}catch(e){try{console.error('mk2',e)}catch(_){}}})();
 </script>
 </body></html>
