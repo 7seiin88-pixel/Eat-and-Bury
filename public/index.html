@@ -22951,4 +22951,72 @@ function run(){try{const sh=document.getElementById('lobbySheet');if(!sh||sh.hid
 setInterval(run,400);document.addEventListener('click',()=>setTimeout(run,30));
 })();
 </script>
+<script id="wch22">
+// (17 Dec, design 22) «💬 شات المتفرجين»: the watchers of a table talk among themselves (the players never see it). A button while
+// watching, with a red count of new lines; the panel's lines open «كتم / إبلاغ / حظر» like the public chat. On the watch list each
+// card has the same button: it goes in to watch with the chat open. Server: wsay / wlist (only watchers).
+(()=>{if(window.__nowch22)return;const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar;
+const ES=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KM='eb-wmute';const getM=()=>{try{return new Set(JSON.parse(localStorage.getItem(KM)||'[]'))}catch(e){return new Set()}};const putM=x=>{try{localStorage.setItem(KM,JSON.stringify([...x].slice(-200)))}catch(e){}};
+const keyOf=x=>x.aid||('n:'+x.from);
+let open=false,unread=0,was=false,act=null;
+const st=document.createElement('style');st.textContent=`
+#wch22b{position:fixed;z-index:60;bottom:calc(14px + env(safe-area-inset-bottom,0px));inset-inline-start:14px;height:40px;padding:0 14px;border-radius:999px;border:1.5px solid #e2bd5c;background:rgba(20,6,8,.88);color:#f2d27a;font:900 13.5px Cairo,Tahoma,sans-serif;display:none;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+html.watching #wch22b{display:flex}
+#wch22b i{font-style:normal;min-width:20px;height:20px;border-radius:999px;background:#e0262f;color:#fff;font-size:11.5px;display:grid;place-items:center;padding:0 5px}
+#wch22p{position:fixed;z-index:9100;inset:auto 0 0 0;max-height:72vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#2c0a10,#160407);border-top:2px solid #e0a445;border-radius:22px 22px 0 0;color:#f4ead6;font-family:Cairo,Tahoma,sans-serif;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 24px rgba(0,0,0,.5)}
+#wch22p[hidden]{display:none}
+#wch22p .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#wch22p .hd b{font-size:17px;color:#ffe08a}#wch22p .hd small{display:block;font-size:11.5px;color:#cdb98f}
+#wch22p .hd button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(242,210,122,.6);background:rgba(0,0,0,.4);color:#f2d27a;cursor:pointer}
+#wch22p .ls{flex:1;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px}
+#wch22p .ln{align-self:flex-start;max-width:85%;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(233,191,90,.25);cursor:pointer;text-align:start}
+#wch22p .ln.me{align-self:flex-end;background:rgba(242,210,122,.16);cursor:default}
+#wch22p .ln .h{display:flex;gap:10px;justify-content:space-between;font-size:11px}#wch22p .ln .h b{color:#f2d27a}#wch22p .ln .h time{opacity:.7;direction:ltr}
+#wch22p .ln .t{font-size:14px;font-weight:700;word-break:break-word}#wch22p .ln .t i{opacity:.6}
+#wch22p .ac{display:flex;gap:6px;justify-content:center;margin:2px 0 4px}
+#wch22p .ac button{height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(224,38,47,.7);background:rgba(224,38,47,.12);color:#ffb3b3;font:800 12.5px Cairo,Tahoma,sans-serif;cursor:pointer}
+#wch22p .ac button[data-w="mute"]{border-color:rgba(233,191,90,.6);background:none;color:#f2d27a}
+#wch22p .em{text-align:center;opacity:.65;font-size:13px;margin:auto}
+#wch22p .rw{display:flex;gap:8px;margin-top:8px}
+#wch22p .rw input{flex:1;min-width:0;height:44px;border-radius:14px;border:1px solid rgba(233,191,90,.4);background:rgba(0,0,0,.35);color:#fff;font:700 15px Cairo,Tahoma,sans-serif;padding:0 12px}
+#wch22p .rw button{width:72px;height:44px;border:0;border-radius:14px;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;font:900 15px Cairo,Tahoma,sans-serif;cursor:pointer}
+#wch22p .nt{margin-top:6px;font-size:10.5px;opacity:.6;text-align:center}
+#roomsBox .wch22c{height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(233,191,90,.45);background:rgba(0,0,0,.35);color:#e9d6ae;font:800 12.5px Cairo,Tahoma,sans-serif;cursor:pointer}
+`;document.head.appendChild(st);
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const meId=()=>{try{return ACCT&&ACCT.me&&ACCT.me.id||null}catch(e){return null}};
+const mine=x=>{try{const id=meId();if(id&&x.aid)return x.aid===id;const m=NET.members.find(y=>y.sid===NET.me);return !!(m&&m.name===x.from&&!x.aid)}catch(e){return false}};
+function ui(){if(!document.getElementById('wch22b')){const b=document.createElement('button');b.type='button';b.id='wch22b';document.body.appendChild(b)}
+  if(!document.getElementById('wch22p')){const p=document.createElement('div');p.id='wch22p';p.hidden=true;p.dir=LANG==='ar'?'rtl':'ltr';
+    p.innerHTML='<div class="hd"><div><b></b><small></small></div><button type="button" data-w="x">✕</button></div><div class="ls"></div><div class="rw"><input maxlength="120" enterkeyhint="send"><button type="button" data-w="send"></button></div><div class="nt"></div>';
+    p.querySelector('.hd b').textContent='💬 '+LL("Watchers' chat",'شات المتفرجين');p.querySelector('.hd small').textContent=LL('Only the people watching see it, not the players','يشوفه المتفرجين بس، اللاعبين ما يشوفونه');
+    p.querySelector('input').placeholder=LL('Write a message…','اكتب رسالتك…');p.querySelector('[data-w="send"]').textContent=LL('Send','ارسل');p.querySelector('.nt').textContent=LL('Be respectful: rude words are hidden.','خلك محترم: الكلام البذيء ينحجب.');
+    p.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();say()}});document.body.appendChild(p)}
+  const b=document.getElementById('wch22b');const h='💬 '+LL("Watchers' chat",'شات المتفرجين')+(unread?' <i>'+(unread>9?'9+':unread)+'</i>':'');if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}
+function draw(){const p=document.getElementById('wch22p');if(!p||p.hidden)return;const ls=p.querySelector('.ls');const mu=getM();const L2=(NET.wchat||[]).slice(-30);
+  const atEnd=ls.scrollHeight-ls.scrollTop-ls.clientHeight<40;
+  if(!L2.length){ls.innerHTML='<div class="em"></div>';ls.firstChild.textContent=LL('No messages yet. Say hello 👋','ما فيه رسائل للحين. سلّم 👋');return}
+  ls.innerHTML=L2.map((x,i)=>{const me=mine(x),m=!me&&mu.has(keyOf(x));return '<div class="ln'+(me?' me':'')+'" data-i="'+i+'"><div class="h"><b>'+ES(x.from)+'</b><time>'+hm(x.t)+'</time></div><div class="t">'+(m?'<i>'+LL('(muted)','(مكتوم)')+'</i>':ES(x.text))+'</div></div>'+(act===i&&!me?'<div class="ac"><button type="button" data-w="mute">'+(m?LL('🔊 Unmute','🔊 شيل الكتم'):LL('🔇 Mute','🔇 كتم'))+'</button>'+(x.aid?'<button type="button" data-w="rep">🚩 '+LL('Report','إبلاغ')+'</button><button type="button" data-w="blk">⛔ '+LL('Block','حظر')+'</button>':'')+'</div>':'')}).join('');
+  if(atEnd||act==null)ls.scrollTop=ls.scrollHeight}
+function say(){const p=document.getElementById('wch22p');const i=p&&p.querySelector('input');const t=i&&i.value.trim();if(!t)return;try{netSend('wsay',{text:t})}catch(e){}i.value=''}
+function show(on){ui();const p=document.getElementById('wch22p');open=on;p.hidden=!on;if(on){unread=0;act=null;ui();draw()}}
+async function pull(){try{const r=await netAsk('wlist',{});if(r&&r.ok&&Array.isArray(r.list)){NET.wchat=r.list;draw()}}catch(e){}}
+try{const H=NET.handlers,old=H.wsay;H.wsay=function(m){try{(NET.wchat=NET.wchat||[]).push(m);if(NET.wchat.length>40)NET.wchat.shift();if(!open&&!mine(m)&&!getM().has(keyOf(m)))unread++;ui();draw()}catch(e){}return old?old.apply(this,arguments):undefined}}catch(e){}
+document.addEventListener('click',e=>{const t=e.target;
+  if(t.closest&&t.closest('#wch22b')){show(true);return}
+  const w=t.closest&&t.closest('#wch22p [data-w]');if(w){const k=w.dataset.w,L2=(NET.wchat||[]).slice(-30),x=act!=null?L2[act]:null;
+    if(k==='x'){show(false);return}if(k==='send'){say();return}
+    if(!x)return;
+    if(k==='mute'){const mu=getM(),kk=keyOf(x);mu.has(kk)?mu.delete(kk):mu.add(kk);putM(mu);act=null;draw();return}
+    if(k==='rep'){act=null;draw();try{openReport(x.aid,x.from,{where:'wchat',chat:L2.slice(-10).map(y=>y.from+': '+y.text)})}catch(e2){}return}
+    if(k==='blk'){act=null;draw();api('/api/so/block',{id:x.aid}).then(r=>{if(r&&!r.err){const mu=getM();mu.add(keyOf(x));putM(mu);draw();toast(LL('Blocked. They cannot message or add you.','انحظر. ما يقدر يراسلك ولا يضيفك.'))}else toast(LL('Could not block, try again','ما قدرنا نحظره، حاول مرة ثانية'))}).catch(()=>toast(LL('No connection','ما في اتصال')));return}}
+  const ln=t.closest&&t.closest('#wch22p .ln:not(.me)');if(ln){const i=+ln.dataset.i;act=act===i?null:i;draw();return}
+  const c=t.closest&&t.closest('#roomsBox [data-wch22]');if(c){e.preventDefault();e.stopPropagation();window.__wch22Open=Date.now();const g=document.querySelector('#roomsBox [data-rm-watch="'+c.dataset.wch22+'"]');g&&g.click()}},true);
+// the watch list: a «💬 شات المتفرجين» beside each card's «👁 تفرّج»
+function cards(){try{document.querySelectorAll('#roomsBox [data-rm-watch]').forEach(g=>{const code=g.dataset.rmWatch;if(g.parentElement.querySelector('[data-wch22]'))return;const b=document.createElement('button');b.type='button';b.className='wch22c';b.dataset.wch22=code;b.textContent='💬 '+LL("Watchers' chat",'شات المتفرجين');g.before(b)})}catch(e){}}
+setInterval(()=>{try{cards();const w=typeof amWatch==='function'&&amWatch();if(w&&!was){NET.wchat=[];unread=0;ui();pull();if(window.__wch22Open&&Date.now()-window.__wch22Open<20000){window.__wch22Open=0;show(true)}}
+  if(!w&&was){show(false);NET.wchat=[]}was=w;if(w)ui()}catch(e){}},500);
+})();
+</script>
 </body></html>

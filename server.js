@@ -178,7 +178,7 @@ function onMessage2(c, { type, data = {}, rid }, past) {
   const r = rooms.get(c.room);
   // round 348: a player the owner removed for abuse cannot open or enter rooms, write or speak
   // (the account is read a moment after the phone connects, so these messages wait for it)
-  if (!past && ['create', 'join', 'quick', 'lchat', 'chat', 'emote', 'mic', 'rtc', 'gsay'].includes(type)) { const go = () => { try { if (c.ban && c.ban > Date.now()) return rid ? reply({ ok: false, err: 'banned' }) : undefined; return onMessage2(c, { type, data, rid }, true) } catch (e) { console.error('message', type, e) } }; return c.authP ? c.authP.then(go, go) : go() }
+  if (!past && ['create', 'join', 'quick', 'lchat', 'chat', 'emote', 'mic', 'rtc', 'gsay', 'wsay'].includes(type)) { const go = () => { try { if (c.ban && c.ban > Date.now()) return rid ? reply({ ok: false, err: 'banned' }) : undefined; return onMessage2(c, { type, data, rid }, true) } catch (e) { console.error('message', type, e) } }; return c.authP ? c.authP.then(go, go) : go() }
   switch (type) {
     case 'create': {
       return whenAuthed(c, () => {
@@ -251,6 +251,14 @@ function onMessage2(c, { type, data = {}, rid }, past) {
     // round 360 (app, 10 Dec): the public chat on the home page — everyone who has it open hears everyone; the last 50 lines are kept
     case 'gjoin': { c.gchat = true; return reply({ ok: true, list: GCHAT.slice(-50), n: clients.size }) } // r449 (owner 14 Dec: «المتصلين واحد») everyone connected to the game now, not only those with the chat open
     case 'gleave': { c.gchat = false; return }
+    // (17 Dec, design 22) the watchers' own chat: only people watching this table write and read it (the players never see it,
+    // so nobody can pass them what the watchers see); the last 40 lines are kept, the same word filter as the public chat
+    case 'wsay': { if (!r) return; const m = r.members.find(x => x.sid === c.id); if (!m || !m.watch) return; const now = Date.now(); if (now - (m.wT || 0) < 1200) return; m.wT = now;
+      const text = CLEAN.mask(String(data && data.text || '').replace(/\s+/g, ' ').trim().slice(0, 120)); if (!text) return;
+      const msg = { from: m.name, aid: m.aid || null, text, t: now, id: crypto.randomBytes(5).toString('hex') };
+      (r.wchat = r.wchat || []).push(msg); if (r.wchat.length > 40) r.wchat.shift();
+      for (const x of r.members) if (x.watch) send(clients.get(x.sid), 'wsay', msg); return reply({ ok: true }) }
+    case 'wlist': { if (!r) return reply({ ok: false }); const m = r.members.find(x => x.sid === c.id); if (!m || !m.watch) return reply({ ok: false }); return reply({ ok: true, list: (r.wchat || []).slice(-30) }) }
     case 'gsay': { const now = Date.now(); if (now - (c.gT || 0) < 1500) return; c.gT = now;
       const text = CLEAN.mask(String(data && data.text || '').replace(/\s+/g, ' ').trim().slice(0, 120)); if (!text) return;
       if (c.gLast === text && now - (c.gLastT || 0) < 60000) return; c.gLast = text; c.gLastT = now; // r449: the same words twice in a row are not sent again
@@ -275,7 +283,7 @@ function onMessage2(c, { type, data = {}, rid }, past) {
       const oc = clients.get(old); if (oc && oc !== c) { oc.room = null; try { oc.socket.destroy(); } catch (e) {} clients.delete(old); }
       if (room.started && m.away) STATS.bump('back'); m.sid = c.id; m.away = false; m.mic = false; c.room = room.code; if (m.atoken && !c.atoken) c.atoken = m.atoken; if (m.aid && !c.aid) goOnline(c, m.aid);
       if (room.host === old) room.host = c.id;
-      reply({ ok: true, room: pub(room), me: c.id, watch: !!m.watch });
+      reply({ ok: true, room: pub(room), me: c.id, watch: !!m.watch, ...(m.watch ? { wchat: (room.wchat || []).slice(-30) } : {}) });
       toRoom(room, 'room', pub(room));
       if (room.game && !m.watch && m.wasAway) { try { room.game.push({ t: 'say', s: m.seat, text: 'رجعت 👋' }) } catch (e) {} } m.wasAway = false;
       if (room.game) { room.game.changed(); room.game.flush(c.id); }
@@ -336,7 +344,7 @@ function joinRoom(c, room, data, reply) {
     try { for (const m of room.members) { if (m.watch || !m.aid) continue; const why = SO.canWatch(c.aid || null, m.aid); if (why !== 'ok') return reply({ ok: false, err: 'nowatch', why }) } } catch (e) { console.error('canWatch', e) }
     const tw = token();
     room.members.push(member(c, data.name, 99, tw, true)); c.room = room.code;
-    reply({ ok: true, room: pub(room), me: c.id, token: tw, watch: true });
+    reply({ ok: true, room: pub(room), me: c.id, token: tw, watch: true, wchat: (room.wchat || []).slice(-30) });
     toRoom(room, 'room', pub(room)); if (room.game) room.game.flush(c.id); return;
   }
   const used = new Set(room.members.map(m => m.seat)); let seat = 1; while (used.has(seat)) seat++;
