@@ -22478,7 +22478,7 @@ function build(){const sh=$o(),ov=document.getElementById('over');if(!sh||!ov||o
     const fin=sh.querySelector('.final');(fin||sh.querySelector('.h48')).after(t)}
   if(!sh.querySelector('.mv48')){let bi=-1,bb=0;(S.stats||[]).forEach((s,i)=>{if(s&&s.best>bb){bb=s.best;bi=i}});
     if(bi>=0){const w=(S.stats[bi]&&S.stats[bi].wars)||0;const m=document.createElement('div');m.className='mv48';
-      m.innerHTML=`${face(bi)}<div><small>${L('Star of the game','نجم القيم')}</small><b>${E(bi===0?L('You','أنت'):S.players[bi].name)} · ${L('biggest loot','أكبر غنيمة')} ${bb}</b></div>${w?`<em>${w} ${L(w===1?'war':'wars',w===1?'حرب':'حروب')}</em>`:''}`;
+      m.innerHTML=`${face(bi)}<div><small>${L('Star of the game','نجم القيم')}</small><b>${E(bi===0?L('You','أنت'):S.players[bi].name)} · ${L('biggest loot','أكبر غنيمة')} ${bb}</b></div>${w?`<em>${L(w===1?'1 war':w+' wars',w===1?'حرب وحدة':w===2?'حربين':w<=10?w+' حروب':w+' حرب')}</em>`:''}`;
       sh.querySelector('.t48').after(m)}}
   const bd=sh.querySelector('.bdg134');if(bd){bd.classList.toggle('none48',!!bd.querySelector('.bdghint'));const hh=bd.querySelector('.bdgh');if(hh&&!bd.querySelector('.bdghint'))hh.textContent=L('New badge!','شعار جديد!');const mv=sh.querySelector('.mv48')||sh.querySelector('.t48');if(mv&&bd.previousElementSibling!==mv)mv.after(bd)}
   const tb=sh.querySelector('table.stats');if(tb&&!sh.querySelector('.d48')){const d=document.createElement('button');d.type='button';d.className='d48';d.innerHTML=`<span>${L('Game details (points, wars, skips)','تفاصيل القيم (النقاط، الحروب، التطويف)')}</span><i>▾</i>`;
