@@ -59,7 +59,7 @@ const server = http.createServer((req, res) => {
   if (url === '/rooms') { // live rooms list for the "rooms now" screen
     const list = [...rooms.values()].filter(r => !r.priv && !r.dw && !r.over).map(r => {
       const players = r.members.filter(m => !m.watch), host = r.members.find(m => m.sid === r.host);
-      return { code: r.code, host: host ? host.name : '', players: players.map(m => m.name), watchers: r.members.filter(m => m.watch).length, started: !!r.started, free: r.started && r.n ? Math.max(0, r.n - players.length) : 0, away: players.filter(m => m.away).length, quick: !!r.quick, qmode: r.quick ? (r.qmode || '2v2') : '', live: liveOf(r) };
+      return { code: r.code, host: host ? host.name : '', players: players.map(m => m.name), watchers: r.members.filter(m => m.watch).length, started: !!r.started, free: r.started && r.n ? Math.max(0, r.n - players.length) : 0, size: r.quick ? (QMODES[r.qmode] || 4) : (r.size === 6 ? 6 : r.size === 2 ? 2 : 4), away: players.filter(m => m.away).length, quick: !!r.quick, qmode: r.quick ? (r.qmode || '2v2') : '', live: liveOf(r) };
     }).sort((a, b) => (b.started - a.started) || (b.players.length - a.players.length)).slice(0, 50);
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(list)); return;
   }
