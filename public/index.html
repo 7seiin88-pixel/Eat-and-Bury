@@ -22867,4 +22867,38 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 let wasOpen=false;setInterval(()=>{const o=!!document.querySelector('.c16-ov');if(wasOpen&&!o)at=0;wasOpen=o;pull();paint()},1000);      /* the sheet closed: read the cup again (signed up → no dot) */
 })();
 </script>
+<script id="su21">
+// (17 Dec, design 21) «ضد الكمبيوتر»: the title, a line under it, «اللاعبين» over the kinds, a strip of my table themes, «ابدأ القيم».
+// The choices themselves (decks 4–12, cut time) stay as they are (owner: «لا، خلها 4 لين 12»).
+(()=>{if(window.__nosu21)return;const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar;
+const st=document.createElement('style');st.textContent=`
+#setupForm .sub21{margin:-4px 0 8px;text-align:center;font:700 12.5px Cairo,Tahoma,sans-serif;color:#cdb98f}
+#setupForm .lb21{margin:0 4px 6px;font:900 14px Cairo,Tahoma,sans-serif;color:#f2d27a;text-align:start}
+#setupForm .th21{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;margin:8px 0 2px;padding:8px 10px;border-radius:14px;background:linear-gradient(180deg,#22100f,#0e0606);box-shadow:inset 0 0 0 1.5px #c9a04e}
+#setupForm .th21 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font:900 13.5px Cairo,Tahoma,sans-serif;color:#f2d27a}
+#setupForm .th21 .hd button{border:0;background:none;color:#e9c56a;font:800 12.5px Cairo,Tahoma,sans-serif;cursor:pointer;padding:0}
+#setupForm .th21 .rw{width:0;min-width:100%;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#setupForm .th21 .rw::-webkit-scrollbar{display:none}
+#setupForm .th21 .rw button{flex:none;width:62px;border:0;background:none;padding:0;cursor:pointer;color:#e9d6ae;font:800 11px Cairo,Tahoma,sans-serif;text-align:center}
+#setupForm .th21 .rw .tprev{width:62px;height:44px;border-radius:10px;margin-bottom:3px;box-shadow:0 0 0 1.5px rgba(233,191,90,.35)}
+#setupForm .th21 .rw button.on .tprev{box-shadow:0 0 0 2.5px #ffd35a,0 0 10px rgba(255,211,90,.5)}
+#setupForm .th21 .rw button span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+`;document.head.appendChild(st);
+function dress(){try{const f=document.getElementById('setupForm');if(!f||!f.classList.contains('su168'))return;
+  const rb=f.querySelector(':scope>h2 .rb324');if(rb&&rb.dataset.t21!=='1'){rb.dataset.t21='1';rb.textContent=LL('Against the computer','ضد الكمبيوتر')}
+  const h=f.querySelector(':scope>h2');if(h&&!f.querySelector(':scope>.sub21')){const p=document.createElement('p');p.className='sub21';p.textContent=LL('Practise and try your themes and effects with no pressure','تدرّب وجرّب ثيماتك وتأثيراتك بدون ضغط');h.after(p)}
+  const kinds=f.querySelector('.box168>.seg168.c3');if(kinds&&!(kinds.previousElementSibling&&kinds.previousElementSibling.classList.contains('lb21'))){const l=document.createElement('div');l.className='lb21';l.textContent=LL('Players','اللاعبين');kinds.before(l)}
+  const pc=f.querySelector('.box168>.pcard');if(pc&&typeof THEMES!=='undefined'&&typeof WAL!=='undefined'){
+    const mine=THEMES.filter(x=>x.cost===0||(WAL.owned||[]).includes(x.id));const key=WAL.theme+'|'+mine.map(x=>x.id).join(',');
+    let t=f.querySelector('.th21');if(!t){t=document.createElement('div');t.className='th21';pc.after(t)}
+    if(t.dataset.k!==key){t.dataset.k=key;t.innerHTML='<div class="hd"><span>'+LL('Table theme','ثيم الطاولة')+'</span><button type="button" data-th21all="1">'+LL('All ›','الكل ‹')+'</button></div><div class="rw">'+mine.map(x=>'<button type="button" data-th21="'+x.id+'" class="'+(x.id===WAL.theme?'on':'')+'">'+(typeof themePrev==='function'?themePrev(x.id):'')+'<span></span></button>').join('')+'</div>';
+      t.querySelectorAll('[data-th21] span').forEach((sp,i)=>{sp.textContent=LL(mine[i].en,mine[i].ar)});const on=t.querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})}}
+  const sb=f.querySelector('#startBtn');if(sb&&sb.dataset.t21!==sb.textContent){sb.textContent=LL('Start the game','ابدأ القيم')+' ▶';sb.dataset.t21=sb.textContent}
+}catch(e){}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#setupForm [data-th21all]');if(a){e.preventDefault();e.stopPropagation();const b=document.getElementById('themeBtn');b&&b.click();return}
+  const t=e.target.closest&&e.target.closest('#setupForm [data-th21]');if(!t)return;e.preventDefault();e.stopPropagation();
+  try{WAL.theme=t.dataset.th21;saveWal();applySkin();if(typeof renderSetup==='function')renderSetup();else dress()}catch(x){}},true);
+let q=0;new MutationObserver(()=>{if(q)return;q=1;requestAnimationFrame(()=>{q=0;dress()})}).observe(document.body,{childList:true,subtree:true});dress();
+})();
+</script>
 </body></html>
