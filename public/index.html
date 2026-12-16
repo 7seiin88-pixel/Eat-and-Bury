@@ -22727,4 +22727,21 @@ const st=document.createElement('style');st.textContent=`.emo{display:flex;gap:4
 .emo-t{flex:1 0 100%;width:100%;padding:0 0 4px}`;document.head.appendChild(st);
 }catch(e){try{console.error('emo',e)}catch(_){}}})();
 </script>
+<script id="rbn">
+// ===================== (16 Dec, owner: «تصميم عناوين الصفحات») the page titles as the designs draw them: the gold band in front and two darker
+// gold tails behind it, a little lower and sticking out on both sides, their outer ends cut. The band keeps its own look; a wrapper carries the tails. =====================
+(function(){try{
+const SEL=['#home .h2-head>b','#shop .head h2','#setupForm.su324>h2 .rb324','#roomsBox .rb328','#lobbySheet .lbh160 .tt b'];
+function wrap(){for(const q of SEL)document.querySelectorAll(q).forEach(el=>{if(el.parentElement&&el.parentElement.classList.contains('rbw'))return;if(!el.textContent.trim())return;
+  const w=document.createElement('span');w.className='rbw';el.parentNode.insertBefore(w,el);w.appendChild(el)})}
+setInterval(wrap,400);
+const st=document.createElement('style');st.textContent=`.rbw{position:relative;display:inline-block;isolation:isolate;max-width:100%}
+.rbw::before,.rbw::after{content:'';position:absolute;top:24%;height:88%;width:34px;z-index:-1;background:linear-gradient(180deg,#b88a32,#765218);pointer-events:none}
+.rbw::before{left:-22px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}
+.rbw::after{right:-22px;clip-path:polygon(0 0,100% 0,70% 50%,100% 100%,0 100%)}
+.rbw>*{position:relative;z-index:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+#home .h2-head{text-align:center}#home .h2-head>.rbw{display:table;margin:0 auto 4px}
+html body #home .h2-head>.rbw>b{display:inline-block!important;margin:0!important;padding:7px 40px 8px!important;font:900 21px Cairo,Tahoma,sans-serif!important;color:#2a1706!important;-webkit-text-fill-color:#2a1706!important;background:linear-gradient(180deg,#f7dc8e,#d1a245 55%,#b98a2f)!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%,13px 50%)!important;text-shadow:0 1px 0 rgba(255,240,190,.6)!important;border:0!important;box-shadow:none!important}`;document.head.appendChild(st);
+}catch(e){try{console.error('rbn',e)}catch(_){}}})();
+</script>
 </body></html>
