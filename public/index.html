@@ -22704,4 +22704,23 @@ const css=document.createElement('style');css.textContent=`
 .dw-msg[data-dwl]{cursor:pointer}.rq19n{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-inline-start:6px;border-radius:99px;background:#dc3333;color:#fff;font-style:normal;font-size:11.5px;font-weight:900}
 .dw-mem.rq19 .dw1-b{min-width:44px}.dw-mem.br small{display:block;color:#c9b79a;font-size:11.5px}.br18 #dwBrowse{display:grid;gap:6px;margin-top:8px}
 </style>
+<script id="emo">
+// ===================== (16 Dec, Hussain: «اي بالديوانيه والغرف والطاوله») a row of faces over the table's, the room's and the diwaniya's chat box =====================
+(function(){try{
+const FACES=['😂','🤣','😆','😉','😍','😎','😢','😡','👍','👏','🙏','🔥','❤️','💪','🎉','😅','🤔','👋'];
+const SPOTS=[['#lobbySheet .chat167 input','r'],['#dwMsg','d']];   // the table's chat has its own faces (.emorow)
+function put(){for(const [sel,k] of SPOTS){const i=document.querySelector(sel);if(!i)continue;const host=i.parentElement;if(!host)continue;
+  if(k==='t'?host.querySelector(':scope>.emo'):(host.previousElementSibling&&host.previousElementSibling.classList.contains('emo')))continue;
+  const r=document.createElement('div');r.className='emo emo-'+k;r.dir='ltr';r.dataset.for=sel;r.innerHTML=FACES.map(f=>`<button type="button" tabindex="-1">${f}</button>`).join('');if(k==='t')host.prepend(r);else host.before(r)}}
+setInterval(put,700);
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.emo button');if(b)e.preventDefault()},true);   // the box keeps the keyboard
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.emo button');if(!b)return;e.preventDefault();e.stopPropagation();
+  const i=document.querySelector(b.parentElement.dataset.for);if(!i)return;const v=i.value||'',max=+i.maxLength>0?+i.maxLength:200;if(v.length+b.textContent.length>max)return;
+  const s=typeof i.selectionStart==='number'?i.selectionStart:v.length,en=typeof i.selectionEnd==='number'?i.selectionEnd:v.length;i.value=v.slice(0,s)+b.textContent+v.slice(en);
+  const c=s+b.textContent.length;try{i.setSelectionRange(c,c)}catch(x){}i.dispatchEvent(new Event('input',{bubbles:true}));try{i.focus({preventScroll:true})}catch(x){}},true);
+const st=document.createElement('style');st.textContent=`.emo{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;-webkit-overflow-scrolling:touch}.emo::-webkit-scrollbar{display:none}
+.emo button{flex:none;width:38px;height:36px;border:0;border-radius:10px;background:rgba(255,255,255,.06);font-size:21px;line-height:1;cursor:pointer;padding:0}
+.emo-t{flex:1 0 100%;width:100%;padding:0 0 4px}`;document.head.appendChild(st);
+}catch(e){try{console.error('emo',e)}catch(_){}}})();
+</script>
 </body></html>
