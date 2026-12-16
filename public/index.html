@@ -22384,6 +22384,7 @@ function draw(){try{const pg=document.getElementById('h2Page');if(!pg)return;con
     const add=(a,i,x,cls)=>{const b=document.createElement('button');b.type='button';b.setAttribute(a[0],a[1]);if(cls)b.className=cls;b.innerHTML='<span>'+i+' '+x+'</span><em>‹</em>';list.appendChild(b)};
     add(['data-lg16','1'],'🔒',LL('Privacy & terms','الخصوصية والشروط'));
     add(['data-fb','1'],'📮',LL('Suggestions & contact','اقتراحات وتواصل'));
+    {const m=document.createElement('div');m.className='mail16';m.innerHTML=LL('Support email','إيميل الدعم')+': <a href="mailto:eatandbury.game@gmail.com">eatandbury.game@gmail.com</a>';list.appendChild(m)}
     add(['data-del348','1'],'🗑',LL('Delete my account','حذف الحساب'),'del16 r-del');list.querySelector('[data-lg16]').classList.add('r-priv');list.querySelector(':scope>[data-fb]').classList.add('r-fb')}
 }catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mt16]');if(b){TAB=b.dataset.mt16;try{sessionStorage.setItem('eb-mt16',TAB)}catch(x){}draw();const pg=document.getElementById('h2Page'),t=pg&&pg.querySelector('.mt16');if(t&&pg.scrollTop>t.offsetTop-60)pg.scrollTop=Math.max(0,t.offsetTop-60);return}
@@ -22398,7 +22399,10 @@ html[data-mt16="n"]:not(.lh249me) #h2Page>.mylog199,html[data-mt16="n"]:not(.lh2
 html[data-mt16="i"]:not(.lh249me) #h2Page>.mylog199,html[data-mt16="i"]:not(.lh249me) #h2Page>#xf176,html[data-mt16="i"]:not(.lh249me) #h2Page>.h2-sec{display:none!important}
 html[data-mt16="g"]:not(.lh249me) #h2Page>#myStuff,html[data-mt16="g"]:not(.lh249me) #h2Page>#xf176,html[data-mt16="g"]:not(.lh249me) #h2Page>.h2-sec{display:none!important}
 html.lh249me #h2Page>.mt16{display:none!important}
-#h2Page .me-list .del16 span{color:#ff8f86}`;document.head.appendChild(css);
+#h2Page .me-list .del16 span{color:#ff8f86}
+#h2Page .me-list .mail16{padding:2px 4px 12px;font:700 12.5px Cairo,Tahoma,sans-serif;color:#cdb79a;direction:inherit}#h2Page .me-list .mail16 a{color:#f2d27a;text-decoration:none;unicode-bidi:isolate;direction:ltr}`;document.head.appendChild(css);
 }catch(e){try{console.error('me16',e)}catch(_){}}})();
 </script>
+<style id="oc16">/* (16 Dec, tester r44/r45) a table in «عروض اليوم» / «مقترح لك» shows whole (its top seat was cut) */
+#shop .oc .pv .tshot{background-size:contain!important;background-position:center center!important;background-repeat:no-repeat!important}</style>
 </body></html>
