@@ -71,7 +71,40 @@ async function leave(a, id) {
 async function kick(a, id, who) {
   const d = all.get(id); if (!d) return { err: 'notfound' }; const me = d.members[a.id], t = d.members[who];
   if (!me || !t || who === a.id || !(me.role === 'owner' || (me.role === 'mod' && !t.role))) return { err: 'no' };
-  delete d.members[who]; d.ver++; sys(d, t.name + ' انطلع من الديوانية'); await persist(d); return { ok: true };
+  delete d.members[who]; d.ver++; sys(d, t.name + ' انطلع من الديوانية'); await persist(d);
+  note(who, { k: 'out', name: d.name }); return { ok: true };
+}
+// ---------- (16 Dec, designs 18–19) find a diwaniya, ask to join, the owner (or a helper) says yes or no ----------
+// a word kept for a player until he next opens the diwaniyas: «انقبلت بديوانية …», «انشلت من ديوانية …» (memory only, a day)
+const notes = new Map();
+function note(aid, n) { const l = (notes.get(aid) || []).filter(x => Date.now() - x.ts < 864e5); l.push({ ...n, ts: Date.now() }); notes.set(aid, l.slice(-5)) }
+function takeNotes(aid) { const l = notes.get(aid) || []; notes.delete(aid); return l }
+function browse(a, q) {
+  q = short(q, 22).toLowerCase(); const mineIds = new Set(myDw(a));
+  return [...all.values()].filter(d => !mineIds.has(d.id) && (!q || d.name.toLowerCase().includes(q)))
+    .map(d => { const n = Object.keys(d.members).length, own = d.members[d.owner]; let on = 0; for (const k in d.members) if (Date.now() - (seen.get(k) || 0) < 45000) on++;
+      return { id: d.id, name: d.name, icon: d.icon, color: d.color, n, max: MEMBERS_MAX, owner: own ? own.name : '', on, asked: !!(d.req && d.req[a.id]) } })
+    .sort((x, y) => y.on - x.on || y.n - x.n).slice(0, 40);
+}
+async function request(a, id) {
+  const d = all.get(id); if (!d) return { err: 'notfound' }; if (d.members[a.id]) return { ok: true, member: true };
+  if (myDw(a).length >= maxFor(a)) return { err: 'limit' }; if (Object.keys(d.members).length >= MEMBERS_MAX) return { err: 'full' };
+  d.req = d.req || {}; if (Object.keys(d.req).length >= 30 && !d.req[a.id]) return { err: 'many' };
+  const s = snap(a); d.req[a.id] = { name: s.name, av: s.av, rp: s.rp, lv: a.st.level || 0, ts: Date.now() }; d.ver++; await persist(d); return { ok: true };
+}
+async function unrequest(a, id) { const d = all.get(id); if (d && d.req && d.req[a.id]) { delete d.req[a.id]; d.ver++; await persist(d) } return { ok: true } }
+async function answer(a, id, who, yes) {
+  const d = all.get(id); if (!d) return { err: 'notfound' }; const me = d.members[a.id];
+  if (!me || !(me.role === 'owner' || me.role === 'mod')) return { err: 'no' }; if (!d.req || !d.req[who]) return { err: 'gone' };
+  const r = d.req[who]; delete d.req[who]; d.ver++;
+  if (!yes) { await persist(d); note(who, { k: 'no', name: d.name }); return { ok: true } }
+  if (Object.keys(d.members).length >= MEMBERS_MAX) { await persist(d); return { err: 'full' } }
+  let res = { ok: true };
+  await ACC.lockId(who, async () => { const t = await ACC.byId(who); if (!t) { res = { err: 'gone' }; return }
+    if (myDw(t).length >= maxFor(t)) { res = { err: 'limit' }; return }
+    d.members[who] = { ...snap(t), role: '', joined: Date.now(), seen: Date.now() }; d.ver++; if (d.inv) delete d.inv[who];
+    sys(d, (t.prof.name || 'لاعب') + ' انقبل بالديوانية'); t.dw = [...myDw(t), d.id]; await ACC.save(t) });
+  await persist(d); if (res.ok) note(who, { k: 'in', name: d.name, id: d.id }); return res;
 }
 async function role(a, id, who, r) {
   const d = all.get(id); if (!d || d.owner !== a.id || !d.members[who] || who === a.id) return { err: 'no' };
@@ -102,7 +135,8 @@ function view(a, id, q, live) {
   return { locked: isLocked, id: d.id, code: d.code, name: d.name, icon: d.icon, color: d.color, owner: d.owner, me: a.id, ver: d.ver, max: MEMBERS_MAX,
     members: q.ver == d.ver ? null : Object.entries(d.members).map(([k, m]) => ({ id: k, ...m })),
     rank: q.ver == d.ver ? null : { w: d.rk.w, m: d.rk.m, star: d.star || '', starN: d.starN || {}, wp: Object.fromEntries(Object.keys(d.members).map(k => [k, partner(d, k)]).filter(x => x[1])) },
-    inv: Object.keys(d.inv || {}), st, tables, chat: d.chat.filter(m => m.ts > after).slice(-40) };
+    inv: Object.keys(d.inv || {}), st, tables, chat: d.chat.filter(m => m.ts > after).slice(-40),
+    req: (d.members[a.id].role === 'owner' || d.members[a.id].role === 'mod') ? Object.entries(d.req || {}).map(([k, r]) => ({ id: k, ...r })).sort((x, y) => y.ts - x.ts) : [] };
 }
 // invite a friend from inside the game: he gets a question, and joins only if he says yes
 async function invite(a, id, who, live) {
@@ -137,7 +171,7 @@ function played(id, rows) {
 const partner = (d, id) => { const w = d.with && d.with[id]; if (!w) return ''; const t = Object.entries(w).filter(([k]) => d.members[k]).sort((x, y) => y[1] - x[1])[0]; return t ? t[0] : '' };
 // a member opened a table: a line in the chat, and the list of members (the server tells the ones who are online)
 function opened(id, name) { const d = all.get(id); if (!d) return []; sys(d, short(name, 20) + ' فتح طاولة 🃏'); persist(d); return Object.keys(d.members) }
-function mine(a) { return myDw(a).map(id => { const d = all.get(id); return { id, name: d.name, icon: d.icon, color: d.color, code: d.code, n: Object.keys(d.members).length } }) }
+function mine(a) { return myDw(a).map(id => { const d = all.get(id), r = (d.members[a.id] || {}).role; return { id, name: d.name, icon: d.icon, color: d.color, code: d.code, n: Object.keys(d.members).length, owner: d.owner === a.id, req: r === 'owner' || r === 'mod' ? Object.keys(d.req || {}).length : 0 } }) }
 
 async function http(req, res, url, body, live) {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)) };
@@ -146,9 +180,13 @@ async function http(req, res, url, body, live) {
   const act = url.slice('/api/dw/'.length); seen.set(a.id, Date.now());
   if (act === 'ping') return send(200, { ok: true, inv: pend(a) });
   try {
-    if (act === 'mine') { lockOf(a); return send(200, { inv: pend(a), list: mine(a), max: maxFor(a), vip: ACC.isVip(a), free: freeDw(a), price: DW_PRICE, icons: ICONS, colors: COLORS }) }
+    if (act === 'mine') { lockOf(a); return send(200, { inv: pend(a), list: mine(a), max: maxFor(a), vip: ACC.isVip(a), free: freeDw(a), price: DW_PRICE, icons: ICONS, colors: COLORS, notes: takeNotes(a.id) }) }
     if (act === 'create') { const r = await create(a, body); if (r.ok) r.me = ACC.me(a); return send(200, r) }
     if (act === 'join') return send(200, await join(a, body.code));
+    if (act === 'browse') return send(200, { list: browse(a, body.q) });
+    if (act === 'request') return send(200, await request(a, String(body.id)));
+    if (act === 'unrequest') return send(200, await unrequest(a, String(body.id)));
+    if (act === 'answer') return send(200, await answer(a, String(body.id), String(body.who), !!body.yes));
     if (act === 'leave') return send(200, await leave(a, String(body.id)));
     if (act === 'kick') return send(200, await kick(a, String(body.id), String(body.who)));
     if (act === 'role') return send(200, await role(a, String(body.id), String(body.who), body.role));
