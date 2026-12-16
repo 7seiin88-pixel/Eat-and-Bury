@@ -22544,4 +22544,50 @@ html body #overSheet.e48 .bt48>button{background-image:none!important;min-height
 `;document.head.appendChild(st);
 }catch(e){try{console.error('end48',e)}catch(_){}}})();
 </script>
+<script id="chat4">
+// ===================== (16 Dec, design 4) the room's chat: a player's line taps open his actions under it — «+ صديق» «🎁 اهدِ» «إبلاغ» «كتم» «حظر»
+// (no account: «كتم» only). Muted players' lines read «(مكتوم)»; blocked ones are not shown. Mutes and blocks are kept on this device too. =====================
+(function(){try{
+const KM='eb-muted4',KB='eb-blocked4';
+const get=k=>{try{return new Set(JSON.parse(localStorage.getItem(k)||'[]'))}catch(e){return new Set()}};
+const put=(k,s)=>{try{localStorage.setItem(k,JSON.stringify([...s]))}catch(e){}};
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let openAt=-1,busy=false;
+function aidOf(seat){try{const m=(NET.members||[]).find(x=>x.seat===seat&&!x.watch);return(m&&m.prof&&m.prof.id)||''}catch(e){return''}}
+function key(x){const a=aidOf(x.seat);return a||('n:'+x.from)}
+function deco(){const box=document.querySelector('#lobbySheet .chat167 .msgs');if(!box||busy)return;busy=true;try{
+  const L2=(NET.lchat||[]).slice(-30),me=(NET.members||[]).find(x=>x.sid===NET.me),mu=get(KM),bl=get(KB);
+  [...box.children].forEach((d,i)=>{const x=L2[i];if(!x||d.tagName!=='DIV'||d.classList.contains('act4'))return;d.dataset.i4=i;const mine=me&&x.seat===me.seat;
+    if(!mine){d.classList.add('tap4');const a=aidOf(x.seat);if(a&&bl.has(a)){d.hidden=true;return}
+      if(mu.has(key(x))&&!d.dataset.mu4){d.dataset.mu4=1;d.innerHTML='<b>'+E(x.from)+':</b> <i class="mu4">'+L('(muted)','(مكتوم)')+'</i>'}}});
+  box.querySelectorAll('.act4').forEach(n=>n.remove());
+  if(openAt>=0){const d=box.querySelector('[data-i4="'+openAt+'"]'),x=L2[openAt];if(d&&x){const a=aidOf(x.seat),m=mu.has(key(x));const p=document.createElement('div');p.className='act4';
+    p.innerHTML='<b>'+E(x.from)+'</b><div>'+(a?'<button type="button" data-a4="fr">+ '+L('Friend','صديق')+'</button><button type="button" class="g" data-a4="gift">🎁 '+L('Gift','اهدِ')+'</button><button type="button" class="r" data-a4="rep">🚩 '+L('Report','إبلاغ')+'</button>':'')
+      +'<button type="button" class="r" data-a4="mute">'+(m?'🔊 '+L('Unmute','رجّعه'):'🔇 '+L('Mute','كتم'))+'</button>'+(a?'<button type="button" class="r" data-a4="blk">⛔ '+L('Block','حظر')+'</button>':'')+'</div>'+(a?'':'<small>'+L('No account: you can only mute him','ما عنده حساب، تقدر تكتمه بس')+'</small>');
+    p.dataset.i4=openAt;d.after(p);const r=p.getBoundingClientRect(),br=box.getBoundingClientRect();if(r.bottom>br.bottom)box.scrollTop+=r.bottom-br.bottom+6}else openAt=-1}
+}catch(e){}busy=false}
+let mo=null;function watch(){const box=document.querySelector('#lobbySheet .chat167 .msgs');if(!box){mo&&mo.disconnect();mo=null;return}if(mo&&mo.__b===box)return;mo&&mo.disconnect();mo=new MutationObserver(rs=>{const own=n=>n.nodeType===1&&n.classList.contains('act4');if(rs.every(r=>[...r.addedNodes,...r.removedNodes].every(own)))return;if(!busy){openAt=openAt>=(NET.lchat||[]).slice(-30).length?-1:openAt;deco()}});mo.__b=box;mo.observe(box,{childList:true});deco()}
+setInterval(watch,700);
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-a4]');
+  if(b){e.preventDefault();e.stopPropagation();const p=b.closest('.act4'),i=+p.dataset.i4,x=(NET.lchat||[]).slice(-30)[i];if(!x)return;const a=aidOf(x.seat),k=b.dataset.a4;
+    if(k==='fr'){try{const r=await api('/api/so/request',{id:a});toast(r&&r.ok?L('Friend request sent ✓','انرسل طلب الصداقة ✓'):L('Could not send the request','ما قدرت أرسل الطلب'))}catch(x){toast(L('No connection','ما في اتصال'))}}
+    if(k==='gift'){openAt=-1;deco();if(typeof G==='function'&&G.open)G.open(a)}
+    if(k==='rep'){openAt=-1;deco();openReport(a,x.from,{where:'room'})}
+    if(k==='mute'){const s=get(KM),kk=key(x);s.has(kk)?s.delete(kk):s.add(kk);put(KM,s);openAt=-1;toast(s.has(kk)?L('Muted','انكتم، ما بتشوف رسايله'):L('Unmuted','رجعت رسايله'));redraw()}
+    if(k==='blk'){openAt=-1;deco();if(await ebAsk(L('Block him? He will not be able to message or add you.','متأكد تبي تحظره؟ ما راح يقدر يراسلك ولا يضيفك.'),L('Block','احظره'),L('No','لا'))){try{const r=await api('/api/so/block',{id:a});if(r&&!r.err){const s=get(KB);s.add(a);put(KB,s);toast(L('Blocked. They cannot message or add you.','انحظر. ما يقدر يراسلك ولا يضيفك.'));redraw()}else toast(L('Could not block, try again','ما قدرنا نحظره، حاول مرة ثانية'))}catch(x){toast(L('No connection','ما في اتصال'))}}}
+    return}
+  const d=e.target.closest&&e.target.closest('#lobbySheet .chat167 .msgs > div.tap4');if(!d)return;const i=+d.dataset.i4;openAt=openAt===i?-1:i;deco()},true);
+// the lines are drawn again by the chat itself when a message comes; a mute redraws them now (from NET.lchat)
+function redraw(){const box=document.querySelector('#lobbySheet .chat167 .msgs');if(!box)return;const L2=(NET.lchat||[]).slice(-30),me=(NET.members||[]).find(x=>x.sid===NET.me);
+  busy=true;box.innerHTML=L2.length?L2.map(x=>'<div class="'+(me&&x.seat===me.seat?'me':'')+'"><b>'+E(x.from)+':</b> '+E(x.text)+'</div>').join(''):'';busy=false;deco()}
+const st=document.createElement('style');st.textContent=`
+#lobbySheet .chat167 .msgs>div.tap4{cursor:pointer;border-radius:8px}#lobbySheet .chat167 .msgs>div.tap4:hover{background:rgba(255,255,255,.05)}
+.mu4{color:#a8977c;font-style:normal}
+.act4{margin:4px 0 8px;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(242,210,122,.4);text-align:center}
+.act4>b{display:block;color:#f3cf73;font-size:14px;margin-bottom:6px}.act4>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.act4 button{padding:5px 12px;border-radius:99px;border:1px solid rgba(242,210,122,.6);background:rgba(0,0,0,.3);color:#f3cf73;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
+.act4 button.g{background:linear-gradient(180deg,#f8dd8e,#d7a548);color:#3a1a06;border-color:transparent}.act4 button.r{color:#ff8f86;border-color:rgba(235,102,92,.6)}
+.act4 small{display:block;margin-top:5px;color:#a8977c;font-size:11px}`;document.head.appendChild(st);
+}catch(e){try{console.error('chat4',e)}catch(_){}}})();
+</script>
 </body></html>
