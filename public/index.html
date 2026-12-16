@@ -22594,4 +22594,15 @@ const st=document.createElement('style');st.textContent=`
 #lobbySheet .chat167 .row .mic4{flex:none;width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;border:1.4px solid rgba(242,210,122,.7);background:rgba(0,0,0,.35);color:#f3cf73;cursor:pointer}#lobbySheet .chat167 .row .mic4 svg{width:20px;height:20px}`;document.head.appendChild(st);
 }catch(e){try{console.error('chat4',e)}catch(_){}}})();
 </script>
+<script id="rdy3">
+// ===================== (16 Dec, design 3) in the room: «✓ جاهز» under each person who is here, «ننتظره…» under one who stepped out =====================
+(function(){try{
+function pills(){try{const sh=document.getElementById('lobbySheet');if(!sh||sh.hidden||typeof NET==='undefined'||!NET.members)return;
+  [...sh.querySelectorAll('.lbseat')].forEach((el,i)=>{const m=NET.members.find(x=>!x.watch&&x.seat===i);let p=el.querySelector('.rd3');
+    if(!m){if(p)p.remove();return}const away=!!m.away,t=away?L('Waiting…','ننتظره…'):L('✓ Ready','✓ جاهز');
+    if(!p){p=document.createElement('span');p.className='rd3';el.appendChild(p)}if(p.textContent!==t)p.textContent=t;p.classList.toggle('away',away)})}catch(e){}}
+setInterval(pills,600);
+const st=document.createElement('style');st.textContent=`.lbseat .rd3{display:block;width:max-content;margin:2px auto 0;padding:0 7px;border-radius:99px;font:900 9.5px/16px Cairo,Tahoma,sans-serif;background:#85e69a;color:#1f5229}.lbseat .rd3.away{background:rgba(0,0,0,.5);color:#f3cf73;box-shadow:inset 0 0 0 1px rgba(243,207,115,.6)}`;document.head.appendChild(st);
+}catch(e){try{console.error('rdy3',e)}catch(_){}}})();
+</script>
 </body></html>
