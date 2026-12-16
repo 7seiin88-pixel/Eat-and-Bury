@@ -12055,10 +12055,12 @@ function draw(){const b=document.getElementById('roomsBox');if(!b)return;b.dir=L
     :`<p class="rm-empty">${L('No open rooms right now. Make one, or try the quick game.','ما في غرف مفتوحة الحين. سوّ وحدة، أو جرب اللعب السريع.')}</p>`;
   if(code)codeOpen=true;
   b.innerHTML=`<div class="rm-head"><h2><span class="rb328">${L('Rooms','الغرف')}</span></h2><button type="button" class="rm-x" id="rmClose" aria-label="close">✕</button></div>
-    <div class="rm-two"><button type="button" class="rm-tile" id="rmMake"><b>+</b>${L('Make a private room','سوّ غرفة خاصة')}</button><button type="button" class="rm-tile${codeOpen?' on':''}" id="rmCodeT"><b>#</b>${L('Enter with a code','ادخل بكود')}</button></div>
-    <div class="rm-code"${codeOpen?'':' hidden'}><input id="rmCode" maxlength="6" placeholder="${L('Room code…','اكتب كود الغرفة…')}" value="${esc2(code)}" autocapitalize="characters"><button type="button" id="rmJoin">${L('Join','ادخل')}</button></div>
-    <div class="rm-tabs"><button type="button" data-rm-tab="pub" class="${tab==='pub'?'on':''}">${L('Open rooms','الغرف المفتوحة')}${pub.length?` <em>${pub.length}</em>`:''}</button><button type="button" data-rm-tab="fr" class="${tab==='fr'?'on':''}">${L('Your friends\' rooms','غرف ربعك')}${frRooms.length?` <em>${frRooms.length}</em>`:''}</button></div>
-    ${tab==='pub'?pubHTML:frHTML}
+    <button type="button" class="rm-make1" id="rmMake"><span><b>${L('Make a new room','سوّ غرفة جديدة')}</b><small>${L('Pick the settings and invite your friends','تختار الإعدادات وتدعي ربعك')}</small></span><i>+</i></button>
+    <div class="rm-code rm-code1"><span class="lb">${L('Or enter<br>a room code','أو ادخل<br>برمز الغرفة')}</span><input id="rmCode" maxlength="5" dir="ltr" value="${esc2(code)}" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="${L('Room code','رمز الغرفة')}"><button type="button" id="rmJoin">${L('Join','دخول')}</button></div>
+    <div class="rm-sec1"><b>${L('Your friends now','ربعك الحين')}</b><span class="on1"><i></i>${(fr.filter(f=>f.st&&f.st!=='off').length||frRooms.length)} ${L('online','أونلاين')}</span></div>
+    ${frHTML}
+    <div class="rm-sec1"><b>${L('Rooms now','الغرف الحين')}</b></div>
+    ${pubHTML}
     <p class="rm-note">${L('Private rooms never show here to strangers, only to your friends.','الغرف الخاصة ما تطلع هني لأحد، بس لربعك.')}</p>`}
 let tab='pub',codeOpen=false;
 document.addEventListener('click',e=>{try{if(sh.hidden||mode!=='rooms')return;const t=e.target.closest&&e.target.closest('#roomsBox [data-rm-tab],#roomsBox #rmCodeT');if(!t)return;const ci=document.getElementById('rmCode');code=ci?ci.value:code;
@@ -19215,6 +19217,17 @@ html body #roomsSheet #roomsBox.rm2 .rm-head .rm-x{position:absolute!important;i
 #roomsBox.rm2 .rm-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 #roomsBox.rm2 .rm-tile{display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 6px 12px;border:0;border-radius:15px;background:linear-gradient(180deg,#22100f,#0e0606);box-shadow:inset 0 0 0 1.5px #c9a04e,0 3px 8px rgba(0,0,0,.4);color:#f6e7c3;font:900 15px Cairo,Tahoma,sans-serif;cursor:pointer}
 #roomsBox.rm2 .rm-tile b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:900 24px/1 Cairo,Tahoma,sans-serif;color:#2a1706;background:radial-gradient(circle at 50% 32%,#fbe6a2,#d6a84a 62%,#b3832b);box-shadow:inset 0 0 0 1.5px #fff1c4,0 0 0 2px #6b4a17}
+#roomsBox.rm2 .rm-make1{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:6px 0 12px;padding:16px 18px;border:0;border-radius:22px;cursor:pointer;text-align:start;color:#2a1706;background:linear-gradient(180deg,#ffeaad,#e0ad52);box-shadow:0 5px 0 #8c6120,0 10px 20px rgba(0,0,0,.35)}
+#roomsBox.rm2 .rm-make1 span{display:flex;flex-direction:column;gap:3px}#roomsBox.rm2 .rm-make1 b{font:900 20px Cairo,Tahoma,sans-serif}#roomsBox.rm2 .rm-make1 small{font:700 12.5px Cairo,Tahoma,sans-serif;opacity:.7}
+#roomsBox.rm2 .rm-make1 i{font-style:normal;flex:none;width:60px;height:60px;border-radius:16px;display:grid;place-items:center;font:900 32px/1 Cairo,Tahoma,sans-serif;background:rgba(255,255,255,.3)}
+#roomsBox.rm2 .rm-code1{display:flex!important;align-items:center;gap:8px;padding:10px!important;min-height:0!important;border-radius:22px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(242,210,122,.25);margin-bottom:6px}
+#roomsBox.rm2 .rm-code1 .lb{font:800 12.5px/1.35 Cairo,Tahoma,sans-serif;color:#efe1c6;flex:none}
+#roomsBox.rm2 .rm-code1 input{box-sizing:border-box!important;flex:none!important;width:206px!important;min-width:0!important;max-width:206px!important;height:44px!important;margin:0 auto!important;padding:0 0 0 13px!important;border:0!important;outline:0;border-radius:0!important;font:900 20px/44px ui-monospace,Menlo,monospace!important;letter-spacing:26.5px!important;text-transform:uppercase;color:#fff!important;caret-color:#f3cf73;
+ background:repeating-linear-gradient(90deg,rgba(0,0,0,.5) 0 34px,transparent 34px 43px)!important;box-shadow:none!important;overflow:hidden;text-align:left!important}
+#roomsBox.rm2 .rm-code1 input:focus{background:repeating-linear-gradient(90deg,rgba(242,210,122,.18) 0 34px,transparent 34px 43px)!important}
+#roomsBox.rm2 .rm-code1 #rmJoin{flex:none;height:44px;padding:0 16px;border:0!important;border-radius:99px!important;font:900 15px Cairo,Tahoma,sans-serif;color:#2a1706!important;background:linear-gradient(180deg,#f8dd8e,#d7a548)!important}
+#roomsBox.rm2 .rm-sec1{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 8px}#roomsBox.rm2 .rm-sec1 b{font:900 16px Cairo,Tahoma,sans-serif;color:#f3cf73}
+#roomsBox.rm2 .rm-sec1 .on1{display:flex;align-items:center;gap:5px;font:900 13px Cairo,Tahoma,sans-serif;color:#7fe59a}#roomsBox.rm2 .rm-sec1 .on1 i{width:8px;height:8px;border-radius:50%;background:#4cd973}
 #roomsBox.rm2 .rm-tile.on{box-shadow:inset 0 0 0 2.5px #f2d27a,0 0 14px rgba(242,210,122,.35)}
 html body #roomsSheet #roomsBox.rm2 .rm-code{display:flex!important;gap:8px;margin:0 0 10px!important}html body #roomsSheet #roomsBox.rm2 .rm-code[hidden]{display:none!important}
 #roomsBox.rm2 .rm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
