@@ -22901,4 +22901,54 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 let q=0;new MutationObserver(()=>{if(q)return;q=1;requestAnimationFrame(()=>{q=0;dress()})}).observe(document.body,{childList:true,subtree:true});dress();
 })();
 </script>
+<script id="ch4w">
+// (17 Dec, design 4 on the web, as the app has it) the room's chat tab: the table gives way to a green strip of who is in
+// (face, name, ready / waiting / empty), and each line is a bubble with the face, the name and the time. Taps, mute and report
+// stay with chat4 (the line keeps its data-i4 and its <b>name</b>).
+(()=>{if(window.__noch4w)return;const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar;
+const ES=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AV=p=>{try{return avInner(p||{})}catch(e){return ''}};
+const st=document.createElement('style');st.textContent=`
+html body #lobbySheet.ch4on .lbseats.tb160{display:none!important}
+html body #lobbySheet.ch4on .chat167{height:auto!important;max-height:none!important;overflow:visible!important}
+html body #lobbySheet.ch4on .chat167 .msgs{flex:1 1 auto!important;height:auto!important;min-height:90px!important;max-height:none!important;overflow-y:auto!important}
+html body #lobbySheet.ch4on .chat167>.qr331,html body #lobbySheet.ch4on .chat167>.emo,html body #lobbySheet.ch4on .chat167>.row{flex:none!important}
+#lobbySheet .strip4{display:flex;justify-content:space-around;gap:6px;margin:6px 0 10px;padding:10px 8px;border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#1f7a4a,#0f4a2c);box-shadow:inset 0 0 0 2px #d9b25c,0 4px 12px rgba(0,0,0,.4)}
+#lobbySheet .strip4 .p{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:Cairo,Tahoma,sans-serif}
+#lobbySheet .strip4 .f{width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;box-shadow:0 0 0 2px #e2bd5c;background:#1b0f0c}
+#lobbySheet .strip4 .f.e{background:rgba(0,0,0,.25);box-shadow:0 0 0 1.5px dashed rgba(255,255,255,.45);color:#cfe9d6;place-items:center;font-size:18px}
+#lobbySheet .strip4 .f svg,#lobbySheet .strip4 .f img{width:100%;height:100%;object-fit:cover}
+#lobbySheet .strip4 b{max-width:100%;font-size:12px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lobbySheet .strip4 small{font-size:10px;font-weight:800;color:#a8f0b8}
+#lobbySheet .strip4 small.w{color:#f3cf73}#lobbySheet .strip4 small.e{color:#cfe9d6;opacity:.8}
+#lobbySheet .chat167 .msgs>div.bub4{display:flex;align-items:flex-end;gap:8px;margin:6px 0;background:none!important;padding:0!important}
+#lobbySheet .chat167 .msgs>div.bub4.me{flex-direction:row-reverse}
+#lobbySheet .chat167 .msgs>div.bub4 .f4{flex:none;width:32px;height:32px;border-radius:50%;overflow:hidden;display:grid;box-shadow:0 0 0 1.5px #c9a04e}
+#lobbySheet .chat167 .msgs>div.bub4 .f4 svg,#lobbySheet .chat167 .msgs>div.bub4 .f4 img{width:100%;height:100%;object-fit:cover}
+#lobbySheet .chat167 .msgs>div.bub4 .bb{max-width:78%;padding:6px 12px 7px;border-radius:16px;border-end-start-radius:4px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(233,191,90,.3);text-align:start}
+#lobbySheet .chat167 .msgs>div.bub4.me .bb{border-end-start-radius:16px;border-end-end-radius:4px;background:linear-gradient(180deg,rgba(242,210,122,.22),rgba(201,160,74,.16))}
+#lobbySheet .chat167 .msgs>div.bub4 .hd{display:flex;justify-content:space-between;gap:12px;font-size:11px}
+#lobbySheet .chat167 .msgs>div.bub4 .hd b{color:#f2d27a;font-weight:900}
+#lobbySheet .chat167 .msgs>div.bub4 .hd time{color:#cdb98f;opacity:.8;direction:ltr}
+#lobbySheet .chat167 .msgs>div.bub4 .tx{display:block;color:#f4ead6;font-size:14px;font-weight:700;word-break:break-word}
+`;document.head.appendChild(st);
+const hm=t=>{try{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}catch(e){return ''}};
+function strip(sh){try{const seats=[...sh.querySelectorAll('.lbseats.tb160 .lbseat')];const tb=sh.querySelector('.lbseats.tb160');if(!tb)return;
+  let s4=sh.querySelector('.strip4');if(!s4){s4=document.createElement('div');s4.className='strip4';tb.before(s4)}try{const o=getComputedStyle(tb).order;if(s4.style.order!==o)s4.style.order=o}catch(e){}
+  const M=(NET.members||[]).filter(x=>!x.watch);
+  const h=seats.map((el,i)=>{const m=M.find(x=>x.seat===i);if(!m)return '<div class="p"><span class="f e">+</span><b>'+LL('Empty','فاضي')+'</b><small class="e">'+LL('waiting for a player','ننتظر لاعب')+'</small></div>';
+    return '<div class="p"><span class="f">'+AV(m.prof)+'</span><b>'+ES(m.name||'')+'</b><small class="'+(m.away?'w':'')+'">'+(m.away?LL('Waiting…','ننتظره…'):LL('✓ Ready','✓ جاهز'))+'</small></div>'}).join('');
+  if(s4.dataset.h!==h){s4.dataset.h=h;s4.innerHTML=h}}catch(e){}}
+function bubbles(sh){try{const box=sh.querySelector('.chat167 .msgs');if(!box)return;const L2=(NET.lchat||[]).slice(-30);
+  box.querySelectorAll(':scope>div[data-i4]:not(.act4)').forEach(d=>{const i=+d.dataset.i4,x=L2[i];if(!x)return;const k=i+'|'+(x.t||'')+'|'+(d.dataset.mu4||'')+'|'+x.text;if(d.dataset.b4===k)return;
+    const m=(NET.members||[]).find(y=>y.seat===x.seat&&y.name===x.from)||(NET.members||[]).find(y=>y.name===x.from);
+    const body=d.dataset.mu4?'<i class="mu4">'+LL('(muted)','(مكتوم)')+'</i>':ES(x.text);
+    d.classList.add('bub4');d.innerHTML='<span class="f4">'+AV(m&&m.prof)+'</span><div class="bb"><div class="hd"><b>'+ES(x.from)+'</b><time>'+(x.t?hm(x.t):'')+'</time></div><span class="tx">'+body+'</span></div>';d.dataset.b4=k})}catch(e){}}
+function run(){try{const sh=document.getElementById('lobbySheet');if(!sh||sh.hidden||typeof NET==='undefined')return;
+  const on=!!sh.querySelector('.tabs331 [data-t331b="chat"].on');sh.classList.toggle('ch4on',on);
+  if(on)strip(sh);else{const s4=sh.querySelector('.strip4');if(s4)s4.remove()}
+  bubbles(sh)}catch(e){}}
+setInterval(run,400);document.addEventListener('click',()=>setTimeout(run,30));
+})();
+</script>
 </body></html>
