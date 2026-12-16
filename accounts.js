@@ -34,6 +34,8 @@ class FileStore {
   async byId(id) { const a = this.map.get(id); return a ? JSON.parse(JSON.stringify(a)) : null }
   async del(id) { const a = this.map.get(id); if (!a) return; this.map.delete(id); for (const [t, v] of [...this.tok]) if (v === id) this.tok.delete(t); try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify([...this.map.values()])) } catch (e) {} }
   async top(n) { return [...this.map.values()].sort((x, y) => (y.st.rp || 0) - (x.st.rp || 0)).slice(0, n) }
+  async kiramTop(n, w) { return [...this.map.values()].filter(a => a.st.kw && a.st.kw.w === w && a.st.kw.n > 0).sort((x, y) => y.st.kw.n - x.st.kw.n).slice(0, n) }
+  async kiramAbove(v, w) { let k = 0; for (const a of this.map.values()) if (a.st.kw && a.st.kw.w === w && a.st.kw.n > v) k++; return k }
   async above(rp) { let k = 0; for (const a of this.map.values()) if ((a.st.rp || 0) > rp) k++; return k }
   // (15 Dec, gold notes) the gift ledger: every rupee gift between players, kept for support. A gift is taken from the sender and written here in one step, and added to the receiver only when he opens it.
   gfile() { return path.join(path.dirname(this.file), 'gifts.json') }
@@ -66,6 +68,8 @@ class PgStore {
   async byId(id) { const r = await this.pool.query('SELECT data FROM accounts WHERE id=$1', [id]); return r.rows[0] ? r.rows[0].data : null }
   async del(id) { await this.pool.query('DELETE FROM accounts WHERE id=$1', [id]) }
   async top(n) { const r = await this.pool.query("SELECT data FROM accounts ORDER BY COALESCE((data->'st'->>'rp')::int,0) DESC LIMIT $1", [n]); return r.rows.map(x => x.data) }
+  async kiramTop(n, w) { const r = await this.pool.query("SELECT data FROM accounts WHERE data->'st'->'kw'->>'w'=$1 AND COALESCE((data->'st'->'kw'->>'n')::int,0) > 0 ORDER BY (data->'st'->'kw'->>'n')::int DESC LIMIT $2", [w, n]); return r.rows.map(x => x.data) }
+  async kiramAbove(v, w) { const r = await this.pool.query("SELECT count(*)::int AS n FROM accounts WHERE data->'st'->'kw'->>'w'=$1 AND COALESCE((data->'st'->'kw'->>'n')::int,0) > $2", [w, v]); return r.rows[0].n }
   async above(rp) { const r = await this.pool.query("SELECT count(*)::int AS n FROM accounts WHERE COALESCE((data->'st'->>'rp')::int,0) > $1", [rp]); return r.rows[0].n }
   async put(a) { await this.pool.query('INSERT INTO accounts (id, token, data, updated) VALUES ($1,$2,$3,now()) ON CONFLICT (id) DO UPDATE SET data=$3, token=$2, updated=now()', [a.id, a.token, a]) }
 }
@@ -418,6 +422,11 @@ async function gSignIn(g, cur, force) { await ready; const has = await store.byG
 const XFER = new Map(), XTRY = new Map();
 // ---------- gold notes (rupee gifts) ----------
 const kwStart = () => Date.parse(kwDay() + 'T00:00:00Z') - 3 * 36e5; // midnight in Kuwait
+// (16 Dec, owner design 8 «الكرام») what each player gave this week (Kuwait, from Sunday): gold notes and the table's gifts at their price
+let GIFT_PRICE = {}; try { GIFT_PRICE = require('./gift_prices.json') } catch (e) {}
+const kwWeek = () => { const t = new Date(Date.now() + 3 * 36e5); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - t.getUTCDay())).toISOString().slice(0, 10) };
+function kiramAdd(a, n) { if (!(n > 0)) return; const w = kwWeek(); if (!a.st.kw || a.st.kw.w !== w) a.st.kw = { w, n: 0 }; a.st.kw.n += n }
+async function kiramGift(token, id) { const n = GIFT_PRICE[id] || 0; if (!n) return; await withToken(token, async a => { if (!a) return; kiramAdd(a, n); await store.put(a) }) }
 function giftable(a) { const now = Date.now(), held = (a.w.paid || []).filter(p => now - p.at < GIFT.holdMs).reduce((n, p) => n + p.n, 0); return Math.max(0, a.w.tokens - held) } // bought rupees wait 48 hours before they can be gifted
 const giftSent = a => a.w.gday === kwDay() ? (a.w.gsent || 0) : 0;
 function giftCan(a) { const now = Date.now(); if (a.ban && a.ban > now) return 'ban'; if (now - (a.created || now) < GIFT.ageMs) return 'age'; if ((a.st.games || 0) < GIFT.games) return 'games'; return '' }
@@ -441,7 +450,7 @@ async function giftHttp(a, url, body, send) {
     const t = await store.byId(to); if (!t) return send(200, { err: 'who' });
     return lockId('rcv:' + to, async () => { // the receiver's daily cap is checked and written in one step
       const got = await store.giftSumTo(to, kwStart()); if (got + n > GIFT.getDay) return send(200, { err: 'full' });
-      a.w.tokens -= n; a.w.gday = kwDay(); a.w.gsent = giftSent(a) + n;
+      a.w.tokens -= n; a.w.gday = kwDay(); a.w.gsent = giftSent(a) + n; kiramAdd(a, n);
       const g = await store.giftSend(a, { src: a.id, dst: to, n, kind: 'gold', why: w.why.join(','), sname: a.prof.name || 'لاعب' });
       try { require('./stats').bump('giftN'); require('./stats').bump('giftR', n) } catch (e) {}
       try { const nm = a.prof.name || 'لاعب'; setTimeout(() => require('./push').to(to, { kind: 'gift', title: '🎁 أوراق ذهبية', body: `${nm} أهداك ${n.toLocaleString('en')} روبية. افتح اللعبة واستلمها` }), 10) } catch (e) {} // (16 Dec) an Apple notification
@@ -491,8 +500,16 @@ async function http(req, res, url) {
     if (url === '/api/xfer/make' && req.method === 'POST') { const now = Date.now(); for (const [k, v] of XFER) if (now > v.until || v.id === a.id) XFER.delete(k);
       let code; do { code = body.long ? crypto.randomBytes(18).toString('base64url') : String(crypto.randomInt(100000, 1000000)) } while (XFER.has(code)); XFER.set(code, { id: a.id, token: tok, until: now + (body.long ? 120000 : 600000) }); return send(200, { code, min: 10 }) }
     if (url === '/api/me') { const gin = (await store.giftsTo(a.id, true)).length; const sz = season(a); const g = daily(a); const got = checkAch(a); let tt = false; if (TEST_MODE && !a.w.t100) { a.w.t100 = 1; tt = true; if (a.w.tokens < 100000) credit(a, 100000 - a.w.tokens) } /* test phase: everyone is topped up to 100,000 once */ if (g || got.length || sz || tt) await store.put(a); return send(200, { ...me(a, g || got.length || sz ? { daily: g, dstep: g ? a.w.dstep : 0, ach: got, season: sz } : null), giftIn: gin }) }
-    if (url === '/api/top') { const list = await store.top(50); const mine = await store.above(a.st.rp || 0);
-      return send(200, { me: { pos: mine + 1, rp: a.st.rp || 0 }, list: list.map((x, k) => ({ pos: k + 1, id: x.id === a.id ? 'me' : '', name: x.prof.name || 'لاعب', av: /^p:/.test(x.prof.av || '') ? x.prof.av : (x.prof.av && x.prof.av.length < 40000 ? x.prof.av : 'p:0'), flag: x.prof.flag, rp: x.st.rp || 0, vip: isVip(x), verified: !!x.verified, title: titleOf(x) })) }) }
+    if (url === '/api/top') { // (16 Dec, owner design 7 and 8) tabs: الكل (all) · الأصدقاء (friends) · ديوانيتي (diwan) · الكرام (kiram)
+      const tab = ['friends', 'diwan', 'kiram'].includes(body && body.tab) ? body.tab : 'all', w = kwWeek();
+      const row = (x, k) => ({ pos: k + 1, id: x.id === a.id ? 'me' : '', name: x.prof.name || 'لاعب', av: /^p:/.test(x.prof.av || '') ? x.prof.av : (x.prof.av && x.prof.av.length < 40000 ? x.prof.av : 'p:0'), flag: x.prof.flag, rp: x.st.rp || 0, vip: isVip(x), verified: !!x.verified, title: titleOf(x), gave: x.st.kw && x.st.kw.w === w ? x.st.kw.n : 0 });
+      const myGave = a.st.kw && a.st.kw.w === w ? a.st.kw.n : 0;
+      if (tab === 'kiram') { const list = await store.kiramTop(50, w); const pos = myGave > 0 ? (await store.kiramAbove(myGave, w)) + 1 : 0; return send(200, { tab, week: w, me: { pos, rp: a.st.rp || 0, gave: myGave }, list: list.map(row) }) }
+      if (tab !== 'all') { let ids = []; try { ids = tab === 'friends' ? require('./social').friendsOf(a.id) : require('./diwan').mates(a.id) } catch (e) {}
+        const set = [...new Set([a.id, ...ids])].slice(0, 300), accs = (await Promise.all(set.map(id => id === a.id ? a : store.byId(id)))).filter(Boolean).sort((x, y) => (y.st.rp || 0) - (x.st.rp || 0));
+        const pos = accs.findIndex(x => x.id === a.id) + 1; return send(200, { tab, me: { pos, rp: a.st.rp || 0, gave: myGave }, list: accs.slice(0, 50).map(row) }) }
+      const list = await store.top(50); const mine = await store.above(a.st.rp || 0);
+      return send(200, { tab, me: { pos: mine + 1, rp: a.st.rp || 0, gave: myGave }, list: list.map(row) }) }
 
     if (url === '/api/sync' && req.method === 'POST') return send(200, await sync(a, body));
     if (url === '/api/offline' && req.method === 'POST') return send(200, await offline(a, body));
@@ -517,4 +534,4 @@ async function http(req, res, url) {
 }
 async function withToken(token, fn) { const a0 = await load(token); if (!a0) return fn(null); return lockId(a0.id, async () => fn(await store.byId(a0.id))) } // load, change and save one account with nobody else writing it meanwhile
 const byId = async id => { await ready; return /^[0-9a-f]{12}$/.test(String(id)) ? store.byId(String(id)) : null };
-module.exports = { cupPrize, withToken, lockId, GIFT, _g: { verify: gVerify, signIn: gSignIn, setCerts: k => { GCERT = { at: Date.now(), keys: k } } }, byId, titleOf, SLAM_COST, spend, isVip, http, load, pub, me, warWon, gameOver, save, CAT, ready };
+module.exports = { kiramGift, cupPrize, withToken, lockId, GIFT, _g: { verify: gVerify, signIn: gSignIn, setCerts: k => { GCERT = { at: Date.now(), keys: k } } }, byId, titleOf, SLAM_COST, spend, isVip, http, load, pub, me, warWon, gameOver, save, CAT, ready };

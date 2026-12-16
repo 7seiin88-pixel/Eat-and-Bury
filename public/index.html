@@ -22405,4 +22405,46 @@ html.lh249me #h2Page>.mt16{display:none!important}
 </script>
 <style id="oc16">/* (16 Dec, tester r44/r45) a table in «عروض اليوم» / «مقترح لك» shows whole (its top seat was cut) */
 #shop .oc .pv .tshot{background-size:contain!important;background-position:center center!important;background-repeat:no-repeat!important}</style>
+<script id="top16">
+/* (16 Dec, owner design 7 and 8) «الأوائل»: tabs «الكل · الأصدقاء · ديوانيتي · الكرام», the first three on a podium, my rank card with the
+   way to the next rank, my own row held at the bottom; «الكرام» ranks by what each gave this week (gold notes and the table's gifts) */
+(function(){try{
+const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=n=>(+n||0).toLocaleString('en');
+let TW='all';try{TW=sessionStorage.getItem('eb-tw16')||'all'}catch(e){}
+const av=x=>{try{return typeof avInner==='function'?avInner(x):''}catch(e){return ''}};
+const ri=(rp,big)=>{try{return typeof rankIcon==='function'?rankIcon(rp,big):''}catch(e){return ''}};
+const rk=rp=>{try{return rankOf(rp)}catch(e){return {en:'',ar:'',min:0}}};
+window.h2Top=async function(p){
+  const tabs=[['all','Everyone','الكل'],['friends','Friends','الأصدقاء'],['diwan','My diwaniya','ديوانيتي'],['kiram','Generous','الكرام']];
+  const d=new Date(),end=new Date(d.getFullYear(),d.getMonth()+1,1),days=Math.ceil((end-d)/864e5),K=TW==='kiram';
+  p.innerHTML=`<div class="h2-head"><b>${LL('Top players','الأوائل')}</b><small>${K?LL('The generous: who gave most this week','الكرام: اللي أهدوا أكثر هالأسبوع'):LL(`Season ends in ${days} days`,`الموسم يخلص بعد ${days} يوم`)}</small></div>
+   <div class="tw16">${tabs.map(([k,e,a])=>`<button type="button" data-tw16="${k}" class="${TW===k?'on':''}">${LL(e,a)}</button>`).join('')}</div>
+   <div id="tp16" style="min-height:60vh"><div class="h2-load">…</div></div>`;
+  let r=null;try{r=await api('/api/top',{tab:TW})}catch(e){}
+  const box=document.getElementById('tp16');if(!box||!p.contains(box))return;
+  if(!r||!Array.isArray(r.list)){box.innerHTML=`<div class="dw-empty">${LL('No connection: try again soon','ما في اتصال، جرب بعد شوي')}</div>`;return}
+  const list=r.list,me=r.me||{},val=x=>K?(x.gave||0):(x.rp||0),ic=x=>K?'🎁':ri(x.rp||0);
+  const empty={friends:LL('Add your friends and you show up here together','ضيف ربعك وتطلعون هني مع بعض'),diwan:LL('Join a diwaniya to see its members here','ادخل ديوانية وتشوف ترتيب ربعك فيها'),kiram:LL('Nobody gave a gift this week yet. Your first one puts you on top!','ما أحد أهدى هالأسبوع للحين. أول هدية تحطك فوق!'),all:LL('No players yet','ما في لاعبين للحين')}[TW];
+  const pod=[1,0,2].filter(i=>i<list.length).map(i=>{const x=list[i];return `<div class="pd16 p${i+1}">${i===0?'<i class="cr">👑</i>':''}<span class="dw-av">${av(x)}</span><b class="${x.id==='me'?'me':''}">${esc(x.name)}</b><em>${ic(x)} ${N(val(x))}</em><div class="st">${i+1}</div></div>`}).join('');
+  const nx=(typeof RANKS2!=='undefined'?RANKS2:[]).find(q=>q.min>(me.rp||0)),lo=rk(me.rp||0).min||0,pc=nx?Math.max(4,Math.round(((me.rp||0)-lo)/Math.max(1,nx.min-lo)*100)):100;
+  const mine=K?'':`<div class="h2-card mn16">${ri(me.rp||0,'big')}<div class="t"><b>${me.pos?LL('Your place','ترتيبك')+': #'+me.pos:LL('Your place','ترتيبك')}</b><small>${N(me.rp)} ${LL('pts','نقطة')} · ${LL(rk(me.rp||0).en,rk(me.rp||0).ar)}</small><span class="bar"><i style="width:${pc}%"></i></span><small>${nx?LL(`${N(nx.min-(me.rp||0))} points to ${nx.en}`,`باقي ${N(nx.min-(me.rp||0))} نقطة لل${nx.ar}`):LL('You reached the top rank','وصلت أعلى رتبة')}</small></div></div>`;
+  const row=(x,pin)=>`<div class="tp-row ${x.id==='me'?'me':''} ${pin?'pin16':''}"><b class="tp-pos">${x.pos||'—'}</b><span class="dw-av">${av(x)}</span><div><b>${esc(x.name)}${x.vip?'<i class="vipb">VIP</i>':''}</b><small>${K?LL('gave this week','أهدى هالأسبوع'):LL(rk(x.rp||0).en,rk(x.rp||0).ar)}</small></div><em class="v16">${ic(x)} ${N(val(x))}</em></div>`;
+  const at=list.findIndex(x=>x.id==='me');
+  const pin=list.length&&(at<0||at>=10)?row({id:'me',pos:me.pos,rp:me.rp,gave:me.gave,name:(typeof MYPROF!=='undefined'&&MYPROF.name)||LL('You','أنت'),av:(typeof MYPROF!=='undefined'&&MYPROF.av)||''},true):'';
+  box.innerHTML=(list.length?`<div class="pod16">${pod}</div>`:`<div class="dw-empty">${empty}</div>`)+mine+(list.length>3?`<div class="tl16">${list.slice(3).map(x=>row(x)).join('')}</div>`:'')+(pin?`<div class="pinwrap16">${pin}</div>`:'')};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-tw16]');if(!t)return;TW=t.dataset.tw16;try{sessionStorage.setItem('eb-tw16',TW)}catch(x){}const p=document.getElementById('h2Page');if(p)h2Top(p)});
+const st=document.createElement('style');st.textContent=`.tw16{display:flex;gap:4px;margin:8px 0 12px;padding:4px;border-radius:999px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(217,178,92,.28)}
+.tw16 button{flex:1;height:38px;border:0;border-radius:999px;background:none;color:#e9d6ae;font:800 13.5px Cairo,Tahoma,sans-serif;cursor:pointer;white-space:nowrap}
+.tw16 button.on{color:#3a2208;background:linear-gradient(180deg,#f8e3a0,#e2bd5c 55%,#c9a04a)}
+.pod16{display:flex;align-items:flex-end;gap:8px;margin:6px 4px 12px}.pd16{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;font-family:Cairo,Tahoma,sans-serif}
+.pd16 .cr{font-style:normal;font-size:24px;line-height:1}.pd16 .dw-av{width:58px;height:58px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #c9ccd6}.pd16.p1 .dw-av{width:74px;height:74px;box-shadow:0 0 0 3px #e9c46a}.pd16.p3 .dw-av{box-shadow:0 0 0 3px #c88a5c}
+.pd16>b{color:#f4ead6;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pd16>b.me{color:#ffe08a}.pd16 em{font-style:normal;color:#ffe08a;font-weight:900;font-size:14px;display:flex;align-items:center;gap:3px}.pd16 em .rkic{transform:scale(.85)}
+.pd16 .st{width:100%;border-radius:10px 10px 4px 4px;display:grid;place-items:center;font:900 26px Cairo,Tahoma,sans-serif;color:rgba(42,22,6,.85)}.pd16.p1 .st{height:92px;background:linear-gradient(180deg,#ffe08c,#dba344)}.pd16.p2 .st{height:66px;background:linear-gradient(180deg,#eaedf4,#9ea6b8)}.pd16.p3 .st{height:50px;background:linear-gradient(180deg,#eb9e66,#9e5c33)}
+.mn16{align-items:center;gap:12px}.mn16 .t{display:flex;flex-direction:column;gap:3px;flex:1}.mn16 .bar{display:block;height:8px;border-radius:99px;background:rgba(0,0,0,.55);overflow:hidden}.mn16 .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c9962e,#ffe08a)}
+.tl16{border-radius:18px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px rgba(242,210,122,.18);margin-top:10px}.tp-row .v16{font-style:normal;color:#ffe08a;font-weight:900;margin-inline-start:auto;display:flex;align-items:center;gap:4px}
+.pinwrap16{position:sticky;bottom:8px;margin-top:10px;z-index:3}.tp-row.pin16{border-radius:16px;background:linear-gradient(180deg,#3a2016,#1e100a);box-shadow:0 0 0 1.5px #e2bd5c,0 8px 20px rgba(0,0,0,.5)}`;document.head.appendChild(st);
+}catch(e){try{console.error('top16',e)}catch(_){}}})();
+</script>
 </body></html>

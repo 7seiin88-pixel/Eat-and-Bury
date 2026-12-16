@@ -245,7 +245,8 @@ function onMessage2(c, { type, data = {}, rid }, past) {
         ACC.withToken(m.atoken, a => a && ACC.spend(a, ACC.SLAM_COST)).then(me => { if (!me) { m.broke = Date.now(); return } STATS.bump('fire'); STATS.bump('spent', ACC.SLAM_COST); send(clients.get(m.sid), 'me', me); }).catch(e => console.error('slam', e));
         return;
       }
-      if (data && data.a === 'gift') STATS.bump('gifts'); return r.game.act(m.seat, data || {});
+      if (data && data.a === 'gift') { STATS.bump('gifts'); if (m.atoken) ACC.kiramGift(m.atoken, String(data.id || '')).catch(e => console.error('kiram', e.message)) } // (16 Dec) «الكرام»: the giver's week
+      return r.game.act(m.seat, data || {});
     }
     // round 360 (app, 10 Dec): the public chat on the home page — everyone who has it open hears everyone; the last 50 lines are kept
     case 'gjoin': { c.gchat = true; return reply({ ok: true, list: GCHAT.slice(-50), n: clients.size }) } // r449 (owner 14 Dec: «المتصلين واحد») everyone connected to the game now, not only those with the chat open

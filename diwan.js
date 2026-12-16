@@ -163,4 +163,6 @@ async function http(req, res, url, body, live) {
 }
 // (15 Dec) the members of every diwaniya this player owns: the owner may gift them gold notes
 const ownedMembers = aid => { const out = new Set(); for (const d of all.values()) if (d.owner === aid) for (const id in d.members) if (id !== aid) out.add(id); return [...out] };
-module.exports = { ownedMembers, http, isMember, opened, played, recent: aid => Date.now() - (seen.get(aid) || 0) < 45000, name: id => (all.get(id) || {}).name || '' };
+// (16 Dec, the leaders' «ديوانيتي») everyone in any diwaniya I am in (me too)
+const mates = aid => { const out = new Set(); for (const d of all.values()) if (d.members[aid]) for (const id in d.members) out.add(id); return [...out] };
+module.exports = { mates, ownedMembers, http, isMember, opened, played, recent: aid => Date.now() - (seen.get(aid) || 0) < 45000, name: id => (all.get(id) || {}).name || '' };

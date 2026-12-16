@@ -1,0 +1,20 @@
+// «الأوائل» tabs: الكل · الأصدقاء · ديوانيتي · الكرام (what each gave this week)
+'use strict';
+process.env.TEST_MODE = 'on';
+const ACC = require('../accounts');
+let bad = 0; const ok = (c, m) => { console.log((c ? 'ok - ' : 'FAIL - ') + m); if (!c) bad++ };
+function call(url, token, body) { return new Promise(res => { const { Readable } = require('stream'); const req = Readable.from([body ? JSON.stringify(body) : '']); req.method = body ? 'POST' : 'GET'; req.headers = token ? { authorization: 'Bearer ' + token } : {}; req.socket = {}; ACC.http(req, { writeHead() {}, end(s) { try { res(JSON.parse(s)) } catch (e) { res(s) } }, setHeader() {} }, url) }) }
+(async () => {
+  await ACC.ready; const A = (await call('/api/guest', null, {})).token, B = (await call('/api/guest', null, {})).token;
+  await ACC.kiramGift(A, 'crown'); await ACC.kiramGift(A, 'tea'); await ACC.kiramGift(B, 'agal'); await ACC.kiramGift(B, 'nosuch');
+  const k = await call('/api/top', A, { tab: 'kiram' });
+  ok(k.tab === 'kiram' && k.me.gave === 240 && k.me.pos >= 1, `A gave 240 this week (crown 200 + tea 40), place ${k.me.pos}`);
+  const ia = k.list.findIndex(x => x.id === 'me'), b = await call('/api/top', B, { tab: 'kiram' });
+  ok(b.me.gave === 60 && b.me.pos > k.me.pos, `B gave 60 and stands below A (${b.me.pos} > ${k.me.pos}); unknown gift ids count nothing`);
+  ok(ia >= 0 && k.list[ia].gave === 240, 'A is in the list with what he gave');
+  const f = await call('/api/top', A, { tab: 'friends' }); ok(f.tab === 'friends' && f.list.length >= 1 && f.list.some(x => x.id === 'me') && f.me.pos >= 1, 'friends: me among my friends');
+  const d = await call('/api/top', A, { tab: 'diwan' }); ok(d.tab === 'diwan' && d.list.some(x => x.id === 'me'), 'diwan: me among my diwaniyas');
+  const all = await call('/api/top', A, {}); ok(all.tab === 'all' && all.list.length > 0 && all.me.pos >= 1, 'all: the season as before');
+  const all2 = await call('/api/top', A); ok(all2.tab === 'all' && Array.isArray(all2.list), 'a GET (the app before this) still gets the list');
+  console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0)
+})();
