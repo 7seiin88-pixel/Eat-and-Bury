@@ -11705,7 +11705,8 @@ function boostHTML(){const n=(typeof WAL!=='undefined'&&WAL.boost)||0;
   return n>0?`<div class="s120b on">⚡ ${L(`Double points: ${n} game${n>1?'s':''} left`,`مضاعف النقاط شغّال: باقي ${n===1?'قيم واحد':n===2?'قيمين':n+(n<=10?' لعبات':' لعبة')}`)}</div>`
     :`<button type="button" class="s120b" data-boost="1">⚡ ${L(`Double your points for ${BOOST.games} games`,`ضاعف نقاطك لـ${BOOST.games} لعبات`)} · <i class="cn"></i>${BOOST.cost}</button>`}
 function panel(n){try{const sheet=document.getElementById('overSheet'),ov=document.getElementById('over');if(!sheet||!ov||ov.hidden)return false;const g=n.game||null;
-  const rp=g?g.rp:0,xp=g?g.xp:n.xp,rup=g?g.prize:n.offline,boosted=g?g.boosted:n.boosted,ranked=!!(g&&g.ranked);
+  const more=(n.ach||[]).reduce((t,x)=>t+(+x.r||0),0)+(n.lvup||[]).reduce((t,x)=>t+(+x.r||0),0);/* (16 Dec, Hussain) the rupees box is all the game gave: the prize, the new achievements, a new level */
+  const rp=g?g.rp:0,xp=g?g.xp:n.xp,rup0=g?g.prize:n.offline,rup=rup0==null&&!more?null:(+rup0||0)+more,boosted=g?g.boosted:n.boosted,ranked=!!(g&&g.ranked);
   const cur=MYPROF.rp||0,rk=rankOf(cur),ix=RANKS2.indexOf(rk),nx=RANKS2[ix+1],pct=nx?Math.max(3,Math.min(100,Math.round((cur-rk.min)/(nx.min-rk.min)*100))):100;
   const lv=levelOf(MYPROF.xp||0),l0=lvStart(lv),l1=lvStart(lv+1),lp=Math.max(3,Math.min(100,Math.round(((MYPROF.xp||0)-l0)/(l1-l0)*100)));
   const ach=(n.ach||[]).map(x=>ACH.find(a=>a.id===x.id)).filter(Boolean);
