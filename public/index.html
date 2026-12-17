@@ -23282,4 +23282,31 @@ function place(){try{const bg=document.querySelector('#home .hm-bg'),go=document
   const v=x+'|'+y+'|'+ss;if(bg.dataset.st18===v)return;bg.dataset.st18=v;bg.style.setProperty('--sx18',x+'px');bg.style.setProperty('--sy18',y+'px');bg.style.setProperty('--ss18',ss+'px');bg.classList.add('st18')}catch(e){}}
 setInterval(place,500);addEventListener('resize',()=>setTimeout(place,120))})();
 </script>
+<script id="fill18js">
+/* (18 Dec, owner: «العناصر داخل مربعات لازم تتكبر وتتجمل حت في العروض… والي داخل ملفي في اغراضي») what is drawn inside a box
+   fills it: the offers' and the shop's pictures, the war counters, the things I wear in «أغراضي» — each grown (never shrunk) till it
+   takes about three quarters of its box, on every screen; a soft gold light behind it */
+(()=>{if(window.__nofill18)return;
+const st=document.createElement('style');st.textContent=`
+#shop .of337 .pv{height:auto!important;aspect-ratio:2/1;min-height:54px;max-height:118px}
+#shop .of337 .pv .tshot{background-color:transparent!important}
+html:not(.lh249) #shop .of337 .pv{aspect-ratio:1.25/1}
+#shop .of337 .pv,#shop .hnd,.ms-sl>i{background:radial-gradient(60% 60% at 50% 50%,rgba(242,210,122,.16),rgba(242,210,122,0) 70%),#140908!important}
+.ms-sl>i b{font-size:inherit!important;line-height:1!important}
+.ms-sl>i{display:flex!important;align-items:center;justify-content:center;border-radius:12px;width:100%;box-sizing:border-box}
+.ms-sl>i{height:clamp(58px,12vh,110px)!important}
+html.lh249.lh249me body #h2Page>.p16-card.p16-card{zoom:1!important}   /* (18 Dec) zoomed in a grid its row came out shorter than the card: the «أغراضي» title went under it */
+`;document.head.appendChild(st);
+const SEL='#shop .of337 .pv,#shop .hnd,.ms-sl>i';
+function fit(){try{document.querySelectorAll(SEL).forEach(box=>{if(!box.offsetWidth)return;const k=box.firstElementChild;if(!k)return;
+  const B=box.getBoundingClientRect(),z0=parseFloat(k.dataset.z18||'1')||1;let K=k.getBoundingClientRect();
+  /* a wrapper as wide as the box: what counts is the drawing inside it */
+  if(!K.width||!K.height||K.width>=B.width*.9&&K.height<B.height*.9||K.height>=B.height*.9&&K.width<B.width*.9){let l=1e9,t=1e9,r=-1e9,bo=-1e9;k.querySelectorAll('*').forEach(e=>{if(e.children.length&&e.tagName!=='svg')return;if(e.closest('svg')&&e.tagName!=='svg')return;const q=e.getBoundingClientRect();if(q.width<2||q.height<2)return;l=Math.min(l,q.left);t=Math.min(t,q.top);r=Math.max(r,q.right);bo=Math.max(bo,q.bottom)});if(r>l&&bo>t)K={width:r-l,height:bo-t}}
+  if(!K.width||!K.height)return;const w=K.width/z0,h=K.height/z0;if(w>=B.width*.9&&h>=B.height*.9){return}    /* a full-box picture (a table) is left as it is */
+  const want=Math.min(B.width*.78/w,B.height*.74/h),z=Math.max(1,Math.min(3,want));if(Math.abs(z-z0)<.04)return;
+  k.style.zoom=z.toFixed(2);k.dataset.z18=z.toFixed(2)})}catch(e){}}
+function gap(){try{const c=document.querySelector('html.lh249me #h2Page>.p16-card');if(!c||!c.offsetWidth)return;let n=c.nextElementSibling;while(n&&!n.getBoundingClientRect().height)n=n.nextElementSibling;if(!n)return;
+  const cur=parseFloat(n.style.marginTop)||0,ov=c.getBoundingClientRect().bottom+12-(n.getBoundingClientRect().top-cur);const want=Math.max(0,Math.round(ov));if(Math.abs(want-cur)>1)n.style.setProperty('margin-top',want+'px','important')}catch(e){}}   /* the season card never covers the «أغراضي» title under it (sideways) */
+setInterval(()=>{fit();gap()},400);addEventListener('resize',()=>setTimeout(fit,150))})();
+</script>
 </body></html>
