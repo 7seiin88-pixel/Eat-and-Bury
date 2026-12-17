@@ -19097,6 +19097,7 @@ html.up410.lh249.lh249home body #h2Page>.how157,html.up410.lh249.lh249home body 
 html.up410.lh249.lh249home body #h2Page>.how157{justify-self:start!important}html.up410.lh249.lh249home body #h2Page>.mode145{justify-self:end!important}
 html.up410.lh249.lh249home body #h2Page>.h2-rank{width:100%!important}
 /* 1-12 (owner, twice: the bar on the left is still big; on the Mac it was 109px wide because the bar grows with the screen): one slim size on every sideways screen */html.up410.lh249 body .h2-tabs>*{zoom:1!important}html.up410.lh249 body .h2-tabs button{width:62px!important}html.up410.lh249 body .h2-tabs{padding:8px 6px!important;zoom:min(var(--hz,1),.92)!important}
+/* (18 Dec, owner: «موضوع البار لازم يتعدل بكل الصفحات») the same slim bar on every sideways page, not only the home */html.lh249 body .h2-tabs.h2-tabs>*{zoom:1!important}html.lh249 body .h2-tabs.h2-tabs button{width:62px!important}html.lh249 body .h2-tabs.h2-tabs{padding:8px 6px!important;zoom:min(var(--hz,1),.92)!important}
 `;document.head.appendChild(st)}catch(e){}
 // ===================== round 305: the upright home page always fits the screen, so it never scrolls or slides under the bar.
 // When the page is taller than its box, its rows are zoomed down together (widths stay full). Sideways and other tabs untouched.
@@ -20467,6 +20468,11 @@ html.r430 #seats .pilebox.nocard135>span{visibility:hidden!important}
   const de0=document.documentElement,vm=document.querySelector('meta[name=viewport]'),VM0=vm?vm.content:'';
   const tablet=()=>Math.min(screen.width,screen.height)>=600&&(matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches||(navigator.maxTouchPoints||0)>1);
   const fitBig=()=>{if(!vm||window.__no430big)return;const portrait=screen.height>screen.width;
+    /* (18 Dec, owner: «ايباد ١٣ … الاونلاين الزر صغير والبار صغير… كل شاشه تاخذ مقاس صح… بكل الصفحات») a big sideways screen (iPads):
+       the opened Duo's sideways layout, enlarged — every page and the table laid out 640 high and as wide as the screen's shape
+       gives (iPad 13 ≈ 853, iPad mini ≈ 975), the browser scales it to the screen, as the upright iPads already are */
+    if(!portrait&&tablet()&&Math.min(screen.width,screen.height)>700&&!window.__nobigland){const LW=Math.round(640*innerWidth/innerHeight),wl='width='+LW+',user-scalable=no,viewport-fit=cover';if(vm.content!==wl)vm.content=wl;de0.classList.remove('big430');de0.classList.add('bigland');return}
+    de0.classList.remove('bigland');
     if(!(portrait&&tablet())){if(vm.content!==VM0)vm.content=VM0;de0.classList.remove('big430');return}
     const PW=Math.round(716*innerWidth/innerHeight),want='width='+PW+',user-scalable=no,viewport-fit=cover';
     if(vm.content!==want)vm.content=want;de0.classList.add('big430')};
@@ -23265,5 +23271,15 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const mx=+i.getAttribute('maxlength')||200;if((i.value+b.dataset.f17).length<=mx){i.value+=b.dataset.f17;i.dispatchEvent(new Event('input',{bubbles:true}))}try{i.focus()}catch(x){}},true);
 setTimeout(()=>{tile();join()},1500);
 })();
+</script>
+<script id="st18js">
+/* (18 Dec, owner: «النجمه لازم تكون بالنص حق كل الشاشات وتكبر عل اساس كبر الشاشه») the home's gold star is drawn round the «العب أونلاين»
+   button on every screen (sideways it stood at the page's middle, away from the button), 3.17 times the button as on the phone */
+(()=>{if(window.__nost18)return;const st=document.createElement('style');st.textContent='html body #home .hm-bg.st18::after{background-position:var(--sx18) var(--sy18)!important;background-size:var(--ss18) auto!important}';document.head.appendChild(st);
+function place(){try{const bg=document.querySelector('#home .hm-bg'),go=document.querySelector('#home [data-h145=quick]');if(!bg||!go||!go.offsetWidth){if(bg)bg.classList.remove('st18');return}
+  const a=getComputedStyle(bg,'::after'),B=bg.getBoundingClientRect(),G=go.getBoundingClientRect(),l=B.left+(parseFloat(a.left)||0),t=B.top+(parseFloat(a.top)||0);
+  const ss=Math.round(Math.max(G.width,G.height)*3.17),x=Math.round(G.left+G.width/2-l-ss/2),y=Math.round(G.top+G.height/2-t-ss/2);
+  const v=x+'|'+y+'|'+ss;if(bg.dataset.st18===v)return;bg.dataset.st18=v;bg.style.setProperty('--sx18',x+'px');bg.style.setProperty('--sy18',y+'px');bg.style.setProperty('--ss18',ss+'px');bg.classList.add('st18')}catch(e){}}
+setInterval(place,500);addEventListener('resize',()=>setTimeout(place,120))})();
 </script>
 </body></html>
