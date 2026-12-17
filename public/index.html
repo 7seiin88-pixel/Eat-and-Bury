@@ -20465,7 +20465,7 @@ html.r430 #seats .pilebox.nocard135>span{visibility:hidden!important}
   /* big upright screens (iPads, the opened Duo): the phone's own layout, enlarged — the page is laid out 716 high and as wide as
      the screen's shape gives (iPad 13 ≈ 558, Duo 574) and the browser scales it to the screen (owner's rule 3, 3 Dec) */
   const de0=document.documentElement,vm=document.querySelector('meta[name=viewport]'),VM0=vm?vm.content:'';
-  const tablet=()=>Math.min(screen.width,screen.height)>=600&&matchMedia('(pointer:coarse)').matches;
+  const tablet=()=>Math.min(screen.width,screen.height)>=600&&(matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches||(navigator.maxTouchPoints||0)>1);
   const fitBig=()=>{if(!vm||window.__no430big)return;const portrait=screen.height>screen.width;
     if(!(portrait&&tablet())){if(vm.content!==VM0)vm.content=VM0;de0.classList.remove('big430');return}
     const PW=Math.round(716*innerWidth/innerHeight),want='width='+PW+',user-scalable=no,viewport-fit=cover';
@@ -20552,7 +20552,7 @@ html.cut429 body #war{translate:calc((var(--bk,1) - 1) * 50% + var(--wlx273,0px)
     de.classList.toggle('cut429',!!on);if(!on){box.innerHTML='';return}
     let h='';
     if(held){h=held.fire?`<div class="m429 b429 f429">${FLAME}<b>${L('Fire!','نار!')}</b></div>`:`<div class="m429 b429" data-a="f">${SW}<b>${L('Cut','اقطع')}</b></div><div class="p429" data-a="f">${FLAME}${L('Press again = fire','اضغط ثاني = نار')}<i>${cost()}</i></div>`}
-    else{const big=nat||jk;h=`<div class="m429 b429" data-c="${big.id}">${SW}<b>${L('Cut','اقطع')}</b></div>`+(nat&&jk?`<div class="m429 j429" data-c="${jk.id}"><span class="mc">${cardHTML(jk,'mini')}</span><b>${L('Joker','جوكر')}</b></div>`:'')}
+    else{const big=nat||jk;h=`<div class="m429 b429 o17" data-c="${big.id}">${FLAME}<b>${L('Cut','اقطع')}</b><small>${big.r==='JK'?L('joker','بالجوكر'):L('with ','بالـ')+lab(big)}</small></div><div class="h17">${L('2 taps','ضغطتين')} 🔥</div>`+(nat&&jk?`<div class="m429 j429" data-c="${jk.id}"><span class="mc">${cardHTML(jk,'mini')}</span><b>${L('Joker','جوكر')}</b></div>`:'')}
     if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}place()}catch(e){try{console.error('r429',e)}catch(_){}}}
   const act=e=>{const t=e.target.closest('#cut429 [data-c],#cut429 [data-a],#cut429 [data-lj]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
     if(t.dataset.lj){const pl=document.querySelector('#actions button.pill[data-int="'+t.dataset.lj+'"]');if(pl)pl.click();return}
@@ -23017,6 +23017,55 @@ document.addEventListener('click',e=>{const t=e.target;
 function cards(){try{document.querySelectorAll('#roomsBox [data-rm-watch]').forEach(g=>{const code=g.dataset.rmWatch;if(g.parentElement.querySelector('[data-wch22]'))return;const b=document.createElement('button');b.type='button';b.className='wch22c';b.dataset.wch22=code;b.textContent='💬 '+LL("Watchers' chat",'شات المتفرجين');g.before(b)})}catch(e){}}
 setInterval(()=>{try{cards();const w=typeof amWatch==='function'&&amWatch();if(w&&!was){NET.wchat=[];unread=0;ui();pull();if(window.__wch22Open&&Date.now()-window.__wch22Open<20000){window.__wch22Open=0;show(true)}}
   if(!w&&was){show(false);NET.wchat=[]}was=w;if(w)ui()}catch(e){}},500);
+})();
+</script>
+<script id="tb17">
+// (17 Dec, owner: «قياسات الطاولة واللاعبين مو نفس الابليكيشن … قرص اللاعب والكبسولة … اقطع قديم … الأزرار ترتيبها مو نفس الابليكيشن …
+// عداد الورق مقصوص … عداد الحرب اليديد») the web table in the app's look (the Apple table of 6 Dec, as the app shows it now):
+// round glass buttons with a gold rim, one dark score capsule, player rings gold with a thin team line, ivory name capsules with a
+// gold rim, the deck number in a dark capsule, ×N coins as glass discs, the war counter a glass capsule with a gold rim, the cut
+// button orange. Only how things look; nothing of the game changes. window.__notb17 turns it off.
+(()=>{if(window.__notb17)return;
+const st=document.createElement('style');st.id='tb17s';st.textContent=`
+html.r430 body .topbar .gbtn:not(#slamBtn):not(#giftBtn):not(#chatBtn):not(#micBtn),html.r430.land205 body .gbtn:not(#slamBtn):not(#giftBtn):not(#chatBtn):not(#micBtn){border-radius:50%!important;aspect-ratio:1/1;background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),linear-gradient(180deg,#2a1912,#120a08)!important;box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 2px rgba(255,255,255,.22),0 3px 8px rgba(0,0,0,.45)!important;border:0!important}
+html.r430 body .topbar .gbtn:not(#slamBtn) span,html.r430.land205 body .gbtn:not(#slamBtn):not(#giftBtn):not(#chatBtn):not(#micBtn) span{display:none!important}
+html.r430 body .topbar button#exitBtn.gbtn.gbtn,html.r430.land205 body button#exitBtn.gbtn.gbtn{border-radius:50%!important;background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),linear-gradient(180deg,#2a1912,#120a08)!important;box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 2px rgba(255,255,255,.22),0 3px 8px rgba(0,0,0,.45)!important;color:#ff8f7a!important}
+#sc17{position:absolute;z-index:0;pointer-events:none;border-radius:99px;background:linear-gradient(180deg,rgba(44,26,18,.92),rgba(14,8,6,.95));box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 2px rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.4)}
+html.r430 body .topbar .sc379{position:relative;z-index:1}
+html.r430 body #seats .seat.tmf275 .tilewrap{box-shadow:0 0 0 calc(var(--tile,70px)*.04) #d6b35a,0 0 0 calc(var(--tile,70px)*.065) #2f8cff,0 2px 6px rgba(0,0,0,.45)!important}
+html.r430 body #seats .seat.tme275 .tilewrap{box-shadow:0 0 0 calc(var(--tile,70px)*.04) #d6b35a,0 0 0 calc(var(--tile,70px)*.065) #e2453a,0 2px 6px rgba(0,0,0,.45)!important}
+html.r430 body #seats .seat:not(.tmf275):not(.tme275) .tilewrap{box-shadow:0 0 0 calc(var(--tile,70px)*.045) #d6b35a,0 2px 6px rgba(0,0,0,.45)!important}
+html.r430 body #seats .seat.seat .who .tile.tile,html.r430 body #seats .seat.seat .who .avatar.avatar{box-shadow:0 0 0 2.6px #d6b35a,0 0 0 3.8px var(--tm17,#7a5a20),0 2px 6px rgba(0,0,0,.45)!important}
+html.r430 body #seats .seat.tmf275{--tm17:#2f8cff}html.r430 body #seats .seat.tme275{--tm17:#e2453a}
+html.r430 body #seats .seat.seat .who .name.nm174 .nm379.nm379{background:linear-gradient(180deg,#fbf3e2,#efe2c4)!important;color:#2a1706!important;border:0!important;box-shadow:0 0 0 1.3px #c9a44c,0 0 0 2.2px rgba(60,36,10,.55),0 2px 4px rgba(0,0,0,.35)!important;font-weight:900!important}
+html.r430 body #seats .seat .name .nm379{background:linear-gradient(180deg,#fbf3e2,#efe2c4)!important;color:#2a1706!important;box-shadow:0 0 0 1.3px #c9a44c,0 2px 4px rgba(0,0,0,.35)!important;border:0!important;font-weight:900!important}
+html.r430 body #drawrow .dcnt{background:linear-gradient(180deg,#1e120c,#0c0604)!important;box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 1px rgba(255,255,255,.15)!important;border:0!important;border-radius:99px!important;padding:1px 9px!important;min-width:40px;height:auto!important;display:flex!important;justify-content:center;align-items:center}
+html.r430 body #drawrow .dcnt b{font:900 15px/1.25 Georgia,'Times New Roman',serif!important;color:#f4e6c4!important;letter-spacing:.3px}
+html.r430.big430 body #drawrow .dcnt b{font-size:17px!important}
+html.r430 body .pilebox .card,html.r430 body #ground .card{overflow:visible!important}
+html.r430 body .card .count{background:radial-gradient(circle at 50% 30%,#4a3618,#160d06 70%)!important;color:#f6dc8c!important;box-shadow:0 0 0 1.2px #c9a44c,0 1px 3px rgba(0,0,0,.5)!important;font:900 10.5px/16px Georgia,serif!important;min-width:16px;height:16px;padding:0 4px!important;text-align:center;white-space:nowrap}
+html.r430 body #war{background:linear-gradient(180deg,rgba(46,26,16,.94),rgba(12,6,4,.95))!important;box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 2px rgba(255,255,255,.15),0 4px 12px rgba(0,0,0,.5)!important;border:0!important;border-radius:99px!important}
+html.r430 body #war .wt{color:#fbf0d2!important}html.r430 body #war .ws{color:#d8c49a!important}
+#cut429 .b429.o17{background:radial-gradient(circle at 50% 40%,#ff9a3c 0,#f05a1f 45%,#b8300f 80%,#7a1e08 100%)!important;color:#fff!important;box-shadow:0 0 0 2.5px #ffd35a,0 0 0 4px #7a2a08,0 0 16px 5px rgba(255,110,30,.55),inset 0 2px 3px rgba(255,255,255,.3)!important}
+#cut429 .b429.o17 svg{width:20px!important;height:20px!important;margin:0 0 1px!important}
+#cut429 .b429.o17 b{font:900 13px/1 Cairo,Tajawal,Tahoma,sans-serif!important;margin:0!important}
+#cut429 .b429.o17 small{font:800 10.5px/1.1 Cairo,Tajawal,Tahoma,sans-serif;opacity:.95}
+#cut429 .h17{position:absolute;height:22px;padding:0 9px;border-radius:99px;display:flex;align-items:center;gap:3px;white-space:nowrap;color:#f6dc8c;font:800 11px/1 Cairo,Tajawal,Tahoma,sans-serif;background:rgba(14,8,6,.85);box-shadow:0 0 0 1px rgba(201,164,76,.7);pointer-events:none;direction:rtl}
+.ms-sl i{height:clamp(46px,7vw,74px)!important;font-size:clamp(28px,4.4vw,50px)!important}
+.ms-sl i svg,.ms-sl i img{width:clamp(30px,5.6vw,66px)!important;height:auto!important;max-height:100%}
+.ms-sl i .tprev{width:clamp(40px,7vw,80px)!important;height:clamp(30px,5vw,58px)!important}
+`;document.head.appendChild(st);
+function score(){try{const tb=document.querySelector('.topbar');const a=document.querySelector('.topbar .sc379.k0'),b=document.querySelector('.topbar .sc379.k1');let c=document.getElementById('sc17');
+  if(!document.documentElement.classList.contains('r430')||!tb||!a||!b||!a.offsetWidth){if(c)c.remove();return}
+  if(!c){c=document.createElement('div');c.id='sc17';tb.appendChild(c)}const T=tb.getBoundingClientRect(),A=a.getBoundingClientRect(),B=b.getBoundingClientRect();
+  const l=Math.min(A.left,B.left)-9,r=Math.max(A.right,B.right)+9,t=Math.min(A.top,B.top)-3,bt=Math.max(A.bottom,B.bottom)+3;
+  const css=`left:${(l-T.left).toFixed(1)}px;top:${(t-T.top).toFixed(1)}px;width:${(r-l).toFixed(1)}px;height:${(bt-t).toFixed(1)}px`;if(c.dataset.c!==css){c.dataset.c=css;c.style.cssText=css}}catch(e){}}
+function hint(){try{const b=document.querySelector('#cut429 .b429.o17'),h=document.querySelector('#cut429 .h17');if(!b||!h)return;const r=b.getBoundingClientRect(),z=parseFloat(b.style.zoom)||1;h.style.zoom=z;
+  let x=r.right+8;const w=h.getBoundingClientRect().width;if(x+w>innerWidth-6)x=r.left-8-w;h.style.left=(x/z)+'px';h.style.top=((r.top+r.height/2-11*z)/z)+'px'}catch(e){}}
+function round(){try{if(!document.documentElement.classList.contains('r430'))return;document.querySelectorAll('#seats .nm379').forEach(n=>{const v='0 0 0 1.3px #c9a44c,0 0 0 2.2px rgba(60,36,10,.55),0 2px 4px rgba(0,0,0,.35)';if(n.style.getPropertyValue('box-shadow')!==v){n.style.setProperty('box-shadow',v,'important');n.style.setProperty('border-color','transparent','important')}});document.querySelectorAll('.topbar .gbtn,#app .gbtn').forEach(b=>{if(/^(slamBtn|giftBtn|chatBtn|micBtn)$/.test(b.id)||!b.offsetWidth)return;
+  if(b.style.getPropertyValue('border-radius')&&b.style.getPropertyValue('border-radius')!=='50%')b.style.setProperty('border-radius','50%','important');
+  const w=parseFloat(b.style.getPropertyValue('width')),h=parseFloat(b.style.getPropertyValue('height'));if(w&&h&&Math.abs(w-h)>.5){const m=Math.min(w,h)+'px';b.style.setProperty('width',m,'important');b.style.setProperty('height',m,'important')}})}catch(e){}}
+setInterval(()=>{score();hint();round()},250);addEventListener('resize',()=>setTimeout(score,200));
 })();
 </script>
 </body></html>
