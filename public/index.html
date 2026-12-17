@@ -2876,7 +2876,7 @@ function fitSeats(){const st=document.querySelector('.stage');if(!st||!S)return;
     // measure every seat first, then move them all: reading after each move forced the browser to lay the page out again and again
     const moves=[];document.querySelectorAll('.seat[data-seat]').forEach(s=>{if(s.dataset.seat==='0')return;const tw=s.querySelector('.tilewrap');if(!tw)return;const r=tw.getBoundingClientRect();if(!r.width)return;
       const ox=+(s.dataset.ox||0),oy=+(s.dataset.oy||0),cx=r.left+r.width/2-ox,cy=r.top+r.height/2-oy;let nx=ox,ny=oy;
-      if(s.classList.contains('s-left')||s.classList.contains('s-right')){const K=innerWidth>innerHeight?.31:.25,k=s.classList.contains('hi')?-K:s.classList.contains('lo')?K:(!window.__not422&&document.documentElement.classList.contains('n419')&&rr.height>rr.width*1.2?-.18/* 1-12 (owner, Galaxy in full screen: a long empty stretch above the players): on a tall phone table with four players the two side players stand above the middle, and the middle cards take the free room under them, in one row. window.__not422 switches it off. */:0);ny=ry+rr.height*k-cy;
+      if(s.classList.contains('s-left')||s.classList.contains('s-right')){const K=innerWidth>innerHeight?.31:.25,k=s.classList.contains('hi')?-K:s.classList.contains('lo')?K:(!window.__not422&&!window.__seat17&&document.documentElement.classList.contains('n419')&&rr.height>rr.width*1.2?-.18/* 1-12 (owner, Galaxy in full screen: a long empty stretch above the players): on a tall phone table with four players the two side players stand above the middle, and the middle cards take the free room under them, in one row. window.__not422 switches it off. */:0);ny=ry+rr.height*k-cy;
         // round 254: six players sideways (iPad, Mac, iPhone Duo): the two lower side players sat so low that their names and pile numbers were cut by the table's edge. A lower seat now stops where its lowest part (name, pile number) still shows whole.
         if(s.classList.contains('lo'))try{let bot=r.bottom;s.querySelectorAll('.who .name,.pilebox,.pilebox .count,.pilebox>span,.tags').forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.bottom>bot)bot=q.bottom});let lim=sr.bottom-5;
           // round 272: sideways the lower side players also stop above your own pile (and its joker mark) and above the fire / gifts buttons, which rise over the table's edge on the iPhone Duo. Never lifted by more than a third of the picture.
@@ -20322,7 +20322,7 @@ window.__FELT='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQ
     }
   }
   // the draw pile's count stands on the table's gold edge: a solid dark fill and a gold ring keep it apart from it
-  function deck() { const e = document.querySelector('.drawrow .dcnt'); if (!e || document.querySelector('.drawrow.low')) return; set(e, 'background', '#120a08'); set(e, 'box-shadow', '0 0 0 1.2px #c9a44c') }
+  function deck() { const e = document.querySelector('.drawrow .dcnt'); if (!e || document.querySelector('.drawrow.low')) return; set(e, 'background', 'linear-gradient(180deg,#3b2611 0%,#1a0f07 55%,#120a05 100%)'); set(e, 'box-shadow', '0 0 0 1.5px #e3c271,0 0 7px rgba(214,179,90,.45),inset 0 1px 1px rgba(255,255,255,.22),0 3px 5px rgba(0,0,0,.6)') }   // (17 Dec) the app's count capsule (Art.deckPill): dark glass, gold rim and glow
   // the ×N coin on a side player's pile stands 5 up and 5 out (away from the card), so the card's corner shows (owner, 4 Dec, option B)
   function coins() { [['s-right', -1], ['s-left', 1]].forEach(([c, sgn]) => { document.querySelectorAll('#seats .seat.' + c + ' .count').forEach(e => set(e, 'translate', (sgn * 5) + 'px -5px')) }) }
   // the table's corner marks: the page paints one ┌ picture in all four corners of the cloth (.field's first four background
@@ -20377,7 +20377,7 @@ window.__FELT='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQ
     if (f && B.every(b => b)) {
       // (owner 5 Dec) gifts, chat and mic go up to the free top-right corner (where the web's lamp hung), bigger; fire stays
       // alone under the cloth, right of my hand, bigger too
-      const [fire, gift, chat, mic] = B, H = Math.round(Math.max(54, Math.min(64, box(f).top * .4))), W = Math.round(H * 1.08), G = 6, top = Math.max(4, (box(f).top - H) / 2);   // (17 Dec, owner: «حجمها مو نفس التطبيق») a big iPad's room over the cloth gives them the app's bigger size; a small screen keeps 58x54
+      const [fire, gift, chat, mic] = B, H = Math.round(Math.max(54, Math.min(78, box(f).top * .5))), W = Math.round(H * (H > 60 ? 1.15 : 1.08)), G = 6, top = Math.max(4, (box(f).top - H) / 2);   // (17 Dec, owner: «حجمها مو نفس التطبيق») a big iPad's room over the cloth gives them the app's bigger size; a small screen keeps 58x54
       [gift, chat, mic].forEach((e, i) => { e.style.removeProperty('translate'); for (const [k, v] of [['width', W], ['min-width', W], ['max-width', W], ['height', H]]) set(e, k, v + 'px') });
       const place = (e, x, y) => { e.style.removeProperty('translate'); for (let k = 0; k < 3; k++) { const r = box(e), t = (getComputedStyle(e).translate || '0 0').split(' ').map(parseFloat); set(e, 'translate', ((t[0] || 0) + x - r.left) + 'px ' + ((t[1] || 0) + y - r.top) + 'px') } };
       [gift, chat, mic].forEach((e, i) => place(e, innerWidth - 4 - (3 - i) * W - (2 - i) * G, top));
@@ -20385,7 +20385,7 @@ window.__FELT='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQ
       // the fire keeps the web's own shape and is shown 1.35 times as big as a whole (5 Dec: stretched it looked cheap)
       fire.style.removeProperty('translate'); set(fire, 'scale', '1.35'); set(fire, 'transform-origin', '50% 50%');
       { const r = box(fire); place(fire, (hr + innerWidth) / 2 - r.width / 2, innerHeight - 6 - r.height) }
-      [gift, chat, mic].forEach(e => { const sv = e.querySelector('svg'); if (sv) set(sv, 'scale', '1.6') });
+      [gift, chat, mic].forEach(e => { const sv = e.querySelector('svg'); if (sv) set(sv, 'scale', String(+(1.6 * H / 54).toFixed(2))) });
       // any theme's decoration that would sit under or touch the three buttons up there is taken away (the gold lamp of the
       // house theme, and whatever another theme hangs in that corner) — owner 5 Dec
       const R = [gift, chat, mic].map(box), hit = q => R.some(r => q.left < r.right + 6 && q.right > r.left - 6 && q.top < r.bottom + 6 && q.bottom > r.top - 6);
@@ -22646,7 +22646,7 @@ setInterval(pills,600);
 const st=document.createElement('style');st.textContent=`.lbseat .rd3{display:block;width:max-content;margin:2px auto 0;padding:0 7px;border-radius:99px;font:900 9.5px/16px Cairo,Tahoma,sans-serif;background:#85e69a;color:#1f5229}.lbseat .rd3.away{background:rgba(0,0,0,.5);color:#f3cf73;box-shadow:inset 0 0 0 1px rgba(243,207,115,.6)}`;document.head.appendChild(st);
 }catch(e){try{console.error('rdy3',e)}catch(_){}}})();
 </script>
-<script id="mk2">
+<script id="mk2rooms">
 // ===================== (16 Dec, design 2) «سوّ غرفة جديدة» in one step: the kind of game, how to call your friends, your friends online
 // (tap to pick), then «سوّ الغرفة وادعهم» — the room is made, set, the picked friends get the invite, and the chosen way opens =====================
 (function(){try{
@@ -23035,13 +23035,13 @@ html.r430 body .topbar .sc379{position:relative;z-index:1}
 html.r430 body #seats .seat.tmf275 .tilewrap{box-shadow:0 0 0 calc(var(--tile,70px)*.04) #d6b35a,0 0 0 calc(var(--tile,70px)*.065) #2f8cff,0 2px 6px rgba(0,0,0,.45)!important}
 html.r430 body #seats .seat.tme275 .tilewrap{box-shadow:0 0 0 calc(var(--tile,70px)*.04) #d6b35a,0 0 0 calc(var(--tile,70px)*.065) #e2453a,0 2px 6px rgba(0,0,0,.45)!important}
 html.r430 body #seats .seat:not(.tmf275):not(.tme275) .tilewrap{box-shadow:0 0 0 calc(var(--tile,70px)*.045) #d6b35a,0 2px 6px rgba(0,0,0,.45)!important}
-html.r430 body #seats .seat.seat .who .tile.tile,html.r430 body #seats .seat.seat .who .avatar.avatar{box-shadow:0 0 0 2.6px #d6b35a,0 0 0 3.8px var(--tm17,#7a5a20),0 2px 6px rgba(0,0,0,.45)!important}
+html.r430 body #seats .seat.seat .who .tile.tile,html.r430 body #seats .seat.seat .who .avatar.avatar{box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 0 0 3.4px #d9b75e,0 0 0 4.4px #8a6420,0 0 0 5.4px color-mix(in srgb,var(--tm17,#7a5a20) 70%,#000),0 3px 8px rgba(0,0,0,.5)!important}
 html.r430 body #seats .seat.tmf275{--tm17:#2f8cff}html.r430 body #seats .seat.tme275{--tm17:#e2453a}
-html.r430 body #seats .seat.seat .who .name.nm174 .nm379.nm379{background:linear-gradient(180deg,#fbf3e2,#efe2c4)!important;color:#2a1706!important;border:0!important;box-shadow:0 0 0 1.3px #c9a44c,0 0 0 2.2px rgba(60,36,10,.55),0 2px 4px rgba(0,0,0,.35)!important;font-weight:900!important}
+html.r430 body #seats .seat.seat .who .name.nm174 .nm379.nm379{background:linear-gradient(180deg,#fffaf0 0%,#f3e7cc 60%,#e6d5ae 100%)!important;color:#2a1706!important;border:0!important;box-shadow:0 0 0 1.6px #c9a44c,0 0 0 2.6px rgba(60,36,10,.6),inset 0 -2px 3px rgba(120,90,40,.25),0 3px 5px rgba(0,0,0,.4)!important;font-weight:900!important}
 html.r430 body #seats .seat .name .nm379{background:linear-gradient(180deg,#fbf3e2,#efe2c4)!important;color:#2a1706!important;box-shadow:0 0 0 1.3px #c9a44c,0 2px 4px rgba(0,0,0,.35)!important;border:0!important;font-weight:900!important}
 html.r430 body #drawrow .dcnt{background:linear-gradient(180deg,#1e120c,#0c0604)!important;box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 1px rgba(255,255,255,.15)!important;border:0!important;border-radius:99px!important;padding:1px 9px!important;min-width:40px;height:auto!important;display:flex!important;justify-content:center;align-items:center}
-html.r430 body #drawrow .dcnt b{font:900 15px/1.25 Georgia,'Times New Roman',serif!important;color:#f4e6c4!important;letter-spacing:.3px}
-html.r430.big430 body #drawrow .dcnt b{font-size:17px!important}
+html.r430 body #drawrow:not(.low) .dcnt{position:absolute!important;z-index:5;height:28.6px!important;min-width:54px;padding:0 13px!important;box-sizing:border-box;margin:0!important;left:var(--dx17,50%);top:var(--dy17,40%);transform:translate(-50%,-50%) scale(var(--ks17,1))}
+html.r430 body #drawrow .dcnt b{font:900 17px/1 Georgia,'Times New Roman',serif!important;letter-spacing:.3px;color:#f5dc96!important;-webkit-text-fill-color:#f5dc96;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 html.r430 body .pilebox .card,html.r430 body #ground .card{overflow:visible!important}
 html.r430 body .card .count{background:radial-gradient(circle at 50% 30%,#4a3618,#160d06 70%)!important;color:#f6dc8c!important;box-shadow:0 0 0 1.2px #c9a44c,0 1px 3px rgba(0,0,0,.5)!important;font:900 10.5px/16px Georgia,serif!important;min-width:16px;height:16px;padding:0 4px!important;text-align:center;white-space:nowrap}
 html.r430.tall17 body .table .rug.rug,html.r430.tall17 body .table .center.center{top:calc(var(--tile) * 1.55 + var(--tb17d,0px))!important}
@@ -23052,7 +23052,9 @@ html.r430 body #war .wt{color:#fbf0d2!important}html.r430 body #war .ws{color:#d
 #cut429 .b429.o17 b{font:900 13px/1 Cairo,Tajawal,Tahoma,sans-serif!important;margin:0!important}
 #cut429 .b429.o17 small{font:800 10.5px/1.1 Cairo,Tajawal,Tahoma,sans-serif;opacity:.95}
 #cut429 .h17{position:absolute;height:22px;padding:0 9px;border-radius:99px;display:flex;align-items:center;gap:3px;white-space:nowrap;color:#f6dc8c;font:800 11px/1 Cairo,Tajawal,Tahoma,sans-serif;background:rgba(14,8,6,.85);box-shadow:0 0 0 1px rgba(201,164,76,.7);pointer-events:none;direction:rtl}
-@media (min-width:1100px) and (min-height:760px){html.r430.land205:not(.short205) body .topbar .sc379{zoom:1.9!important}}
+html.r430 body #seats .seatgift,html.r430 body #seats .seat .seatgift.seatgift{display:none!important}
+html.r430 body #slamBtn>span{font-size:0!important;line-height:0!important;letter-spacing:0!important}
+@media (min-width:1100px) and (min-height:760px){html.r430.land205:not(.short205) body .topbar .sc379{zoom:2.5!important}}
 html.r430.land205 body #rail205 .gbtn.gbtn:is(#giftBtn,#chatBtn,#micBtn){border-radius:16px!important;background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.14),rgba(255,255,255,0) 55%),linear-gradient(180deg,#2a1912,#120a08)!important;box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 2px rgba(255,255,255,.2),0 3px 8px rgba(0,0,0,.45)!important;border:0!important;color:#f4e6c4!important}
 .ms-sl i{height:clamp(46px,7vw,74px)!important;font-size:clamp(28px,4.4vw,50px)!important}
 .ms-sl i svg,.ms-sl i img{width:clamp(30px,5.6vw,66px)!important;height:auto!important;max-height:100%}
@@ -23060,24 +23062,47 @@ html.r430.land205 body #rail205 .gbtn.gbtn:is(#giftBtn,#chatBtn,#micBtn){border-
 `;document.head.appendChild(st);
 function score(){try{const tb=document.querySelector('.topbar');const a=document.querySelector('.topbar .sc379.k0'),b=document.querySelector('.topbar .sc379.k1');let c=document.getElementById('sc17');
   if(!document.documentElement.classList.contains('r430')||!tb||!a||!b||!a.offsetWidth){if(c)c.remove();return}
-  if(!c){c=document.createElement('div');c.id='sc17';tb.appendChild(c)}const T=tb.getBoundingClientRect(),A=a.getBoundingClientRect(),B=b.getBoundingClientRect();
-  const l=Math.min(A.left,B.left)-9,r=Math.max(A.right,B.right)+9,t=Math.min(A.top,B.top)-3,bt=Math.max(A.bottom,B.bottom)+3;
+  if(!c){c=document.createElement('div');c.id='sc17';tb.appendChild(c)}const T=tb.getBoundingClientRect(),U=e=>{const r=e.getBoundingClientRect();let t=r.top,bo=r.bottom,l=r.left,rr=r.right;e.querySelectorAll('*').forEach(c=>{const q=c.getBoundingClientRect();if(q.width>0&&q.height>0){t=Math.min(t,q.top);bo=Math.max(bo,q.bottom);l=Math.min(l,q.left);rr=Math.max(rr,q.right)}});return {top:t,bottom:bo,left:l,right:rr}},A=U(a),B=U(b);   /* the labels can stand out of their box: the capsule takes them in */
+  const zz=parseFloat(getComputedStyle(a).zoom)||1,pd=zz>2?9:3;   /* the big sideways score: its labels need room inside the rim */
+  const l=Math.min(A.left,B.left)-9*(zz>2?1.6:1),r=Math.max(A.right,B.right)+9*(zz>2?1.6:1),t=Math.min(A.top,B.top)-pd,bt=Math.max(A.bottom,B.bottom)+pd;
   const css=`left:${(l-T.left).toFixed(1)}px;top:${(t-T.top).toFixed(1)}px;width:${(r-l).toFixed(1)}px;height:${(bt-t).toFixed(1)}px`;if(c.dataset.c!==css){c.dataset.c=css;c.style.cssText=css}}catch(e){}}
 function hint(){try{const b=document.querySelector('#cut429 .b429.o17'),h=document.querySelector('#cut429 .h17');if(!b||!h)return;const r=b.getBoundingClientRect(),z=parseFloat(b.style.zoom)||1;h.style.zoom=z;
   let x=r.right+8;const w=h.getBoundingClientRect().width;if(x+w>innerWidth-6)x=r.left-8-w;h.style.left=(x/z)+'px';h.style.top=((r.top+r.height/2-11*z)/z)+'px'}catch(e){}}
-function round(){try{if(!document.documentElement.classList.contains('r430'))return;document.querySelectorAll('#seats .nm379').forEach(n=>{const v='0 0 0 1.3px #c9a44c,0 0 0 2.2px rgba(60,36,10,.55),0 2px 4px rgba(0,0,0,.35)';if(n.style.getPropertyValue('box-shadow')!==v){n.style.setProperty('box-shadow',v,'important');n.style.setProperty('border-color','transparent','important')}});document.querySelectorAll('.topbar .gbtn,#app .gbtn').forEach(b=>{if(/^(slamBtn|giftBtn|chatBtn|micBtn)$/.test(b.id)||!b.offsetWidth)return;
+function round(){try{if(!document.documentElement.classList.contains('r430'))return;document.querySelectorAll('#seats .nm379').forEach(n=>{const v='0 0 0 1.6px #c9a44c,0 0 0 2.6px rgba(60,36,10,.6),inset 0 -2px 3px rgba(120,90,40,.25),0 3px 5px rgba(0,0,0,.4)';if(n.style.getPropertyValue('box-shadow')!==v){n.style.setProperty('box-shadow',v,'important');n.style.setProperty('border-color','transparent','important')}});document.querySelectorAll('.topbar .gbtn,#app .gbtn').forEach(b=>{if(/^(slamBtn|giftBtn|chatBtn|micBtn)$/.test(b.id)||!b.offsetWidth)return;
   if(b.style.getPropertyValue('border-radius')&&b.style.getPropertyValue('border-radius')!=='50%')b.style.setProperty('border-radius','50%','important');
   const w=parseFloat(b.style.getPropertyValue('width')),h=parseFloat(b.style.getPropertyValue('height'));if(w&&h&&Math.abs(w-h)>.5){const m=Math.min(w,h)+'px';b.style.setProperty('width',m,'important');b.style.setProperty('height',m,'important')}})}catch(e){}}
 /* (17 Dec, owner's friend on a tall iPhone: «الطاولة … محتاجة تنزل شوية») on a tall upright phone the felt starts lower, as in the app:
    it is kept about 1.15 times as tall as it is wide, the room it gives up goes above it (the draw pile's place), the hand stays put */
+/* (17 Dec, owner: «ليش صغرت حجم الطاوله») the shorter felt is OFF: the table keeps its full size (window.__tb17tall=1 brings it back) */
 let drop=-1;function tall(){try{const de=document.documentElement,W=innerWidth,H=innerHeight;
   /* worked out from the screen alone, before the table is laid out (the players' places are measured once, while it settles) */
-  const d=(H>W&&W<600&&!de.classList.contains('big430'))?Math.round(Math.max(0,Math.min(46,(H-W*1.9)*.35))):0;
+  const d=(window.__tb17tall&&H>W&&W<600&&!de.classList.contains('big430'))?Math.round(Math.max(0,Math.min(46,(H-W*1.9)*.35))):0;
+  {const n4=d>0;if(window.__not422!==n4)window.__not422=n4;const s4=!!window.__seat17on&&H>W&&W<600&&!de.classList.contains('big430');   /* off: centred players push the middle cards down (17 Dec) */if(window.__seat17!==s4)window.__seat17=s4}   /* (17 Dec) __seat17: the side players level with the felt's middle on every upright phone, as in the app (the middle cards keep their own size) */
   if(d!==drop){drop=d;de.style.setProperty('--tb17d',d+'px');de.classList.toggle('tall17',d>0);window.__not422=d>0      /* the felt is shorter now: its side players sit level with its middle, as in the app (the 1-12 lift was for the long felt) */}}catch(e){}}
 tall();addEventListener('resize',tall);
 /* the players' places are measured as the table settles: once the lower felt is in, the page measures again (once a game) */
-let tallFor=null;setInterval(()=>{try{const de=document.documentElement;if(!de.classList.contains('r430')||!de.classList.contains('tall17')||typeof S==='undefined'||!S||!S.players)return;if(tallFor===S)return;tallFor=S;setTimeout(()=>{try{dispatchEvent(new Event('resize'))}catch(e){}},700)}catch(e){}},300);
-setInterval(()=>{score();hint();round();tall()},250);addEventListener('resize',()=>setTimeout(score,200));
+let tallFor=null;setInterval(()=>{try{const de=document.documentElement;if(!de.classList.contains('r430')||!(window.__not422||window.__seat17)||typeof S==='undefined'||!S||!S.players)return;if(tallFor===S)return;tallFor=S;setTimeout(()=>{try{dispatchEvent(new Event('resize'))}catch(e){}},700)}catch(e){}},300);
+function pill(){try{const d=document.querySelector('#drawrow'),k=d&&d.querySelector('.stack');if(!d||!k||!document.documentElement.classList.contains('r430'))return;
+  const c=d.querySelector('.dcnt'),z=c&&parseFloat(getComputedStyle(c).zoom)||1;   /* sideways the count carries a css zoom: its left and top are zoomed too */
+  const x=((k.offsetLeft+k.offsetWidth/2)/z).toFixed(1)+'px',y=((k.offsetTop+k.offsetHeight/2+4)/z).toFixed(1)+'px';if(d.style.getPropertyValue('--dx17')!==x)d.style.setProperty('--dx17',x);if(d.style.getPropertyValue('--dy17')!==y)d.style.setProperty('--dy17',y);
+  const de2=document.documentElement,bigL=de2.classList.contains('land205')&&!de2.classList.contains('short205')&&innerWidth>=1100&&innerHeight>=760;
+  const sc=parseFloat((getComputedStyle(d).scale||'1').split(' ')[0])||1,ks=((bigL?1.4:1)/sc).toFixed(3);   /* a big iPad sideways: the app's capsule there is 1.4 times bigger */if(d.style.getPropertyValue('--ks17')!==ks)d.style.setProperty('--ks17',ks)}catch(e){}}   /* the pile is drawn smaller (scale .74); its count is not: the app's capsule keeps its full size */
+/* (17 Dec, owner: «السكور جذي… أزرار فوق مثل التطبيق») a big upright page (iPads): the two scores sit close together as in the app
+   (52 apart, in one capsule right of the top player), and «شرح» and «السجل» stand on the top bar beside them, as the app has them */
+function bigTop(){try{const de=document.documentElement;if(!de.classList.contains('r430')||!de.classList.contains('big430')||de.classList.contains('land205'))return;
+  const k0=document.querySelector('.topbar .sc379.k0'),k1=document.querySelector('.topbar .sc379.k1'),m=document.querySelector('#newBtn'),m1=document.getElementById('mk1'),m2=document.getElementById('mk2');if(!k0||!k1||!m||!k0.offsetWidth)return;
+  const R=e=>e.getBoundingClientRect(),mr=R(m),bw=mr.width,g=4,logL=mr.left-g-bw;
+  const tl=document.querySelector('#seats .seat.s-top .who .tile'),tR=tl&&tl.offsetWidth?R(tl).right:0;let want1=logL-17-R(k1).width;if(want1-52-9<tR+4)want1=tR+13+52;   /* a narrow iPad (mini): the capsule keeps clear of the top player, «السجل» gives way */
+  const cur1=parseFloat((k1.style.translate||'0').split(' ')[0])||0,d1=want1-R(k1).left;if(Math.abs(d1)>.5)k1.style.setProperty('translate',(cur1+d1).toFixed(1)+'px '+((k1.style.translate||'0 0').split(' ')[1]||'0px'),'important');
+  const want0=want1-52,cur0=parseFloat((k0.style.translate||'0').split(' ')[0])||0,d0=want0-R(k0).left;if(Math.abs(d0)>.5)k0.style.setProperty('translate',(cur0+d0).toFixed(1)+'px '+((k0.style.translate||'0 0').split(' ')[1]||'0px'),'important');
+  const fan=[...document.querySelectorAll('#seats .seat.s-top .handfan .cardback,#seats .seat.s-top .who .tile')].map(e=>R(e).left).filter(x=>x>0);
+  if(m1){const fits=R(k1).right+8<=logL;if(fits&&m1.style.display==='none')m1.style.setProperty('display','flex','important');else if(!fits&&m1.style.display!=='none')m1.style.setProperty('display','none','important')}
+  if(m2&&m2.style.display==='none'){const ml=R(document.querySelector('#musicBtn'));if(!fan.length||ml.right+g+bw+4<=Math.min(...fan))m2.style.setProperty('display','flex','important')}}catch(e){}}
+function landTop(){try{const de=document.documentElement;if(!de.classList.contains('r430')||!de.classList.contains('land205')||de.classList.contains('short205')||innerWidth<1100||innerHeight<760)return;
+  const k0=document.querySelector('.topbar .sc379.k0'),k1=document.querySelector('.topbar .sc379.k1'),ex=document.querySelector('#exitBtn');if(!k0||!k1||!ex||!k0.offsetWidth)return;
+  const R=e=>e.getBoundingClientRect(),want=R(ex).right+30,dx=want-R(k0).left;if(Math.abs(dx)<.5)return;   /* as the app: the score's capsule right beside the side buttons' strip */
+  [k0,k1].forEach(k=>{const z=parseFloat(getComputedStyle(k).zoom)||1,t=(k.style.translate||'0px 0px').split(' '),x=parseFloat(t[0])||0;k.style.setProperty('translate',(x+dx/z).toFixed(1)+'px '+(t[1]||'0px'),'important')})}catch(e){}}
+setInterval(()=>{score();hint();round();tall();pill();bigTop();landTop()},250);addEventListener('resize',()=>setTimeout(score,200));
 })();
 </script>
 </body></html>
