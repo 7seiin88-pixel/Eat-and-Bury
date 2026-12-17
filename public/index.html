@@ -23112,4 +23112,158 @@ function landTop(){try{const de=document.documentElement;if(!de.classList.contai
 setInterval(()=>{score();hint();round();tall();pill();bigTop();landTop();names()},250);addEventListener('resize',()=>setTimeout(score,200));
 })();
 </script>
+<script id="gc17js">
+/* (17 Dec, owner: «ابي ضيفها بالويب» — the app's public chat on the web, as GlobalChat.swift: the home tile «الشات العام» in
+   place of «ودّي» with a red number for what came while it was shut; inside «N متصلين الحين» with the last faces, each line
+   with its sender's picture, rank and time (mine in gold on the right), quick words, a row of faces, and a player's card on his
+   picture (rank · level · online, games · wins · best streak, «أضفه صديق» «تحدّاه» «اهدِ», mute · report · block). The same
+   server calls as the app (gjoin / gsay / gchat / gleave, /api/so/find). window.__nogc17 turns it off. */
+(()=>{if(window.__nogc17)return;
+const LL2=(e,a)=>(typeof LANG!=='undefined'&&LANG==='en')?e:a;
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KS='eb-gseen',KM='eb-gmute';
+const seen=()=>{try{return +localStorage.getItem(KS)||0}catch(e){return 0}},setSeen=t=>{try{localStorage.setItem(KS,String(t))}catch(e){}};
+const getM=()=>{try{return new Set(JSON.parse(localStorage.getItem(KM)||'[]'))}catch(e){return new Set()}},putM=x=>{try{localStorage.setItem(KM,JSON.stringify([...x].slice(-200)))}catch(e){}};
+const G={list:[],here:0,state:'',open:false,unread:0,joined:false,cards:{},asked:new Set(),look:null};window.GC17=G;
+const meId=()=>{try{return ACCT&&ACCT.me&&ACCT.me.id||''}catch(e){return ''}};
+const myName=()=>{try{return (MYPROF&&MYPROF.name)||LL2('Player','لاعب')}catch(e){return LL2('Player','لاعب')}};
+const mine=m=>{const id=meId();if(id&&m.aid)return m.aid===id;return m.from===myName()};
+const blocked=()=>{try{return new Set((ACCT&&ACCT.me&&ACCT.me.blocked)||[])}catch(e){return new Set()}};
+const hm=t=>{const d=new Date(t);let h=d.getHours()%12||12;return h+':'+String(d.getMinutes()).padStart(2,'0')};
+const tierC=rp=>{const M=[0,150,400,800,1300,1900,2600,3400,4300,5300,6500];let i=0;M.forEach((m,k)=>{if((rp||0)>=m)i=k});return i<3?'#cc8c52':i<6?'#c7ccd6':i<8?'#f2c24d':'#dc4d4d'};   /* bronze, silver, gold, red-gold as the ranks page */
+const rkName=rp=>{try{const r=rankOf(rp);return LL2(r.en,r.ar)}catch(e){return ''}};
+const flagE=f=>{f=String(f||'').toLowerCase();return /^[a-z]{2}$/.test(f)?String.fromCodePoint(...[...f.toUpperCase()].map(c=>0x1F1A5+c.charCodeAt(0))):''};
+function face(m,me,d){let inner='';try{if(me)inner=avInner(MYPROF);else{const c=G.cards[m.aid];inner=c?avInner(c):''}}catch(e){}
+  if(!inner)inner='<b>'+E(String(m.from||'؟').slice(0,1))+'</b>';
+  const rp=me?((ACCT&&ACCT.me&&ACCT.me.st&&ACCT.me.st.rp)||0):((G.cards[m.aid]||{}).rp||0);
+  return '<span class="gc17-av" style="width:'+d+'px;height:'+d+'px;box-shadow:0 0 0 2.5px '+(me?'#2f8fe0':tierC(rp))+'">'+inner+'</span>'}
+function need(id){if(!id||G.asked.has(id)||id===meId())return;G.asked.add(id);try{api('/api/so/find',{id}).then(r=>{if(r&&!r.err){G.cards[id]=r;draw()}}).catch(()=>{})}catch(e){}}
+// ---- the connection: listened to from the home page too (once), as the app
+function hook(){try{const H=NET.handlers;if(H.gchat&&H.gchat.__gc17)return;const old=H.gchat;const f=function(m){try{if(!m||!m.text)return;G.list.push(m);if(G.list.length>50)G.list.shift();if(m.n)G.here=m.n;
+  if(m.aid)need(m.aid);const me=mine(m);if(G.open){setSeen(Date.now());try{me||typeof sfx!=='function'||sfx('chat')}catch(e){}}else if(!me&&!getM().has(m.aid||('n:'+m.from))&&!blocked().has(m.aid))G.unread++;tile();draw()}catch(e){}if(old)try{old(m)}catch(e){}};f.__gc17=1;H.gchat=f}catch(e){}}
+async function join(){if(typeof netConnect!=='function'||typeof ONLINE_BASE!=='undefined'&&!ONLINE_BASE)return;try{await netConnect()}catch(e){G.state='old';draw();return}hook();
+  const r=await netAsk('gjoin',{});if(r&&r.ok){G.joined=true;G.state='ok';G.list=Array.isArray(r.list)?r.list.slice(-50):[];G.here=r.n||G.here;if(!seen())setSeen(Date.now());
+    if(G.open){setSeen(Date.now());G.unread=0}else{const s=seen(),mu=getM(),bl=blocked();G.unread=G.list.filter(m=>m.t>s&&!mine(m)&&!mu.has(m.aid||('n:'+m.from))&&!bl.has(m.aid)).length}
+    G.list.forEach(m=>m.aid&&need(m.aid));tile();draw()}else{G.state=r&&r.err==='offline'?'off':'old';draw()}}
+// stay listening while on the pages (not in a game, where the socket belongs to the table)
+setInterval(()=>{try{const inGame=document.documentElement.classList.contains('ingame')||(typeof NET!=='undefined'&&NET.on);
+  if(inGame){G.joined=false;return}const ok=NET.ws&&NET.ws.readyState===1;if(!ok)G.joined=false;if(!G.joined&&!document.hidden&&navigator.onLine!==false)join()}catch(e){}},4000);
+// ---- the home tile
+const ICO='<svg viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v2l-3-2h-4"/></svg>';
+function tile(){document.querySelectorAll('[data-sq148="friendly"]').forEach(b=>{if(!b.querySelector('.gc17-l')){b.dataset.gc17=1;const sv=b.querySelector('svg');if(sv)sv.outerHTML=ICO;else b.insertAdjacentHTML('afterbegin',ICO);b.insertAdjacentHTML('beforeend','<b class="gc17-l"></b><i class="gc17-n" hidden></i>')}
+  /* the page writes «ودّي» into the tile's own <b> again (its language pass): that one is hidden, ours shows */
+  const t=LL2('Public chat','الشات العام');const bb=b.querySelector('.gc17-l');if(bb&&bb.textContent!==t)bb.textContent=t;const n=b.querySelector('.gc17-n');if(n){n.hidden=!G.unread;n.textContent=G.unread>9?'9+':G.unread}})}
+setInterval(tile,600);
+// ---- the panel
+const st=document.createElement('style');st.textContent=`
+[data-sq148="friendly"]{position:relative}[data-sq148="friendly"][data-gc17]>b:not(.gc17-l){display:none!important}
+.gc17-n{position:absolute;top:-4px;inset-inline-end:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#eb2930;color:#fff;font:900 11px/20px Cairo,Tahoma,sans-serif;font-style:normal;box-shadow:0 0 0 1.5px rgba(255,255,255,.9);text-align:center;z-index:3}
+.gc17-n[hidden]{display:none}
+#gc17{position:fixed;inset:0;z-index:9300;display:flex;justify-content:center;background:radial-gradient(circle at 50% 30%,#4a1018,#1e080a 60%,#0e0405);color:#f4e6cf;font-family:Cairo,Tahoma,sans-serif}
+#gc17[hidden]{display:none}
+#gc17 .w{width:100%;max-width:600px;display:flex;flex-direction:column;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) 16px calc(10px + env(safe-area-inset-bottom,0px))}
+#gc17 .hd{position:relative;display:flex;justify-content:center;align-items:center;min-height:46px}
+#gc17 .rb{height:44px;padding:0 40px;display:flex;align-items:center;font:900 22px Cairo,Tahoma,sans-serif;color:#331a0a;background:linear-gradient(#ffe08c,#dba345);clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%)}
+#gc17 .x{position:absolute;inset-inline-end:0;height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,224,138,.6);background:rgba(0,0,0,.35);color:#ffe08a;font:900 14px Cairo,Tahoma,sans-serif;cursor:pointer}
+#gc17 .here{align-self:center;display:flex;align-items:center;gap:10px;height:46px;padding:0 16px;border-radius:999px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(255,224,138,.35);font-weight:900;font-size:15px}
+#gc17 .here .dot{width:9px;height:9px;border-radius:50%;background:#4dd973;box-shadow:0 0 6px rgba(0,255,0,.6)}
+#gc17 .here .fs{display:flex}#gc17 .here .fs .gc17-av{margin-inline-start:-9px}
+.gc17-av{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#160c0a;color:#fff;font-weight:900}
+.gc17-av img,.gc17-av svg{width:100%;height:100%;object-fit:cover;display:block}
+#gc17 .ls{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:6px 2px}
+#gc17 .em{margin:auto;opacity:.75;font-weight:700;font-size:13px}
+#gc17 .ln{display:flex;align-items:flex-end;gap:10px}#gc17 .ln.me{flex-direction:row-reverse}
+#gc17 .ln .bx{display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-width:calc(100% - 100px)}#gc17 .ln.me .bx{align-items:flex-end}
+#gc17 .ln .h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#gc17 .ln .h b{font-size:14px;color:#f4e6cf;cursor:pointer}#gc17 .ln.me .h b{color:#ffe08a;cursor:default}
+#gc17 .ln .h .rk{height:20px;padding:0 8px;border-radius:999px;border:1px solid;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center}
+#gc17 .ln .h time{font-size:10.5px;color:rgba(216,199,168,.7);direction:ltr}
+#gc17 .ln .t{padding:11px 16px;border-radius:18px;font-size:16px;font-weight:800;word-break:break-word;background:linear-gradient(#341214,#230c0d);box-shadow:inset 0 0 0 1px rgba(255,224,138,.28)}
+#gc17 .ln.me .t{background:linear-gradient(#ffe08c,#dba345);color:#331a0a;box-shadow:none}#gc17 .ln .t i{opacity:.6}
+#gc17 .ln .gc17-av{cursor:pointer}#gc17 .ln.me .gc17-av{cursor:default}
+#gc17 .qk,#gc17 .emo{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none}#gc17 .qk::-webkit-scrollbar,#gc17 .emo::-webkit-scrollbar{display:none}
+#gc17 .qk button{flex:none;height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,224,138,.6);background:rgba(30,12,10,.85);color:#ffe08a;font:900 13.5px Cairo,Tahoma,sans-serif;cursor:pointer;white-space:nowrap}
+#gc17 .emo{direction:ltr;gap:4px}#gc17 .emo button{flex:none;width:40px;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.05);font-size:24px;cursor:pointer;padding:0}
+#gc17 .rw{display:flex;gap:8px;flex:none}
+#gc17 .rw input{flex:1;min-width:0;height:50px;border-radius:16px;border:1px solid rgba(255,224,138,.4);background:rgba(0,0,0,.35);color:#fff;font:700 15px Cairo,Tahoma,sans-serif;padding:0 14px}
+#gc17 .rw button{width:72px;height:50px;border:0;border-radius:16px;background:linear-gradient(#ffe08c,#dba345);color:#331a0a;font:900 16px Cairo,Tahoma,sans-serif;cursor:pointer}
+#gc17 .nt{text-align:center;font-size:10.5px;font-weight:700;color:rgba(216,199,168,.75)}
+#gc17 .cd{position:absolute;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:18px;z-index:2}
+#gc17 .cd[hidden]{display:none}
+#gc17 .cd .in{position:relative;width:100%;max-width:420px;padding:60px 20px 20px;border-radius:26px;background:linear-gradient(#301212,#140807);box-shadow:inset 0 0 0 1.4px rgba(255,224,138,.5);display:flex;flex-direction:column;align-items:center;gap:14px}
+#gc17 .cd .big{position:absolute;top:-55px;filter:drop-shadow(0 0 14px rgba(255,224,138,.35))}
+#gc17 .cd .nm{font-size:26px;font-weight:900;color:#ffe08a;display:flex;gap:8px;align-items:center}
+#gc17 .cd .cps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#gc17 .cd .cp{height:32px;padding:0 12px;border-radius:999px;border:1px solid;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:900}
+#gc17 .cd .cp .d{width:7px;height:7px;border-radius:50%;background:currentColor}
+#gc17 .cd .sts{display:flex;gap:10px}#gc17 .cd .s{width:92px;height:58px;border-radius:14px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(255,224,138,.3);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#gc17 .cd .s b{font-size:20px;color:#fff}#gc17 .cd .s small{font-size:11px;color:rgba(255,224,138,.85)}
+#gc17 .cd .acts{display:flex;gap:8px;width:100%}#gc17 .cd .acts button{flex:1;height:50px;border-radius:16px;border:1.2px solid rgba(255,224,138,.6);background:rgba(0,0,0,.3);color:#ffe08a;font:900 15px Cairo,Tahoma,sans-serif;cursor:pointer;white-space:nowrap}
+#gc17 .cd .acts button.g{background:linear-gradient(#ffe08c,#dba345);color:#331a0a;border:0}
+#gc17 .cd .mod{display:flex;gap:8px;width:100%}#gc17 .cd .mod button{flex:1;height:40px;border-radius:999px;border:1px solid rgba(224,38,47,.7);background:rgba(224,38,47,.12);color:#ffb3b3;font:800 13px Cairo,Tahoma,sans-serif;cursor:pointer}
+#gc17 .cd .mod button[data-g="mute"]{border-color:rgba(233,191,90,.6);background:none;color:#f2d27a}
+#gc17 .cd .ld{color:#ffe08a;font-weight:800}
+`;document.head.appendChild(st);
+const QUICK=[['👋','Hello','السلام عليكم'],['🎮','Who plays?','منو يلعب؟'],['🚪','Come to my room','تعالوا غرفتي'],['😄','Hey','هلا والله'],['👌','Well played','كفو'],['🤝','GG','قيم حلو']];
+const FACES=['😂','🤣','😆','😉','😍','😎','😢','😡','👍','👏','🙏','🔥','❤️','💪','🎉','😅','🤔','👋'];
+function ui(){let p=document.getElementById('gc17');if(p)return p;p=document.createElement('div');p.id='gc17';p.hidden=true;
+  p.innerHTML='<div class="w"><div class="hd"><span class="rb"></span><button type="button" class="x" data-g="x"></button></div><div class="here"></div><div class="ls"></div><div class="qk"></div><div class="emo"></div><div class="rw"><input maxlength="120" enterkeyhint="send"><button type="button" data-g="send"></button></div><div class="nt"></div></div><div class="cd" hidden></div>';
+  p.querySelector('.emo').innerHTML=FACES.map(f=>'<button type="button" data-face="'+f+'">'+f+'</button>').join('');
+  p.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();say()}});document.body.appendChild(p);return p}
+function texts(p){p.dir=LL2('ltr','rtl');p.querySelector('.rb').textContent=LL2('Public chat','الشات العام');p.querySelector('.x').textContent=LL2('Leave','اطلع');
+  p.querySelector('input').placeholder=LL2('Write your message…','اكتب رسالتك…');p.querySelector('[data-g="send"]').textContent=LL2('Send','ارسل');
+  p.querySelector('.nt').textContent=LL2('Be respectful: rude words are hidden, and whoever offends is banned.','خلك محترم: الكلام البذيء ينحجب، واللي يسيء ينمنع.');
+  p.querySelector('.qk').innerHTML=QUICK.map((q,i)=>'<button type="button" data-q="'+i+'">'+q[0]+' '+E(LL2(q[1],q[2]))+'</button>').join('')}
+function draw(){const p=document.getElementById('gc17');if(!p||p.hidden)return;const mu=getM(),bl=blocked();
+  const last=[],ks=new Set();for(let i=G.list.length-1;i>=0&&last.length<4;i--){const m=G.list[i],k=m.aid||m.from;if(!ks.has(k)){ks.add(k);last.push(m)}}
+  const hereT=G.state==='old'?LL2('The public chat works after the server update','الشات العام يشتغل بعد تحديث السيرفر'):G.state==='off'?LL2('No connection','ما في اتصال'):G.state===''?LL2('Connecting…','نوصل…'):LL2(Math.max(1,G.here)+' online now',Math.max(1,G.here)+' متصلين الحين');
+  p.querySelector('.here').innerHTML='<span class="dot"></span><span>'+E(hereT)+'</span>'+(last.length?'<span class="fs">'+last.map(m=>face(m,mine(m),30)).join('')+'</span>':'');
+  const ls=p.querySelector('.ls'),atEnd=ls.scrollHeight-ls.scrollTop-ls.clientHeight<60;
+  const L2=G.list.filter(m=>!bl.has(m.aid));
+  ls.innerHTML=!L2.length&&G.state==='ok'?'<div class="em">'+E(LL2('No messages yet, be the first to say hello 👋','ما فيه رسائل للحين، كن أول واحد يسلّم 👋'))+'</div>':L2.map(m=>{const me=mine(m),c=G.cards[m.aid],rp=(c||{}).rp||0,hush=!me&&mu.has(m.aid||('n:'+m.from));
+    return '<div class="ln'+(me?' me':'')+'"'+(me?'':' data-aid="'+E(m.aid||'')+'" data-nm="'+E(m.from)+'"')+'>'+face(m,me,46)+'<div class="bx"><div class="h"><b>'+E(me?myName():m.from)+'</b>'+(!me&&c?'<span class="rk" style="color:'+tierC(rp)+';border-color:'+tierC(rp)+'">'+E(rkName(rp))+'</span>':'')+'<time>'+hm(m.t)+'</time></div><div class="t">'+(hush?'<i>'+E(LL2('(muted)','(مكتوم)'))+'</i>':E(m.text))+'</div></div></div>'}).join('');
+  if(atEnd)ls.scrollTop=ls.scrollHeight;if(G.look)card(G.look.id,G.look.nm,true)}
+function card(id,nm,keep){const p=ui(),cd=p.querySelector('.cd');G.look={id,nm};need(id);const c=G.cards[id],rp=(c||{}).rp||0,mu=getM().has(id);
+  const capsule=(t,col,dot)=>'<span class="cp" style="color:'+col+';border-color:'+col+';background:'+col+'1a">'+(dot?'<span class="d"></span>':'')+E(t)+'</span>';
+  let h='<div class="in"><span class="big">'+face({aid:id,from:nm},false,110)+'</span><div class="nm">'+E((c&&c.name)||nm)+(c&&c.flag?' <span>'+flagE(c.flag)+'</span>':'')+(c&&c.verified?' <span style="color:#66b3ff">✔</span>':'')+'</div>';
+  h+='<div class="cps">'+capsule(rkName(rp),tierC(rp))+(c&&c.lv?capsule(LL2('Level '+c.lv,'المستوى '+c.lv),'#8ca6ff'):capsule(LL2(rp+' pts',rp+' نقطة'),'#8ca6ff'))+capsule(LL2('Online','أونلاين'),'#59d980',true)+'</div>';
+  if(c&&c.g>0){const pc=Math.round((c.w||0)/Math.max(c.g,1)*100);h+='<div class="sts"><div class="s"><b>'+c.g+'</b><small>'+E(LL2('Games','قيم'))+'</small></div><div class="s"><b>'+pc+'%</b><small>'+E(LL2('Wins','فوز'))+'</small></div><div class="s"><b>'+(c.bs||0)+'</b><small>'+E(LL2('Best streak','فوز ورا بعض'))+'</small></div></div>'}
+  if(!c)h+='<div class="ld">…</div>';
+  h+='<div class="acts"><button type="button" class="g" data-g="add">'+E(c&&c.friend?LL2('Your friend ✓','صديقك ✓'):c&&c.sent?LL2('Request sent','انرسل الطلب'):LL2('Add friend','أضفه صديق'))+'</button><button type="button" data-g="chal">⚔ '+E(LL2('Challenge','تحدّاه'))+'</button><button type="button" data-g="gift">🎁 '+E(LL2('Gift','اهدِ'))+'</button></div>';
+  h+='<div class="mod"><button type="button" data-g="mute">'+E(mu?LL2('🔊 Unmute','🔊 شيل الكتم'):LL2('🔇 Mute','🔇 كتم'))+'</button><button type="button" data-g="rep">'+E(LL2('Report','إبلاغ'))+'</button><button type="button" data-g="blk">'+E(LL2('Block','حظر'))+'</button></div></div>';
+  cd.innerHTML=h;cd.hidden=false}
+function say(){const p=document.getElementById('gc17'),i=p&&p.querySelector('input'),t=i&&i.value.trim();if(!t)return;if(G.state!=='ok'){try{toast(LL2('No connection','ما في اتصال'))}catch(e){}return}
+  try{netSend('gsay',{text:t,name:myName()})}catch(e){}i.value='';i.focus()}
+function show(on){const p=ui();texts(p);G.open=on;p.hidden=!on;if(on){G.unread=0;setSeen(Date.now());G.look=null;p.querySelector('.cd').hidden=true;tile();if(!G.joined)join();draw();const ls=p.querySelector('.ls');ls.scrollTop=ls.scrollHeight}else tile()}
+window.addEventListener('click',e=>{const t=e.target;
+  const hb=t.closest&&t.closest('[data-sq148="friendly"]');if(hb){e.preventDefault();e.stopImmediatePropagation();try{document.documentElement.classList.remove('lbwait167')}catch(x){}show(true);return}
+  const p=document.getElementById('gc17');if(!p||p.hidden||!p.contains(t))return;
+  const fc=t.closest('#gc17 .emo [data-face]');if(fc){const i=p.querySelector('input');if(i.value.length<110)i.value+=fc.dataset.face;i.focus();return}
+  const q=t.closest('#gc17 .qk [data-q]');if(q){const k=QUICK[+q.dataset.q];if(G.state==='ok')try{netSend('gsay',{text:LL2(k[1],k[2]),name:myName()})}catch(x){}return}
+  const ln=t.closest('.ln[data-aid]');if(ln&&(t.closest('.gc17-av')||t.closest('.h b'))){if(ln.dataset.aid)card(ln.dataset.aid,ln.dataset.nm);return}
+  const cd=p.querySelector('.cd');if(t===cd){cd.hidden=true;G.look=null;return}
+  const b=t.closest('#gc17 [data-g]');if(!b)return;const k=b.dataset.g,L=G.look;   /* inside the panel only (the page's <html> carries a data-q of its own) */
+  if(k==='x'){show(false);return}if(k==='send'){say();return}if(!L)return;
+  const done=m=>{try{toast(m)}catch(x){}};
+  if(k==='add'){const c=G.cards[L.id];if(c&&(c.friend||c.sent))return;api('/api/so/request',{id:L.id}).then(r=>{if(r&&!r.err){if(G.cards[L.id])G.cards[L.id].sent=true;done(r.friend?LL2('You are friends now','صرتوا أصدقاء'):LL2('Friend request sent ✓','انرسل طلب الصداقة ✓'));card(L.id,L.nm)}else done(LL2('Could not send the request','ما قدرت أرسل الطلب'))}).catch(()=>done(LL2('No connection','ما في اتصال')));return}
+  if(k==='chal'){api('/api/so/request',{id:L.id,chal:1}).then(r=>done(r&&r.friend?LL2('Challenge sent ⚔','انرسل التحدي ⚔'):r&&!r.err?LL2('He gets your challenge with a friend request','بيوصله تحديك ويا طلب صداقة'):LL2('Could not send','ما انرسل'))).catch(()=>done(LL2('No connection','ما في اتصال')));return}
+  if(k==='gift'){cd.hidden=true;G.look=null;try{window.G16&&window.G16.open(L.id)}catch(x){}return}
+  if(k==='mute'){const mu=getM();mu.has(L.id)?mu.delete(L.id):mu.add(L.id);putM(mu);done(mu.has(L.id)?LL2('Muted','انكتم، ما بتشوف رسايله'):LL2('Unmuted','رجعت رسايله'));draw();return}
+  if(k==='rep'){try{openReport(L.id,L.nm,{where:'gchat',chat:G.list.slice(-10).map(y=>y.from+': '+y.text)})}catch(x){}return}
+  if(k==='blk'){if(!confirm(LL2('Block him? He will not be able to message or add you.','متأكد تبي تحظره؟ ما راح يقدر يراسلك ولا يضيفك.')))return;
+    api('/api/so/block',{id:L.id}).then(r=>{if(r&&!r.err){try{(ACCT.me.blocked=ACCT.me.blocked||[]).push(L.id)}catch(x){}const mu=getM();mu.add(L.id);putM(mu);cd.hidden=true;G.look=null;draw();done(LL2('Blocked. They cannot message or add you.','انحظر. ما يقدر يراسلك ولا يضيفك.'))}else done(LL2('Could not block, try again','ما قدرنا نحظره، حاول مرة ثانية'))}).catch(()=>done(LL2('No connection','ما في اتصال')));return}
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&G.open)show(false)});
+/* (15 Dec in the app, ChatEmoji.swift: «الشات العام ماله ايموجي … الخاص … الغرف») the same row of faces over the other chats'
+   boxes: private messages, the room before the game, the diwaniya, the watchers' chat */
+const E17=new WeakMap();const EI='#soIn,#dwMsg,#lobbySheet .chat167 input,#wch22p .rw input';
+const est=document.createElement('style');est.textContent='.emo17{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;direction:ltr;margin:6px 0;flex:none;max-width:100%}.emo17::-webkit-scrollbar{display:none}.emo17 button{flex:none;width:38px;height:36px;border:0;border-radius:10px;background:rgba(255,255,255,.06);font-size:22px;line-height:36px;padding:0;cursor:pointer}';document.head.appendChild(est);
+setInterval(()=>{try{document.querySelectorAll(EI).forEach(i=>{const row=i.parentElement;if(!row||!row.parentElement)return;const ex=row.parentElement.querySelector(':scope>.emo17');if(ex){E17.set(ex,i);return}   /* one row per chat (another row of chips may be put between) */
+  const d=document.createElement('div');d.className='emo17';E17.set(d,i);d.innerHTML=FACES.map(f=>'<button type="button" data-f17="'+f+'">'+f+'</button>').join('');row.parentElement.insertBefore(d,row)})}catch(e){}},700);
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.emo17 [data-f17]');if(b)e.preventDefault()},true);   /* the box keeps its focus (the keyboard stays) */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.emo17 [data-f17]');if(!b)return;e.preventDefault();e.stopPropagation();let i=E17.get(b.parentElement);if(!i||!i.isConnected){const c=b.parentElement.parentElement;i=c&&[...c.querySelectorAll(EI)][0]}if(!i)return;
+  const mx=+i.getAttribute('maxlength')||200;if((i.value+b.dataset.f17).length<=mx){i.value+=b.dataset.f17;i.dispatchEvent(new Event('input',{bubbles:true}))}try{i.focus()}catch(x){}},true);
+setTimeout(()=>{tile();join()},1500);
+})();
+</script>
 </body></html>
