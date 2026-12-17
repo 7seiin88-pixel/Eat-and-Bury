@@ -23053,6 +23053,7 @@ html.r430 body #war .wt{color:#fbf0d2!important}html.r430 body #war .ws{color:#d
 #cut429 .b429.o17 small{font:800 10.5px/1.1 Cairo,Tajawal,Tahoma,sans-serif;opacity:.95}
 #cut429 .h17{position:absolute;height:22px;padding:0 9px;border-radius:99px;display:flex;align-items:center;gap:3px;white-space:nowrap;color:#f6dc8c;font:800 11px/1 Cairo,Tajawal,Tahoma,sans-serif;background:rgba(14,8,6,.85);box-shadow:0 0 0 1px rgba(201,164,76,.7);pointer-events:none;direction:rtl}
 html.r430 body #seats .seatgift,html.r430 body #seats .seat .seatgift.seatgift{display:none!important}
+html.r430:not(.land205) body #seats .seat .who>.name .nm379.nm379{position:relative;top:var(--nd17,0px)!important}   /* (17 Dec, owner: «الكبسولات… في الابلكيشن نازله شويه بره الحلقه») the name capsule just under the ring, not on it */
 html.r430 body #mebox .lvl.lvl.lvl.sh280.sh280{display:none!important}   /* (17 Dec, owner: «شارة الحرب لازم تنشال») no rank shield on my own picture, as in the app */
 html.r430 body #slamBtn>span{font-size:0!important;line-height:0!important;letter-spacing:0!important}
 @media (min-width:1100px) and (min-height:760px){html.r430.land205:not(.short205) body .topbar .sc379{zoom:2.5!important}}
@@ -23083,6 +23084,10 @@ let drop=-1;function tall(){try{const de=document.documentElement,W=innerWidth,H
 tall();addEventListener('resize',tall);
 /* the players' places are measured as the table settles: once the lower felt is in, the page measures again (once a game) */
 let tallFor=null;setInterval(()=>{try{const de=document.documentElement;if(!de.classList.contains('r430')||!(window.__not422||window.__seat17)||typeof S==='undefined'||!S||!S.players)return;if(tallFor===S)return;tallFor=S;setTimeout(()=>{try{dispatchEvent(new Event('resize'))}catch(e){}},700)}catch(e){}},300);
+function names(){try{const de=document.documentElement;if(!de.classList.contains('r430')||de.classList.contains('land205'))return;
+  document.querySelectorAll('#seats .seat').forEach(st=>{const t=st.querySelector('.who .tile'),n=st.querySelector('.who>.name'),c=st.querySelector('.nm379');if(!t||!n||!c||!t.offsetWidth)return;
+   const cur=parseFloat(n.style.getPropertyValue('--nd17'))||0,ring=t.getBoundingClientRect().bottom+t.getBoundingClientRect().height*.06,want=ring+t.getBoundingClientRect().height*.03,d=want-c.getBoundingClientRect().top;   /* the ring's outer edge (gold + team line) and a small gap, as the app */
+   if(Math.abs(d)>.5&&Math.abs(cur+d)<40)n.style.setProperty('--nd17',(cur+d).toFixed(1)+'px')})}catch(e){}}
 function pill(){try{const d=document.querySelector('#drawrow'),k=d&&d.querySelector('.stack');if(!d||!k||!document.documentElement.classList.contains('r430'))return;
   const c=d.querySelector('.dcnt'),z=c&&parseFloat(getComputedStyle(c).zoom)||1;   /* sideways the count carries a css zoom: its left and top are zoomed too */
   const x=((k.offsetLeft+k.offsetWidth/2)/z).toFixed(1)+'px',y=((k.offsetTop+k.offsetHeight/2+4)/z).toFixed(1)+'px';if(d.style.getPropertyValue('--dx17')!==x)d.style.setProperty('--dx17',x);if(d.style.getPropertyValue('--dy17')!==y)d.style.setProperty('--dy17',y);
@@ -23103,7 +23108,7 @@ function landTop(){try{const de=document.documentElement;if(!de.classList.contai
   const k0=document.querySelector('.topbar .sc379.k0'),k1=document.querySelector('.topbar .sc379.k1'),ex=document.querySelector('#exitBtn');if(!k0||!k1||!ex||!k0.offsetWidth)return;
   const R=e=>e.getBoundingClientRect(),want=R(ex).right+30,dx=want-R(k0).left;if(Math.abs(dx)<.5)return;   /* as the app: the score's capsule right beside the side buttons' strip */
   [k0,k1].forEach(k=>{const z=parseFloat(getComputedStyle(k).zoom)||1,t=(k.style.translate||'0px 0px').split(' '),x=parseFloat(t[0])||0;k.style.setProperty('translate',(x+dx/z).toFixed(1)+'px '+(t[1]||'0px'),'important')})}catch(e){}}
-setInterval(()=>{score();hint();round();tall();pill();bigTop();landTop()},250);addEventListener('resize',()=>setTimeout(score,200));
+setInterval(()=>{score();hint();round();tall();pill();bigTop();landTop();names()},250);addEventListener('resize',()=>setTimeout(score,200));
 })();
 </script>
 </body></html>
