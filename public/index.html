@@ -23044,6 +23044,7 @@ html.r430 body #drawrow .dcnt b{font:900 15px/1.25 Georgia,'Times New Roman',ser
 html.r430.big430 body #drawrow .dcnt b{font-size:17px!important}
 html.r430 body .pilebox .card,html.r430 body #ground .card{overflow:visible!important}
 html.r430 body .card .count{background:radial-gradient(circle at 50% 30%,#4a3618,#160d06 70%)!important;color:#f6dc8c!important;box-shadow:0 0 0 1.2px #c9a44c,0 1px 3px rgba(0,0,0,.5)!important;font:900 10.5px/16px Georgia,serif!important;min-width:16px;height:16px;padding:0 4px!important;text-align:center;white-space:nowrap}
+html.r430.tall17 body .table .rug.rug,html.r430.tall17 body .table .center.center{top:calc(var(--tile) * 1.55 + var(--tb17d,0px))!important}
 html.r430 body #war{background:linear-gradient(180deg,rgba(46,26,16,.94),rgba(12,6,4,.95))!important;box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 2px rgba(255,255,255,.15),0 4px 12px rgba(0,0,0,.5)!important;border:0!important;border-radius:99px!important}
 html.r430 body #war .wt{color:#fbf0d2!important}html.r430 body #war .ws{color:#d8c49a!important}
 #cut429 .b429.o17{background:radial-gradient(circle at 50% 40%,#ff9a3c 0,#f05a1f 45%,#b8300f 80%,#7a1e08 100%)!important;color:#fff!important;box-shadow:0 0 0 2.5px #ffd35a,0 0 0 4px #7a2a08,0 0 16px 5px rgba(255,110,30,.55),inset 0 2px 3px rgba(255,255,255,.3)!important}
@@ -23065,7 +23066,16 @@ function hint(){try{const b=document.querySelector('#cut429 .b429.o17'),h=docume
 function round(){try{if(!document.documentElement.classList.contains('r430'))return;document.querySelectorAll('#seats .nm379').forEach(n=>{const v='0 0 0 1.3px #c9a44c,0 0 0 2.2px rgba(60,36,10,.55),0 2px 4px rgba(0,0,0,.35)';if(n.style.getPropertyValue('box-shadow')!==v){n.style.setProperty('box-shadow',v,'important');n.style.setProperty('border-color','transparent','important')}});document.querySelectorAll('.topbar .gbtn,#app .gbtn').forEach(b=>{if(/^(slamBtn|giftBtn|chatBtn|micBtn)$/.test(b.id)||!b.offsetWidth)return;
   if(b.style.getPropertyValue('border-radius')&&b.style.getPropertyValue('border-radius')!=='50%')b.style.setProperty('border-radius','50%','important');
   const w=parseFloat(b.style.getPropertyValue('width')),h=parseFloat(b.style.getPropertyValue('height'));if(w&&h&&Math.abs(w-h)>.5){const m=Math.min(w,h)+'px';b.style.setProperty('width',m,'important');b.style.setProperty('height',m,'important')}})}catch(e){}}
-setInterval(()=>{score();hint();round()},250);addEventListener('resize',()=>setTimeout(score,200));
+/* (17 Dec, owner's friend on a tall iPhone: «الطاولة … محتاجة تنزل شوية») on a tall upright phone the felt starts lower, as in the app:
+   it is kept about 1.15 times as tall as it is wide, the room it gives up goes above it (the draw pile's place), the hand stays put */
+let drop=-1;function tall(){try{const de=document.documentElement,W=innerWidth,H=innerHeight;
+  /* worked out from the screen alone, before the table is laid out (the players' places are measured once, while it settles) */
+  const d=(H>W&&W<600&&!de.classList.contains('big430'))?Math.round(Math.max(0,Math.min(46,(H-W*1.9)*.35))):0;
+  if(d!==drop){drop=d;de.style.setProperty('--tb17d',d+'px');de.classList.toggle('tall17',d>0);window.__not422=d>0      /* the felt is shorter now: its side players sit level with its middle, as in the app (the 1-12 lift was for the long felt) */}}catch(e){}}
+tall();addEventListener('resize',tall);
+/* the players' places are measured as the table settles: once the lower felt is in, the page measures again (once a game) */
+let tallFor=null;setInterval(()=>{try{const de=document.documentElement;if(!de.classList.contains('r430')||!de.classList.contains('tall17')||typeof S==='undefined'||!S||!S.players)return;if(tallFor===S)return;tallFor=S;setTimeout(()=>{try{dispatchEvent(new Event('resize'))}catch(e){}},700)}catch(e){}},300);
+setInterval(()=>{score();hint();round();tall()},250);addEventListener('resize',()=>setTimeout(score,200));
 })();
 </script>
 </body></html>
