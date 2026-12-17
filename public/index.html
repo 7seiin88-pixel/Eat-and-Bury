@@ -20377,7 +20377,7 @@ window.__FELT='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQ
     if (f && B.every(b => b)) {
       // (owner 5 Dec) gifts, chat and mic go up to the free top-right corner (where the web's lamp hung), bigger; fire stays
       // alone under the cloth, right of my hand, bigger too
-      const [fire, gift, chat, mic] = B, W = 58, H = 54, G = 6, top = Math.max(4, (box(f).top - H) / 2);
+      const [fire, gift, chat, mic] = B, H = Math.round(Math.max(54, Math.min(64, box(f).top * .4))), W = Math.round(H * 1.08), G = 6, top = Math.max(4, (box(f).top - H) / 2);   // (17 Dec, owner: «حجمها مو نفس التطبيق») a big iPad's room over the cloth gives them the app's bigger size; a small screen keeps 58x54
       [gift, chat, mic].forEach((e, i) => { e.style.removeProperty('translate'); for (const [k, v] of [['width', W], ['min-width', W], ['max-width', W], ['height', H]]) set(e, k, v + 'px') });
       const place = (e, x, y) => { e.style.removeProperty('translate'); for (let k = 0; k < 3; k++) { const r = box(e), t = (getComputedStyle(e).translate || '0 0').split(' ').map(parseFloat); set(e, 'translate', ((t[0] || 0) + x - r.left) + 'px ' + ((t[1] || 0) + y - r.top) + 'px') } };
       [gift, chat, mic].forEach((e, i) => place(e, innerWidth - 4 - (3 - i) * W - (2 - i) * G, top));
@@ -23052,6 +23052,8 @@ html.r430 body #war .wt{color:#fbf0d2!important}html.r430 body #war .ws{color:#d
 #cut429 .b429.o17 b{font:900 13px/1 Cairo,Tajawal,Tahoma,sans-serif!important;margin:0!important}
 #cut429 .b429.o17 small{font:800 10.5px/1.1 Cairo,Tajawal,Tahoma,sans-serif;opacity:.95}
 #cut429 .h17{position:absolute;height:22px;padding:0 9px;border-radius:99px;display:flex;align-items:center;gap:3px;white-space:nowrap;color:#f6dc8c;font:800 11px/1 Cairo,Tajawal,Tahoma,sans-serif;background:rgba(14,8,6,.85);box-shadow:0 0 0 1px rgba(201,164,76,.7);pointer-events:none;direction:rtl}
+html.r430.land205:not(.short205) body .topbar .sc379{zoom:1.9!important}
+html.r430.land205 body #rail205 .gbtn.gbtn:is(#giftBtn,#chatBtn,#micBtn){border-radius:16px!important;background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.14),rgba(255,255,255,0) 55%),linear-gradient(180deg,#2a1912,#120a08)!important;box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 2px rgba(255,255,255,.2),0 3px 8px rgba(0,0,0,.45)!important;border:0!important;color:#f4e6c4!important}
 .ms-sl i{height:clamp(46px,7vw,74px)!important;font-size:clamp(28px,4.4vw,50px)!important}
 .ms-sl i svg,.ms-sl i img{width:clamp(30px,5.6vw,66px)!important;height:auto!important;max-height:100%}
 .ms-sl i .tprev{width:clamp(40px,7vw,80px)!important;height:clamp(30px,5vw,58px)!important}
