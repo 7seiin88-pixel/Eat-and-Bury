@@ -23283,7 +23283,9 @@ function place(){try{const bg=document.querySelector('#home .hm-bg'),go=document
 setInterval(place,500);addEventListener('resize',()=>setTimeout(place,120))})();
 </script>
 <script id="bg18js">/* (18 Dec, owner) leaving the game for a moment (a call, WhatsApp, the screen off) is not "not playing": the server is told, and the legend computer plays until you are back */
-(function(){const tell=()=>{try{if(typeof NET!=='undefined'&&NET.on&&typeof netSend==='function')netSend('bg',{on:document.visibilityState==='hidden'})}catch(e){}};document.addEventListener('visibilitychange',tell);addEventListener('pagehide',tell);addEventListener('pageshow',tell)})();</script>
+(function(){let last=null;const away=()=>{if(document.visibilityState==='hidden')return true;/* (18 Dec, owner: only while the table is open in front of you) the shop or the home screen over a running game counts as away too */const sh=document.getElementById('shopSheet'),h=document.getElementById('home');return !!((sh&&!sh.hidden)||(h&&!h.hidden)||document.documentElement.classList.contains('tpv'))};
+const tell=()=>{try{if(typeof NET==='undefined'||!NET.on||typeof netSend!=='function'){last=null;return}const a=away();if(a===last)return;last=a;netSend('bg',{on:a})}catch(e){}};
+document.addEventListener('visibilitychange',tell);addEventListener('pagehide',tell);addEventListener('pageshow',tell);setInterval(tell,700)})();</script>
 <style id="rt18st">/* (18 Dec, owner) no round-table choice anywhere; and the game menu had «غيّر الورق» next to «الثيمات والورق», which opens the same page */
 #gameMenu [data-gm="shape"],#gameMenu [data-gm="cards"],#shop .rt104{display:none!important}
 /* (18 Dec, owner) «كومتك تحت الهجوم!» was to be gone (agreed earlier) and still came up over the fire button */
