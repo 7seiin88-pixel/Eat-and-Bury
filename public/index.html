@@ -23406,21 +23406,24 @@ function practice(){try{let cfg={mode:'2v2',decks:4,timer:3,level:'pro',hints:fa
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#h2Page .how157');if(!b)return;e.preventDefault();e.stopImmediatePropagation();practice()},true);
 /* the score pill: its middle on the top buttons' middle (it sat 7 to 11px lower) */
 function lvl(){try{const de=document.documentElement;const els=[...document.querySelectorAll('.sc379,#sc17')],nb=document.getElementById('newBtn');
-  if(!els.length||!nb||de.classList.contains('land205')||!de.classList.contains('ingame')||innerWidth>innerHeight||nb.getBoundingClientRect().top>100){els.forEach(e=>{const tv=(e.style.translate||'').split(' ');if(tv.length>1&&parseFloat(tv[1]))e.style.translate=tv[0]+' 0px';if(e.style.marginLeft)e.style.removeProperty('margin-left')});return}
+  if(!els.length||!nb||de.classList.contains('land205')||!de.classList.contains('ingame')||innerWidth>innerHeight||nb.getBoundingClientRect().top>100){els.forEach(e=>{const tv=(e.style.translate||'').split(' ');if(tv.length>1&&parseFloat(tv[1]))e.style.translate=tv[0]+' 0px';if(e.style.marginLeft)e.style.removeProperty('margin-left')});de.classList.remove('fr18','sc18sm');lvl.k='';return}
   const b=nb.getBoundingClientRect();if(!b.height)return;const mid=(b.top+b.bottom)/2;
   /* (18 Dec, owner) the frame and both numbers (us and them) each get their middle on the buttons' middle: before, only «لنا» was moved and the two zeros were not level */
   els.forEach(e=>{const tv=(e.style.translate||'0px 0px').split(' '),x=tv[0]||'0px',cur=parseFloat(tv[1])||0,a=e.getBoundingClientRect();if(!a.height)return;const want=Math.round(cur+(mid-(a.top+a.bottom)/2));if(Math.abs(want-cur)>=1)e.style.translate=x+' '+want+'px'});
   /* (18 Dec, owner) a small gap (8px) between the score and the «…» button next to it: where they touch (phones), the frame and both numbers move left together */
   const fr=document.getElementById('sc17'),k0=document.querySelector('.sc379.k0'),k1=document.querySelector('.sc379.k1');if(fr&&k0&&k1){
-    /* (18 Dec, owner) an 8px gap to the «…» button; the frame wraps the two numbers exactly; where it cannot fit beside the top player's cards (small phones) the frame goes and only the numbers stay */
-    const m=parseFloat(k0.style.marginLeft)||0,A=k0.getBoundingClientRect(),B=k1.getBoundingClientRect(),L0=Math.min(A.left,B.left),R0=Math.max(A.right,B.right),pad=9;
-    const top=document.querySelector('#seats .seat.s-top'),fanR=top?top.getBoundingClientRect().right:0;
-    const roomL=fanR-2,roomR=b.left-8,fits=(R0-L0+pad*2)<=(roomR-roomL);
-    const wantR=roomR-pad;let shift=Math.round(wantR-R0);if(shift>0)shift=0;let want=fits?Math.max(-60,Math.round(m+shift)):0;/* small phones: the numbers stay where they were, only the frame goes */if(Math.abs(want-m)<1)want=m;
-    if(Math.abs(want-m)>=1){if(want)k0.style.setProperty('margin-left',want+'px','important');else k0.style.removeProperty('margin-left')}
-    if(k1.style.marginLeft)k1.style.removeProperty('margin-left');if(fr.style.marginLeft)fr.style.removeProperty('margin-left');
-    fr.classList.toggle('nofr18',!fits);
-    if(fits){const A2=k0.getBoundingClientRect(),B2=k1.getBoundingClientRect(),op=fr.offsetParent?fr.offsetParent.getBoundingClientRect():{left:0},l=Math.min(A2.left,B2.left)-pad-op.left,w=Math.max(A2.right,B2.right)-Math.min(A2.left,B2.left)+pad*2;if(Math.abs((parseFloat(fr.style.left)||0)-l)>.5)fr.style.left=l.toFixed(1)+'px';if(Math.abs((parseFloat(fr.style.width)||0)-w)>.5)fr.style.width=w.toFixed(1)+'px'}}}catch(e){}}
+    /* (18 Dec, owner) an 8px gap to the «…» button, the frame round the two numbers exactly. Small phones: the numbers a little smaller and closer together, so they and their frame fit between the top player's cards and the button */
+    const top=document.querySelector('#seats .seat.s-top'),fanR=top?top.getBoundingClientRect().right:0,roomL=fanR-2,roomR=b.left-8,mg=e=>parseFloat(e.style.marginLeft)||0,setM=(e,v)=>{if(Math.abs(mg(e)-v)<1)return;if(v)e.style.setProperty('margin-left',v+'px','important');else e.style.removeProperty('margin-left')};
+    const key=innerWidth+'x'+innerHeight;if(lvl.k!==key){lvl.k=key;de.classList.remove('sc18sm');setM(k0,0);setM(k1,0);const A1=k0.getBoundingClientRect(),B1=k1.getBoundingClientRect();de.classList.toggle('sc18sm',(Math.max(A1.right,B1.right)-Math.min(A1.left,B1.left)+18)>(roomR-roomL));requestAnimationFrame(lvl);return}
+    const SM=de.classList.contains('sc18sm'),pad=SM?6:9;
+    if(SM){const A2=k0.getBoundingClientRect(),B2=k1.getBoundingClientRect();setM(k1,Math.min(0,Math.round(mg(k1)-((B2.left-A2.right)-8))))}else setM(k1,0);
+    const A=k0.getBoundingClientRect(),B=k1.getBoundingClientRect(),L0=Math.min(A.left,B.left),R0=Math.max(A.right,B.right);
+    let shift=Math.round((roomR-pad)-R0);if(!SM&&shift>0)shift=0;setM(k0,Math.max(-60,Math.min(40,mg(k0)+shift)));
+    const fits=(R0-L0+pad*2)<=(roomR-roomL)+.5;if(fr.style.marginLeft)fr.style.removeProperty('margin-left');
+    /* the frame is our own, drawn round the two numbers where they really are (the old one was placed by a timer of its own and lagged behind) */
+    const tb=k0.parentElement;let f2=tb.querySelector(':scope>#sc18f');if(!f2){f2=document.createElement('div');f2.id='sc18f';tb.insertBefore(f2,tb.firstChild)}de.classList.add('fr18');f2.hidden=!fits;
+    if(fits){const A3=k0.getBoundingClientRect(),B3=k1.getBoundingClientRect(),T=tb.getBoundingClientRect(),hh=Math.max(A3.bottom,B3.bottom)-Math.min(A3.top,B3.top)+12,l=Math.min(A3.left,B3.left)-pad-T.left,w=Math.max(A3.right,B3.right)-Math.min(A3.left,B3.left)+pad*2,t=mid-hh/2-T.top;
+      const st=f2.style,v=[l,t,w,hh].map(x=>x.toFixed(1)+'px');if(st.left!==v[0])st.left=v[0];if(st.top!==v[1])st.top=v[1];if(st.width!==v[2])st.width=v[2];if(st.height!==v[3])st.height=v[3]}}}catch(e){}}
 try{const r0=render;render=function(){const r=r0.apply(this,arguments);requestAnimationFrame(lvl);return r}}catch(e){}addEventListener('resize',()=>setTimeout(lvl,300));setInterval(lvl,1500)})();</script>
 <script id="log18js">/* (18 Dec, owner approved the new log design) the log: the score and filters on top; each move one clear line with the player's picture, small cards and its points; wars marked; a short sum for every player at the bottom. It reads the same moves as before (window.__log426), nothing in the game changes */
 (function(){const st=document.createElement('style');st.id='log18st';st.textContent=`
@@ -23552,6 +23555,8 @@ const arm=()=>{const sh=document.getElementById('shop');if(!sh){setTimeout(arm,8
 const tell=()=>{try{if(typeof NET==='undefined'||!NET.on||typeof netSend!=='function'){last=null;return}const a=away();if(a===last)return;last=a;netSend('bg',{on:a})}catch(e){}};
 document.addEventListener('visibilitychange',tell);addEventListener('pagehide',tell);addEventListener('pageshow',tell);setInterval(tell,700)})();</script>
 <style id="rt18st">#sc17.nofr18{visibility:hidden!important}
+html.fr18 body #sc17{visibility:hidden!important}#sc18f{position:absolute;z-index:0;pointer-events:none;border-radius:99px;background:linear-gradient(180deg,rgba(44,26,18,.92),rgba(14,8,6,.95));box-shadow:0 0 0 1.5px #c9a44c,inset 0 1px 2px rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.4)}#sc18f[hidden]{display:none}html:not(.fr18) #sc18f,html.land205 #sc18f{display:none}
+html.sc18sm body .topbar .sc379.sc379{scale:.8}
 /* (18 Dec, owner) no round-table choice anywhere; and the game menu had «غيّر الورق» next to «الثيمات والورق», which opens the same page */
 #gameMenu [data-gm="shape"],#gameMenu [data-gm="cards"],#shop .rt104{display:none!important}
 /* (18 Dec, owner) «كومتك تحت الهجوم!» was to be gone (agreed earlier) and still came up over the fire button */
