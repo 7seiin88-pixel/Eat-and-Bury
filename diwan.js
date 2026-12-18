@@ -178,7 +178,8 @@ async function http(req, res, url, body, live) {
   await ready;
   return ACC.withToken(String(req.headers.authorization || '').replace(/^Bearer /, ''), async a => { if (!a) return send(401, { err: 'auth' }); // (15 Dec) one change at a time per account (making a diwaniya costs rupees)
   const act = url.slice('/api/dw/'.length); seen.set(a.id, Date.now());
-  if (act === 'ping') return send(200, { ok: true, inv: pend(a) });
+  // (18 Dec, owner: the red dots) ping also says, per diwaniya of mine, when someone else last wrote and how many ask to join
+  if (act === 'ping') return send(200, { ok: true, inv: pend(a), list: myDw(a).filter(id => all.has(id)).map(id => { const d = all.get(id), r = (d.members[a.id] || {}).role; let last = 0; for (let i = d.chat.length - 1; i >= 0; i--) { const m = d.chat[i]; if (m.a !== a.id && !m.s) { last = m.ts; break } } return { id, last, req: r === 'owner' || r === 'mod' ? Object.keys(d.req || {}).length : 0 } }) });
   try {
     if (act === 'mine') { lockOf(a); return send(200, { inv: pend(a), list: mine(a), max: maxFor(a), vip: ACC.isVip(a), free: freeDw(a), price: DW_PRICE, icons: ICONS, colors: COLORS, notes: takeNotes(a.id) }) }
     if (act === 'create') { const r = await create(a, body); if (r.ok) r.me = ACC.me(a); return send(200, r) }

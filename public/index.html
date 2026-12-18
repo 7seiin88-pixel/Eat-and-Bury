@@ -6530,7 +6530,7 @@ function dwDraw(){const d=DW.d;if(!d)return;const on=Object.values(DW.st).filter
     ch.innerHTML=DW.chat.length?DW.chat.filter(m=>m.s||!dwBl().has(m.a)).map(m=>m.s?`<div class="dw-sys">${esc(m.t)}</div>`:`<div class="dw-msg ${m.a===d.me?'me':''}"${m.a===d.me?'':` data-dwl="${esc(m.a)}" data-dwn="${esc(m.n)}"`}>${m.a===d.me?'':`<b>${esc(m.n)}</b>`}<span>${dwMu().has(m.a)&&m.a!==d.me?`<i class="mu4">${L('(muted)','(مكتوم)')}</i>`:esc(m.t)}</span><small>${new Date(m.ts).toLocaleTimeString(LANG==='ar'?'ar-KW':'en',{hour:'numeric',minute:'2-digit'})}</small></div>`).join(''):`<div class="dw-empty">${L('Say hello 👋','سلّم على الربع 👋')}</div>`;
     DW.chatDrawn=DW.chat.length;if(near)ch.scrollTop=ch.scrollHeight}}
 // let the diwaniya know this player is around (every 30 seconds while the app is open)
-const dwPing=()=>api('/api/dw/ping',{}).then(r=>{try{dwInvites(r&&r.inv)}catch(e){}}).catch(()=>{});
+const dwPing=()=>api('/api/dw/ping',{}).then(r=>{try{if(r&&!r.err)window.__dwPing18=r;dwInvites(r&&r.inv)}catch(e){}}).catch(()=>{});
 setInterval(()=>{if(!document.hidden&&typeof ACCT!=='undefined'&&ACCT.on)dwPing()},20000);
 setTimeout(()=>{if(typeof ACCT!=='undefined'&&ACCT.on)dwPing()},3000);
 // leaving a quick or diwaniya table goes back to the main screen
@@ -23597,4 +23597,23 @@ function gap(){try{const c=document.querySelector('html.lh249me #h2Page>.p16-car
   const cur=parseFloat(n.style.marginTop)||0,ov=c.getBoundingClientRect().bottom+12-(n.getBoundingClientRect().top-cur);const want=Math.max(0,Math.round(ov));if(Math.abs(want-cur)>1)n.style.setProperty('margin-top',want+'px','important')}catch(e){}}   /* the season card never covers the «أغراضي» title under it (sideways) */
 setInterval(()=>{fit();gap()},400);addEventListener('resize',()=>setTimeout(fit,150))})();
 </script>
+<script id="nd18js">/* (18 Dec, owner: «النقطه الحمرا … حق اي شي يديد يصير في كل قوايم الالعاب») red dots on the bar below: الديوانيات (new words in a diwaniya of mine, an invitation, someone asking to join), الأوائل (the cup takes sign-ups and I am not in it), المتجر (today's offers not looked at yet). The friends, the public chat, the table's and the room's chats keep their own */
+(function(){const st=document.createElement('style');st.id='nd18st';st.textContent='.h2-tabs button[data-tab],.h2-tabs button[data-hm=souq]{position:relative}.h2-tabs .nd18{position:absolute!important;top:6px!important;left:50%!important;right:auto!important;margin:0 0 0 7px!important;width:10px!important;height:10px!important;min-width:0!important;padding:0!important;border-radius:50%!important;background:#eb2930!important;box-shadow:0 0 0 2px #1b0f0c!important;pointer-events:none;font-size:0!important;transform:none!important}';document.head.appendChild(st);
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let cup=null,cupAt=0;
+async function cupGet(){try{if(typeof ACCT==='undefined'||!ACCT.on||typeof api!=='function')return;const r=await api('/api/cup',{});if(r&&!r.err){cup=r;cupAt=Date.now()}}catch(e){}}
+setTimeout(cupGet,4000);setInterval(()=>{if(!document.hidden)cupGet()},120000);
+const vis=id=>{const e=document.getElementById(id);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2};
+function tick(){try{
+  const seen=LS('eb-dwseen')||{},P=window.__dwPing18||{},open=(typeof DW!=='undefined'&&DW.id&&typeof TAB!=='undefined'&&TAB==='diwan'&&vis('home'))?DW.id:null;let ch=false;
+  (P.list||[]).forEach(d=>{if(seen[d.id]===undefined||d.id===open){if(seen[d.id]!==Math.max(d.last||0,seen[d.id]||0)){seen[d.id]=Math.max(d.last||0,seen[d.id]||0);ch=true}}});/* a diwaniya met for the first time, or open on the screen: what is in it is seen */
+  if(ch)LS('eb-dwseen',seen);
+  if(vis('shop'))LS('eb-shopseen',day());
+  const want={diwan:(P.inv&&P.inv.length>0)||(P.list||[]).some(d=>d.req>0||(d.last||0)>(seen[d.id]||0)),
+    cup:!!(cup&&cup.state==='reg'&&cup.close-cup.now-(Date.now()-cupAt)>0&&!(cup.me&&cup.me.in)),
+    shop:typeof ACCT!=='undefined'&&ACCT.on&&LS('eb-shopseen')!==day()};
+  document.querySelectorAll('.h2-tabs button[data-tab],.h2-tabs button[data-hm=souq]').forEach(b=>{const on=!!want[b.dataset.tab||'shop'];let d=b.querySelector('.nd18');if(on&&!d){d=document.createElement('i');d.className='nd18';b.appendChild(d)}else if(!on&&d)d.remove()});
+ }catch(e){}}
+setInterval(tick,700);window.__nd18=tick})();</script>
 </body></html>
