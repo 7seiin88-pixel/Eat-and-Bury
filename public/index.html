@@ -23599,7 +23599,7 @@ setInterval(()=>{fit();gap()},400);addEventListener('resize',()=>setTimeout(fit,
 </script>
 <script id="jn19js">/* (19 Dec, owner approved) «جنجفتي» on my page, under my card: the back, the face and the joker I wear, fanned, each with its word under it; «عاينها» opens the store on the cards. And (19 Dec, owner approved) the daily gift's sheet made grand */
 (function(){const st=document.createElement('style');st.id='jn19st';st.textContent=`
-.jn19{flex:none!important;min-height:222px;box-sizing:border-box;position:relative;margin:12px 0 4px;border-radius:18px;padding:14px 16px 14px;overflow:hidden;font-family:Cairo,Tahoma,sans-serif;direction:rtl;background:radial-gradient(120% 90% at 50% 70%,#5a1a22 0%,#3a0f15 55%,#24090c 100%);box-shadow:inset 0 0 0 1.5px #c9a04a,0 8px 18px rgba(0,0,0,.45);cursor:pointer}
+.jn19{flex:none!important;min-height:318px;height:auto!important;max-height:none!important;align-self:start;box-sizing:border-box;position:relative;margin:12px 0 4px;border-radius:18px;padding:14px 16px 14px;overflow:hidden;font-family:Cairo,Tahoma,sans-serif;direction:rtl;background:radial-gradient(120% 90% at 50% 70%,#5a1a22 0%,#3a0f15 55%,#24090c 100%);box-shadow:inset 0 0 0 1.5px #c9a04a,0 8px 18px rgba(0,0,0,.45);cursor:pointer}
 .jn19::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,224,138,.05) 0 1px,transparent 1px 26px),repeating-linear-gradient(-45deg,rgba(255,224,138,.05) 0 1px,transparent 1px 26px);pointer-events:none}
 .jn19 .fan{position:relative;height:150px;margin:2px auto 8px;width:230px}
 .jn19 .fan .card{position:absolute!important;width:86px!important;height:122px!important;top:10px;left:72px;margin:0!important;box-shadow:0 8px 16px rgba(0,0,0,.5)!important;transition:transform .6s cubic-bezier(.2,.8,.2,1);animation:none!important}
@@ -23611,6 +23611,7 @@ setInterval(()=>{fit();gap()},400);addEventListener('resize',()=>setTimeout(fit,
 .jn19 .go{flex:none;height:38px;padding:0 22px;border-radius:999px;border:0;font:900 15px Cairo;color:#331a0a;background:linear-gradient(#ffe08c,#dba345);box-shadow:0 4px 10px rgba(0,0,0,.4);cursor:pointer}
 .jn19 .lb{position:absolute;font:800 9.5px Cairo;color:#e9d6ae;background:rgba(0,0,0,.45);padding:1px 7px;border-radius:999px;white-space:nowrap;z-index:3}
 html[lang=en] .jn19,body.en .jn19,.jn19.en{direction:ltr}
+#h2Page .pf9ch{cursor:pointer;pointer-events:auto}
 .jn19 .fx3{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 12px}
 .jn19 .fx3 .x{position:relative;height:74px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 4px 7px;box-sizing:border-box;background:linear-gradient(#2c0d10,#1d0709);box-shadow:inset 0 0 0 1px rgba(224,181,82,.4);overflow:hidden;cursor:pointer}
 .jn19 .fx3 .pv{position:absolute;top:4px;left:0;right:0;height:36px;display:grid;place-items:center;pointer-events:none}
@@ -23695,6 +23696,9 @@ function jn(){try{const tb=document.querySelector('.h2-tabs button.on'),me=!!tb&
   if(side){d.style.gridColumn=getComputedStyle(rk).gridColumn;d.style.margin='0 0 12px';rk.before(d)}else after.after(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.remove('in')));
  }catch(e){}}
 setInterval(jn,700);
+/* (owner 19 Dec, «اوك»: the table is not shown twice) «جلستك: …» on my banner opens the store on the tables */
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('#h2Page .pf9ch');if(!c)return;e.preventDefault();e.stopPropagation();
+  try{const b=document.querySelector('.h2-tabs [data-hm="souq"]');if(b)b.click();setTimeout(()=>{const r=document.querySelector('#shop .rail300 [data-r300="3"]');if(r)r.click()},350)}catch(x){}},true);
 document.addEventListener('click',e=>{const j=e.target.closest&&e.target.closest('.jn19');if(!j)return;const t=e.target.closest('.fx3 .x'),rn=t?t.dataset.r:'2';e.preventDefault();e.stopPropagation();
   try{const b=document.querySelector('.h2-tabs [data-hm="souq"]');if(b)b.click();setTimeout(()=>{const r=document.querySelector('#shop .rail300 [data-r300="'+rn+'"]');if(r)r.click()},350)}catch(x){}},true);
 })();</script>
