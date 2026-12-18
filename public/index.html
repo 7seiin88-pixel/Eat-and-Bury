@@ -22398,11 +22398,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
 setInterval(row,300);
 // «مقترح لك»
 let SG=null;
-function sugg(){try{const sh=document.getElementById('shop');if(!sh)return;const of=sh.querySelector(':scope>.of337');let b=sh.querySelector(':scope>.sg16');
+function sugg(){try{const sh=document.getElementById('shop');if(!sh)return;const of=sh.querySelector(':scope>.of337:not(.sg16)');let b=sh.querySelector(':scope>.sg16'); /* (18 Dec) the «for you» row is itself an .of337: never take it for the offers row, or it moves itself after itself forever and the page freezes */
   const info=window.__info337;const ids=(SG&&SG.ids||[]).filter(id=>!(WAL.owned||[]).includes(id));if(!of||!info||!ids.length||sh.querySelector(':scope>.bd196')){if(b)b.remove();return}
   const price=id=>{const x=THEMES.find(z=>z.id===id);return x?x.cost:(SG.prices[id]||0)};
   const h='<div class="oh"><b>✨ '+LL('For you','مقترح لك')+'<small class="rn16">'+LL('4 new ones every day','4 أغراض جديدة كل يوم')+'</small></b></div><div class="o4">'+ids.map(id=>{const x=info(id);if(!x)return'';return '<button type="button" class="oc sgc" data-sg16="'+id+'"><div class="pv">'+x.pv+'</div><strong>'+x.name+'</strong><small>'+x.kind+'</small><span class="np"><i class="cn"></i> '+N(price(id))+'</span></button>'}).join('')+'</div>';
-  if(!b){b=document.createElement('div');b.className='sg16 of337';b.dir=LANG==='ar'?'rtl':'ltr'}if(of.nextElementSibling!==b)of.after(b);if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}catch(e){}}
+  if(!b){b=document.createElement('div');b.className='sg16 of337';b.dir=LANG==='ar'?'rtl':'ltr'}if(of!==b&&of.nextElementSibling!==b)of.after(b);if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}catch(e){}}
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-sg16]');if(!t)return;e.stopPropagation();const id=t.dataset.sg16,info=window.__info337,x=info&&info(id);if(!x)return;
   const th=THEMES.find(z=>z.id===id),cost=th?th.cost:(SG.prices[id]||0);if(!(await window.__ask16(x.name,cost)))return;
   WAL.tokens-=cost;WAL.owned.push(id);try{saveWal()}catch(err){}toast(LL('Bought: ','اشتريت: ')+x.name);try{renderShop()}catch(err){}sugg()},true);
