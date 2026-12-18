@@ -23402,8 +23402,11 @@ function practice(){try{let cfg={mode:'2v2',decks:4,timer:3,level:'pro',hints:fa
   const h=document.getElementById('home');if(h)h.hidden=true;const st=document.getElementById('setup');if(st)st.hidden=true;newGame(cfg);whenReady(()=>window.tut18&&tut18.start())}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#h2Page .how157');if(!b)return;e.preventDefault();e.stopImmediatePropagation();practice()},true);
 /* the score pill: its middle on the top buttons' middle (it sat 7 to 11px lower) */
-function lvl(){try{const de=document.documentElement;const sc=document.querySelector('.sc379'),nb=document.getElementById('newBtn');if(!sc||!nb||de.classList.contains('land205')||!de.classList.contains('ingame')||innerWidth>innerHeight||nb.getBoundingClientRect().top>100){if(sc&&sc.style.translate)sc.style.translate='';return}
-  const cur=parseFloat((sc.style.translate||'0 0').split(' ')[1])||0,a=sc.getBoundingClientRect(),b=nb.getBoundingClientRect();if(!a.height||!b.height)return;const want=Math.round(cur+((b.top+b.bottom)/2-(a.top+a.bottom)/2));if(Math.abs(want-cur)>=1)sc.style.translate='0 '+want+'px'}catch(e){}}
+function lvl(){try{const de=document.documentElement;const els=[...document.querySelectorAll('.sc379,#sc17')],nb=document.getElementById('newBtn');
+  if(!els.length||!nb||de.classList.contains('land205')||!de.classList.contains('ingame')||innerWidth>innerHeight||nb.getBoundingClientRect().top>100){els.forEach(e=>{const tv=(e.style.translate||'').split(' ');if(tv.length>1&&parseFloat(tv[1]))e.style.translate=tv[0]+' 0px'});return}
+  const b=nb.getBoundingClientRect();if(!b.height)return;const mid=(b.top+b.bottom)/2;
+  /* (18 Dec, owner) the frame and both numbers (us and them) each get their middle on the buttons' middle: before, only «لنا» was moved and the two zeros were not level */
+  els.forEach(e=>{const tv=(e.style.translate||'0px 0px').split(' '),x=tv[0]||'0px',cur=parseFloat(tv[1])||0,a=e.getBoundingClientRect();if(!a.height)return;const want=Math.round(cur+(mid-(a.top+a.bottom)/2));if(Math.abs(want-cur)>=1)e.style.translate=x+' '+want+'px'})}catch(e){}}
 try{const r0=render;render=function(){const r=r0.apply(this,arguments);requestAnimationFrame(lvl);return r}}catch(e){}addEventListener('resize',()=>setTimeout(lvl,300));setInterval(lvl,1500)})();</script>
 <script id="log18js">/* (18 Dec, owner approved the new log design) the log: the score and filters on top; each move one clear line with the player's picture, small cards and its points; wars marked; a short sum for every player at the bottom. It reads the same moves as before (window.__log426), nothing in the game changes */
 (function(){const st=document.createElement('style');st.id='log18st';st.textContent=`
