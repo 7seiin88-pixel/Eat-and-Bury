@@ -23282,6 +23282,98 @@ function place(){try{const bg=document.querySelector('#home .hm-bg'),go=document
   const v=x+'|'+y+'|'+ss;if(bg.dataset.st18===v)return;bg.dataset.st18=v;bg.style.setProperty('--sx18',x+'px');bg.style.setProperty('--sy18',y+'px');bg.style.setProperty('--ss18',ss+'px');bg.classList.add('st18')}catch(e){}}
 setInterval(place,500);addEventListener('resize',()=>setTimeout(place,120))})();
 </script>
+<script id="tut18js">/* (18 Dec, owner) the guided lesson: the game stands still while a hand shows every part of the table and both ways to play, step by step, with moving pictures. window.tut18.start() opens it; window.tut18.auto(ms) plays it by itself (for the film) */
+(function(){const st=document.createElement('style');st.id='tut18st';st.textContent=`
+#t18{position:fixed;inset:0;z-index:2147483000;pointer-events:auto;font-family:Cairo,Tahoma,sans-serif}
+#t18 svg.t18m{position:absolute;inset:0;width:100%;height:100%}
+#t18 .t18ring{position:fixed;border-radius:16px;box-shadow:0 0 0 3px #ffe08a,0 0 22px 6px rgba(255,224,138,.55);pointer-events:none;animation:t18p 1.3s ease-in-out infinite}
+@keyframes t18p{50%{box-shadow:0 0 0 4px #fff3c4,0 0 30px 10px rgba(255,224,138,.8)}}
+#t18 .t18box{position:fixed;z-index:5;left:12px;right:12px;max-width:520px;margin:auto;border-radius:20px;padding:12px 14px 12px;background:linear-gradient(#3b1113,#1c0909);box-shadow:inset 0 0 0 1.5px #c9a04a,0 10px 30px rgba(0,0,0,.6);color:#f4e7cc;direction:rtl;transition:top .35s,bottom .35s}
+#t18 .t18box small{color:#c9a04a;font-weight:800;font-size:11.5px}#t18 .t18box b{display:block;font-size:19px;color:#ffe08a;font-weight:900;margin:1px 0}
+#t18 .t18box p{margin:2px 0 10px;font-size:14.5px;font-weight:700;line-height:1.55}#t18 .t18box p em{font-style:normal;color:#ffe08a}
+#t18 .t18row{display:flex;gap:8px}#t18 .t18row button{flex:1;border:0;padding:9px;border-radius:999px;font:900 14.5px Cairo,Tahoma,sans-serif;cursor:pointer}
+#t18 .t18nx{background:linear-gradient(#ffe08c,#dba345);color:#331a0a}#t18 .t18sk{background:rgba(255,255,255,.06);color:#e9d6ae;box-shadow:inset 0 0 0 1px rgba(255,224,138,.3)!important}#t18 .t18bk{flex:.6!important;background:rgba(255,255,255,.06);color:#e9d6ae}
+#t18 .t18dots{display:flex;gap:4px;justify-content:center;margin-bottom:8px}#t18 .t18dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2)}#t18 .t18dots i.on{background:#ffe08a;width:16px;border-radius:3px}
+#t18 .t18hand{position:fixed;font-size:44px;line-height:1;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6));z-index:3;transform-origin:30% 10%}
+#t18 .t18rip{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #ffe08a;pointer-events:none;opacity:0}
+#t18 .t18ghost{position:fixed;pointer-events:none;z-index:2;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.6),0 0 18px rgba(255,224,138,.7)}
+#t18 .t18tag{position:fixed;transform:translate(-50%,-100%);padding:3px 10px;border-radius:999px;font:900 13px Cairo,Tahoma,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 3px 8px rgba(0,0,0,.5);animation:t18b 1.2s ease-in-out infinite}
+@keyframes t18b{50%{transform:translate(-50%,-112%)}}
+#t18 .t18fakecut{position:fixed;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#ff9a4a,#e0451c 70%);box-shadow:0 0 0 3px #ffd08a,0 6px 16px rgba(0,0,0,.5),0 0 24px rgba(255,120,40,.7);color:#fff;font:900 15px Cairo,Tahoma,sans-serif;line-height:1.05;pointer-events:none}
+#t18 .t18fakecut small{font-size:11px}
+.t18glow{box-shadow:0 0 0 2px #ffe08a,0 0 18px 4px rgba(255,224,138,.75)!important;animation:t18p 1.3s ease-in-out infinite}
+`;document.head.appendChild(st);
+const L2=(e,a)=>(typeof LANG!=='undefined'&&LANG==='en')?e:a;
+const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2&&r.bottom>0&&r.top<innerHeight};
+const one=(...s)=>{for(const q of s){const e=[...document.querySelectorAll(q)].find(vis);if(e)return e}return null};
+const all=q=>[...document.querySelectorAll(q)].filter(vis);
+const seats=()=>{try{return S.players.map((p,i)=>({i,el:i===0?one('#mebox .tile','#mebox'):one('#seats .seat[data-seat="'+i+'"] .tile','#seats .seat[data-seat="'+i+'"]'),team:p.team}))}catch(e){return []}};
+const pileOf=i=>i===0?one('#mebox .pilebox'):one('#seats .seat[data-seat="'+i+'"] .pilebox');
+const handCards=()=>all('.hand .card');const groundCards=()=>all('#ground .card');
+const foe=()=>{try{const me=S.players[0].team;for(let i=1;i<S.players.length;i++)if(S.players[i].team!==me)return i}catch(e){}return 1};
+/* the game stands still: its timers wait, my clock does not run */
+let FZ=false,Q=[],tick=null;
+try{const L0=later;later=function(fn,ms){if(FZ){Q.push([fn,ms]);return}return L0.apply(this,arguments)}}catch(e){}
+function freeze(on){FZ=on;clearInterval(tick);if(on){tick=setInterval(()=>{try{if(typeof turnDeadline!=='undefined'&&turnDeadline)turnDeadline=performance.now()+TURN_MS;if(S&&S.war&&S.war.deadline)S.war.deadline=Date.now()+8000}catch(e){}},200)}else{const q=Q;Q=[];q.forEach(([f,ms])=>{try{later(f,ms)}catch(e){}})}}
+const STEPS=()=>{const six=S&&S.players&&S.players.length>4;return [
+ {t:L2('Your partner and the others','صاحبك وخصمك'),x:six?L2('3 vs 3: two partners, three others. The ring round each picture has its team’s colour: <em>blue is with you</em>, red is against you.','بالـ3 ضد 3 عندك <em>صاحبين اثنين</em> وثلاث خصوم. الدايرة حول كل صورة بلون فريقه: <em>الأزرق معاك</em>، والأحمر ضدك.'):L2('2 vs 2: the one in front of you is <em>your partner</em>; right and left are the others. In 3 vs 3 you have two partners. The ring colour tells you: <em>blue is with you</em>.','بالـ2 ضد 2: اللي قدامك فوق <em>صاحبك</em>، واللي يمينك ويسارك خصوم. وبالـ3 ضد 3 عندك صاحبين. لون الدايرة يقول لك: <em>الأزرق معاك</em>، والأحمر ضدك.'),
+  pos:'mid',els:()=>seats().map(s=>s.el),tags:()=>{const me=S.players[0].team;return seats().map(s=>({el:s.el,txt:s.i===0?L2('You','أنت'):s.team===me?L2('Partner','صاحبك'):L2('Other','خصم'),c:s.team===me?'#2f7de1':'#d9472f'}))}},
+ {t:L2('The score','النقاط'),x:L2('<em>Us</em> is your team, <em>them</em> the others. The cards in your team’s piles make your points.','<em>لنا</em> نقاط فريقك، و<em>لهم</em> نقاط الخصوم. النقاط من الورق اللي بكومات فريقك.'),els:()=>[one('.sc379','.topbar .score','#board')]},
+ {t:L2('The piles','الكومات'),x:L2('Each player has a pile. Its <em>top card is open</em>: anyone with the same number can take the whole pile. Eat a small card on top of yours to <em>bury</em> your points.','كل لاعب جنبه كومة. <em>الورقة اللي فوقها مكشوفة</em>: أي أحد عنده نفس الرقم ياخذ الكومة كلها. تحمي كومتك إذا أكلت فوقها ورقة صغيرة و<em>دفنتها</em>.'),els:()=>S.players.map((p,i)=>{const pb=pileOf(i);return pb||(seats()[i]||{}).el}).filter(Boolean)},
+ {t:L2('The draw pile','كومة السحب'),x:L2('The cards left to draw. The number tells how many are left.','الورق اللي باقي للسحب، والرقم يقول لك كم ورقة باقية.'),els:()=>[one('.drawrow','#drawrow')]},
+ {t:L2('Your cards','ورقك'),x:L2('Your cards <em>glow when it is your turn</em>. A card with a dot over it has something to eat.','ورقك <em>يتوهج لما يجي دورك</em>. والورقة اللي فوقها نقطة عندها أكلة.'),els:()=>[one('.hand')],glow:()=>handCards()},
+ {t:L2('Way 1: drag to the ground','الطريقة الأولى: السحب للأرض'),x:L2('Drag your card onto a card on the ground with the same number: you eat it.','اسحب ورقتك على ورقة بالأرض نفس رقمها، <em>وتاكلها</em>.'),els:()=>[one('.hand'),...(groundCards().length?groundCards():[one('#ground')])],anim:'drag',from:()=>handCards()[1]||handCards()[0],to:()=>groundCards()[0]||one('#ground')},
+ {t:L2('…or drag to a pile','أو السحب لكومة لاعب'),x:L2('Drag it onto a player’s pile with the same number on top: you <em>attack</em> him and take his pile.','اسحبها على كومة لاعب فوقها نفس الرقم، <em>تهاجمه وتاخذ كومته</em>.'),els:()=>[one('.hand'),pileOf(foe())||seats()[foe()].el],anim:'drag',from:()=>handCards()[2]||handCards()[0],to:()=>pileOf(foe())||seats()[foe()].el},
+ {t:L2('Way 2: two taps','الطريقة الثانية: ضغطتين'),x:L2('<em>Two taps</em> on your card: it eats its match on the ground; if it has none, you throw it.','<em>ضغطتين</em> على ورقتك: تاكل اللي بالأرض. وإذا ما لها أكلة، ترميها.'),els:()=>[one('.hand'),...(groundCards().length?groundCards():[one('#ground')])],anim:'tap2fly',from:()=>handCards()[1]||handCards()[0],to:()=>groundCards()[0]||one('#ground')},
+ {t:L2('Pick a pile, then two taps','تختار الكومة، بعدين ضغطتين'),x:L2('To attack a pile: <em>one tap on the pile</em> (it lights up), then <em>two taps on your card</em> and it goes there.','عشان تهاجم كومة: <em>ضغطة على الكومة</em> (تضوي)، بعدين <em>ضغطتين على ورقتك</em> وتروح لها.'),els:()=>[one('.hand'),pileOf(foe())||seats()[foe()].el],anim:'pick',pile:()=>pileOf(foe())||seats()[foe()].el,from:()=>handCards()[2]||handCards()[0]},
+ {t:L2('The war and the cut button','الحرب وزر القطع'),x:L2('When someone eats, a war starts with a clock. If you hold the same number, the <em>Cut</em> button comes up in the middle: tap it before the clock ends and take the war. A joker cuts any number.','لما أحد ياكل تطلع حرب وعداد. إذا عندك نفس الرقم يطلع زر <em>«اقطع»</em> بالنص: اضغطه قبل لا يخلص الوقت وخذ الحرب. <em>والجوكر يقطع على أي رقم.</em>'),fake:'cut',anim:'tapfake'},
+ {t:L2('The fire button','زر النار'),x:L2('Two ways: tap <em>🔥 at the bottom</em> (it glows), then play your card. Or in a war, tap <em>Cut twice</em> quickly. Each fire is 50 rupees, and everyone sees your fire effect.','طريقتين: اضغط <em>🔥 اللي تحت</em> (يتوهج)، بعدين العب ورقتك. أو وقت الحرب اضغط <em>«اقطع» ضغطتين</em> بسرعة. كل نار بـ50 روبية، والكل يشوف تأثير نارك.'),els:()=>[one('#slamBtn')],fake:'cut',anim:'fire'},
+ {t:L2('The menu','القائمة'),x:L2('From <em>…</em> you change the <em>theme and cards</em>, the <em>effects</em>, see the <em>log</em>, or leave.','من <em>«…»</em> تغيّر <em>الثيم والورق</em>، و<em>التأثيرات</em>، وتشوف <em>السجل</em>، أو تطلع من اللعبة.'),els:()=>[one('#gameMenu [data-gm="theme"]'),one('#gameMenu [data-gm="fx"]'),one('#newBtn')].filter(Boolean),menu:1,anim:'tap',at:()=>one('#newBtn')},
+ {t:L2('Gifts, chat and mic','الهدايا والشات والمايك'),x:L2('Send a gift to a player, write to the table, or talk.','ترسل هدية للاعب، تكتب للطاولة، أو تتكلم.'),els:()=>[one('#giftBtn'),one('#chatBtn'),one('#micBtn','.bottombar [aria-label*="mic" i]')].filter(Boolean)},
+ {t:L2('Your time','وقتك'),x:L2('You have <em>10 seconds</em> a turn. Let it run out 3 times at the table and you leave it. Leave the game for a moment and the legend computer plays for you.','عندك <em>10 ثواني</em> لكل دور. إذا خلص وقتك 3 مرات وأنت على الطاولة تطلع. وإذا طلعت من اللعبة شوي، <em>يلعب عنك الأسطوري</em>.'),els:()=>[one('#mebox .tile','#mebox')]}]};
+let k=0,root=null,timers=[],autoT=null;
+const clr=()=>{timers.forEach(clearTimeout);timers=[];document.querySelectorAll('.t18glow').forEach(e=>e.classList.remove('t18glow'))};
+const T=(f,ms)=>timers.push(setTimeout(f,ms));
+const C=e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r]};
+function hand(x,y){let h=root.querySelector('.t18hand');if(!h){h=document.createElement('div');h.className='t18hand';h.textContent='👆';root.appendChild(h)}h.style.left=(x-13)+'px';h.style.top=(y-4)+'px';return h}
+function rip(x,y,d){T(()=>{const r=document.createElement('div');r.className='t18rip';r.style.left=x+'px';r.style.top=y+'px';root.appendChild(r);r.animate([{opacity:.95,transform:'scale(.4)'},{opacity:0,transform:'scale(1.6)'}],{duration:600,easing:'ease-out'}).onfinish=()=>r.remove()},d)}
+function press(h,d){T(()=>h.animate([{transform:'scale(1)'},{transform:'scale(.82) translateY(4px)'},{transform:'scale(1)'}],{duration:260}),d)}
+function ghost(src){const g=src.cloneNode(true);g.className=src.className+' t18ghost';g.removeAttribute('id');const r=src.getBoundingClientRect();Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:0,transform:'none',position:'fixed'});root.appendChild(g);return [g,r]}
+function fly(src,to,d,dur){T(()=>{if(!src||!to)return;const [g,r]=ghost(src),[tx,ty]=C(to),dx=tx-(r.left+r.width/2),dy=ty-(r.top+r.height/2);g.animate([{transform:'translate(0,0) rotate(0) scale(1)'},{transform:'translate('+dx*.5+'px,'+(dy*.5-40)+'px) rotate(-8deg) scale(1.05)'},{transform:'translate('+dx+'px,'+dy+'px) rotate(4deg) scale(.8)',opacity:.9}],{duration:dur||900,easing:'ease-in-out',fill:'forwards'});T(()=>g.remove(),(dur||900)+500)},d)}
+function moveHand(h,x0,y0,x1,y1,d,dur){T(()=>h.animate([{left:(x0-13)+'px',top:(y0-4)+'px'},{left:(x1-13)+'px',top:(y1-4)+'px'}],{duration:dur,easing:'ease-in-out',fill:'forwards'}),d)}
+function fakeCut(){let f=root.querySelector('.t18fakecut');if(!f){f=document.createElement('div');f.className='t18fakecut';f.innerHTML='🔥<span>'+L2('Cut','اقطع')+'</span><small>'+L2('with 7','بالـ7')+'</small>';root.appendChild(f)}const tb=one('.table','.rug','#ground');const r=tb.getBoundingClientRect();f.style.left=(innerWidth/2)+'px';f.style.top=(r.bottom-30)+'px';return f}
+function play(s){const loop=()=>{if(!root)return;clr();
+  if(s.glow)s.glow().forEach(e=>e.classList.add('t18glow'));
+  if(s.anim==='drag'){const a=s.from(),b=s.to();if(a&&b){const [x0,y0]=C(a),[x1,y1]=C(b),h=hand(x0,y0);press(h,200);fly(a,b,450,1000);moveHand(h,x0,y0,x1,y1,450,1000)}}
+  if(s.anim==='tap2fly'){const a=s.from(),b=s.to();if(a){const [x,y]=C(a),h=hand(x,y);press(h,250);rip(x,y,250);press(h,520);rip(x,y,520);if(b)fly(a,b,900,900)}}
+  if(s.anim==='pick'){const p=s.pile(),a=s.from();if(p&&a){const [px,py]=C(p),[x,y]=C(a),h=hand(px,py);press(h,250);rip(px,py,250);T(()=>p.classList.add('t18glow'),300);moveHand(h,px,py,x,y,700,700);press(h,1550);rip(x,y,1550);press(h,1800);rip(x,y,1800);fly(a,p,2150,900)}}
+  if(s.anim==='tapfake'){const f=fakeCut();const [x,y]=C(f);const h=hand(x+10,y+10);press(h,600);rip(x,y,600)}
+  if(s.anim==='fire'){const sb=one('#slamBtn'),f=fakeCut();if(sb){const [x,y]=C(sb),h=hand(x,y);press(h,300);rip(x,y,300);T(()=>sb.classList.add('t18glow'),350);const [fx,fy]=C(f);moveHand(h,x,y,fx,fy,1300,800);press(h,2250);rip(fx,fy,2250);press(h,2480);rip(fx,fy,2480);T(()=>f.animate([{transform:'scale(1)'},{transform:'scale(1.25)',filter:'brightness(1.5)'},{transform:'scale(1)'}],{duration:500}),2500)}}
+  if(s.anim==='tap'&&s.at){const a=s.at();if(a){const [x,y]=C(a),h=hand(x,y);press(h,300);rip(x,y,300)}}
+  T(loop,3400)};loop()}
+function draw(){if(!root)return;const ss=STEPS(),s=ss[k];if(!s){end();return}
+  [...root.children].forEach(c=>c.remove());clr();
+  if(s.menu){try{if(document.getElementById('gameMenu').hidden)openGameMenu(document.getElementById('newBtn'))}catch(e){}}else{try{const m=document.getElementById('gameMenu');if(m&&!m.hidden)m.hidden=true}catch(e){}}
+  if(s.fake)fakeCut();
+  const els=(s.els?s.els():[]).filter(Boolean),fk=root.querySelector('.t18fakecut');if(fk)els.push(fk);
+  const rs=els.map(e=>{const r=e.getBoundingClientRect(),p=6;return {x:r.left-p,y:r.top-p,w:r.width+p*2,h:r.height+p*2}});
+  const svg='<svg class="t18m" xmlns="http://www.w3.org/2000/svg"><defs><mask id="t18m"><rect width="100%" height="100%" fill="#fff"/>'+rs.map(r=>'<rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" rx="14" fill="#000"/>').join('')+'</mask></defs><rect width="100%" height="100%" fill="rgba(8,3,2,.72)" mask="url(#t18m)"/></svg>';
+  root.insertAdjacentHTML('beforeend',svg);rs.forEach(r=>{const d=document.createElement('div');d.className='t18ring';Object.assign(d.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});root.appendChild(d)});
+  if(s.fake){const f=root.querySelector('.t18fakecut');root.appendChild(f)}
+  (s.tags?s.tags():[]).forEach(t=>{if(!t.el)return;const r=t.el.getBoundingClientRect(),g=document.createElement('div');g.className='t18tag';g.textContent=t.txt;g.style.background=t.c;g.style.color='#fff';g.style.left=(r.left+r.width/2)+'px';g.style.top=(r.top-4)+'px';root.appendChild(g)});
+  const top=rs.length?Math.min(...rs.map(r=>r.y)):innerHeight,bot=rs.length?Math.max(...rs.map(r=>r.y+r.h)):0,mid=(top+bot)/2;
+  const b=document.createElement('div');b.className='t18box';b.innerHTML='<div class="t18dots">'+ss.map((_,i)=>'<i class="'+(i===k?'on':'')+'"></i>').join('')+'</div><small>'+(k+1)+L2(' of ',' من ')+ss.length+'</small><b>'+s.t+'</b><p>'+s.x+'</p><div class="t18row">'+(k?'<button type="button" class="t18bk" data-t18="b">‹</button>':'')+'<button type="button" class="t18sk" data-t18="s">'+L2('Skip','تخطّى')+'</button><button type="button" class="t18nx" data-t18="n">'+(k===ss.length-1?L2('Start playing','يلا نلعب'):L2('Next','التالي'))+'</button></div>';
+  root.appendChild(b);const bh=b.getBoundingClientRect().height;
+  /* the words go where nothing is lit: above the lit things if there is room, else below, else at the top */
+  if(s.pos==='mid'){/* below the players round the table (not me), above my cards */const ys=seats().filter(x=>x.i!==0&&x.el).map(x=>x.el.getBoundingClientRect().bottom+30);const y0=ys.length?Math.max(...ys):innerHeight/3;b.style.top=Math.min(y0,innerHeight-bh-120)+'px'}
+  else if(top-bh-16>50)b.style.top=Math.max(50,top-bh-16)+'px';else if(bot+bh+16<innerHeight-8)b.style.top=(bot+16)+'px';else{/* no room above or below: over the middle of the table, between the players */const ys=seats().filter(x=>x.i!==0&&x.el).map(x=>x.el.getBoundingClientRect().bottom+30);const y0=ys.length?Math.max(...ys):innerHeight/3;b.style.top=Math.min(y0,innerHeight-bh-120)+'px'}
+  play(s)}
+function end(){clr();clearTimeout(autoT);if(root){root.remove();root=null}try{const m=document.getElementById('gameMenu');if(m)m.hidden=true}catch(e){}freeze(false);try{localStorage.setItem('eb-tut18','1')}catch(e){}}
+function start(){if(typeof S==='undefined'||!S||!S.players){return false}k=0;freeze(true);root=document.createElement('div');root.id='t18';document.body.appendChild(root);
+  root.addEventListener('click',e=>{const b=e.target.closest('[data-t18]');if(!b)return;e.stopPropagation();if(b.dataset.t18==='n'){k++;draw()}else if(b.dataset.t18==='b'){k=Math.max(0,k-1);draw()}else end()},true);draw();return true}
+addEventListener('resize',()=>{if(root)setTimeout(draw,200)});
+window.tut18={start,end,go:i=>{k=i;draw()},auto:ms=>{const n=()=>{if(!root)return;if(k>=STEPS().length-1){autoT=setTimeout(end,ms);return}k++;draw();autoT=setTimeout(n,ms)};autoT=setTimeout(n,ms)}};
+})();</script>
 <script id="log18js">/* (18 Dec, owner approved the new log design) the log: the score and filters on top; each move one clear line with the player's picture, small cards and its points; wars marked; a short sum for every player at the bottom. It reads the same moves as before (window.__log426), nothing in the game changes */
 (function(){const st=document.createElement('style');st.id='log18st';st.textContent=`
 #logSheet.l18 .sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 40px)}
