@@ -270,6 +270,7 @@ function onMessage2(c, { type, data = {}, rid }, past) {
       const text = CLEAN.mask(String(data && data.text || '').replace(/\s+/g, ' ').trim().slice(0, 100)); if (!text) return;
       const msg = { from: m.name, seat: m.seat, text, t: now }; (r.lchat = r.lchat || []).push(msg); if (r.lchat.length > 40) r.lchat.shift(); return toRoom(r, 'lchat', msg);
     }
+    case 'bg': { if (!r) return; const m = r.members.find(x => x.sid === c.id && !x.watch); if (m) m.bg = !!(data && data.on); return; } // (18 Dec, owner) the page went out of sight (a call, another app): the legend plays his turns until it is back
     case 'mic': { if (!r) return; const m = r.members.find(x => x.sid === c.id); if (m) { m.mic = !!data.on && !!r.priv && r.mic !== false; toRoom(r, 'room', pub(r)); } return; }
     case 'rtc': // voice chat signalling
       if (!r || !r.priv || r.mic === false || !r.members.some(m => m.sid === data.to)) return; // voice only in private rooms that kept the mic on
@@ -281,7 +282,7 @@ function onMessage2(c, { type, data = {}, rid }, past) {
       const old = m.sid;
       if (m.timer) { clearTimeout(m.timer); m.timer = null; }
       const oc = clients.get(old); if (oc && oc !== c) { oc.room = null; try { oc.socket.destroy(); } catch (e) {} clients.delete(old); }
-      if (room.started && m.away) STATS.bump('back'); m.sid = c.id; m.away = false; m.mic = false; c.room = room.code; if (m.atoken && !c.atoken) c.atoken = m.atoken; if (m.aid && !c.aid) goOnline(c, m.aid);
+      if (room.started && m.away) STATS.bump('back'); m.sid = c.id; m.away = false; m.bg = false; m.mic = false; c.room = room.code; if (m.atoken && !c.atoken) c.atoken = m.atoken; if (m.aid && !c.aid) goOnline(c, m.aid);
       if (room.host === old) room.host = c.id;
       reply({ ok: true, room: pub(room), me: c.id, watch: !!m.watch, ...(m.watch ? { wchat: (room.wchat || []).slice(-30) } : {}) });
       toRoom(room, 'room', pub(room));
@@ -379,7 +380,7 @@ function drop(c, keepSocket, now) {
   const m = r.members.find(x => x.sid === c.id); if (!m) return;
   if (!now) { // lost connection: hold the seat for a while so they can come back
     if (r.started && !m.watch) STATS.bump('drops'); m.away = true; m.mic = false; m.wasAway = true; if (r.game && !m.watch) { try { r.game.push({ t: 'say', s: m.seat, text: 'طلع 🚪' }) } catch (e) {} }
-    m.timer = setTimeout(() => remove(r, m), r.started && !r.cup ? 15 * 60 * 1000 : GRACE); /* (15 Dec, owner) a cup game: 3 minutes, then the computer plays on */ // a game in progress keeps the seat 15 minutes
+    { const wait = () => { m.timer = setTimeout(() => { /* (18 Dec, owner) a game in progress keeps his seat to the end while another person is still at the table; the computer plays it */ if (rooms.get(r.code) === r && r.started && !r.cup && !r.over && m.away && r.members.some(x => x !== m && !x.watch && !x.away)) return wait(); remove(r, m) }, r.started && !r.cup ? 15 * 60 * 1000 : GRACE) }; wait() } /* (15 Dec, owner) a cup game: 3 minutes, then the computer plays on */ // a game in progress keeps the seat 15 minutes
     if (r.game) r.game.changed();
     return toRoom(r, 'room', pub(r));
   }

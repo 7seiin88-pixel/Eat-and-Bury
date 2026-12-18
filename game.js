@@ -6,7 +6,7 @@ const CLEAN = (() => { try { return require('./clean') } catch (e) { return { ma
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const CORE = fs.readFileSync(path.join(__dirname, 'engine_core.js'), 'utf8');
 const SCRIPT = new vm.Script(CORE + '\n;function __getS(){return S}\nfunction __setGen(){gen++}\nfunction __ctx(){return {sum,teamScore,nextIdx,isLone,ORDER,canThrow,throwable,mustNow,mustEat,canSleep,onGround}}\n', { filename: 'engine_core.js' });
-const TURN_MS = 10000, AWAY_MS = 4000, IDLE_KICK = 3, WAR_GRACE = 300;
+const TURN_MS = 10000, AWAY_MS = 2000, IDLE_KICK = 3, WAR_GRACE = 300, LATE_MS = 2000; // (18 Dec, owner) away: the legend plays after 2s; «late» = played in the last 2 seconds
 const WATCH_DELAY = 30000; // (15 Dec, owner with «متأكد؟») a watcher sees the game 30 seconds late, and never the players' hidden cards, so nobody can pass them on   // (11 Dec) three turns in a row played by the computer: out
 // the legend computer thinks in a helper thread (mcworker.js); if it is busy or late the computer plays as the pro would
 const MCSTAT = { ask: 0, used: 0, late: 0, err: 0 };
@@ -26,7 +26,7 @@ function mcAsk(snap, seat, cb) { const w = mcBoot(); if (!w || MCWAIT.size >= 3)
 
 class Game {
   constructor(room, cfg, hooks) {
-    this.room = room; this.hooks = hooks; this.twSeen = {}; this.timers = new Set(); this.fx = []; this.upT = null; this.turnKey = ''; this.turnDeadline = 0; this.dead = false; this.idle = {}; this.legend = new Set();
+    this.room = room; this.hooks = hooks; this.twSeen = {}; this.timers = new Set(); this.fx = []; this.upT = null; this.turnKey = ''; this.turnDeadline = 0; this.dead = false; this.idle = {}; this.good = {}; this.legend = new Set();
     const T = this.timers, self = this;
     const ctx = {
       Math, JSON, console, Array, Object, String, Number, Boolean, Set, Map, Date,
@@ -58,8 +58,9 @@ class Game {
       const aiOrig = ctx.aiChoose;
       ctx.aiChoose = function (i) {
         const S = self.S, p = S && S.players && S.players[i];
-        if (cfg.level !== 'legend' && !self.legend.has(i)) return aiOrig.apply(this, arguments);
-        if (!p || p.human || S.war || S.phase !== 'choose' || self.dead) return aiOrig.apply(this, arguments);
+        const awayL = !!(p && p.human && self.isAway(i)); /* (18 Dec, owner) a person who left the game for a moment (a call, another app) is played by the legend until he is back */
+        if (cfg.level !== 'legend' && !self.legend.has(i) && !awayL) return aiOrig.apply(this, arguments);
+        if (!p || (p.human && !awayL) || S.war || S.phase !== 'choose' || self.dead) return aiOrig.apply(this, arguments);
         const key = S.turn + '|' + p.hand.map(c => c.id).join(','), still = () => self.S === S && !self.dead && !S.war && S.phase === 'choose' && S.turn === i && (S.turn + '|' + S.players[i].hand.map(c => c.id).join(',')) === key;
         const snap = JSON.parse(JSON.stringify({ cfg: S.cfg, teams: S.teams, turn: S.turn, phase: S.phase, war: null, ground: S.ground, passes: S.passes, lone: S.lone, wasLone: S.wasLone, moves: S.moves, stats: S.stats, mem: S.mem, lastThrow: S.lastThrow, drawN: S.draw.length,
           players: S.players.map((q, j) => ({ name: q.name, team: q.team, pile: q.pile, hand: j === i ? q.hand : [], n: q.hand.length, f: q.f })) }));
@@ -95,21 +96,40 @@ class Game {
     const key = S.moves + '|' + S.phase + '|' + S.turn;
     if (key !== this.turnKey) { this.turnKey = key; const p = S.players[S.turn];
       this.turnDeadline = (S.phase === 'choose' || S.phase === 'throw') && p && p.human ? now + TURN_MS : 0; this.changed() }
-    if (this.turnDeadline) { const m = this.member(S.turn), lim = m && m.away ? Math.min(this.turnDeadline, this.turnKeyAt(now)) : this.turnDeadline;
-      if (now >= lim) { this.turnDeadline = 0; const i = S.turn; S.sel = null; this.ctx.log(this.ctx.LANG === 'ar' ? `${S.players[i].name} خلص وقته.` : `${S.players[i].name} ran out of time.`);
-        this.ctx.say(i, this.ctx.LANG === 'ar' ? 'الوقت!' : 'Time!');
-        // (11 Dec, owner) the computer played for him: a warning; the third time in a row he is put out and a legend computer takes his seat
-        const n = (this.idle[i] = (this.idle[i] || 0) + 1), m = this.member(i);
-        if (m && n >= IDLE_KICK) { this.idle[i] = 0; this.legend.add(i); this.ctx.log(this.ctx.LANG === 'ar' ? `${S.players[i].name} طلع: ما لعب ${IDLE_KICK} مرات. كمبيوتر أسطوري مكانه.` : `${S.players[i].name} was removed for not playing. A legend computer takes the seat.`); if (this.hooks.idle) try { this.hooks.idle(m); if (S.players[i] && !S.players[i].human) S.players[i].name = this.ctx.LANG === 'ar' ? 'أسطوري 🤖' : 'Legend 🤖'; if (!(S.players[i] && S.players[i].human)) return } catch (e) { console.error('idle kick', e) } }   // the seat's computer (syncSeats) plays the turn
-        else if (m) this.push({ t: 'idle', s: i, n, max: IDLE_KICK });
+    if (this.turnDeadline) { const m = this.member(S.turn), gone = !!(m && (m.away || m.bg)), lim = gone ? Math.min(this.turnDeadline, this.turnKeyAt(now)) : this.turnDeadline;
+      if (now >= lim) { this.turnDeadline = 0; const i = S.turn; S.sel = null;
+        if (gone) { /* (18 Dec, owner) he left the game (a call, WhatsApp, the screen off, no connection): the legend plays for him and nothing is counted against him */ }
+        else { this.ctx.log(this.ctx.LANG === 'ar' ? `${S.players[i].name} خلص وقته.` : `${S.players[i].name} ran out of time.`); this.ctx.say(i, this.ctx.LANG === 'ar' ? 'الوقت!' : 'Time!');
+          // (18 Dec, owner) the table is open in front of him and he lets the clock run out: three chances with a warning each; once they are used, the next one puts him out
+          if (m && this.strike(i, 'time')) return; }
         if (S.phase === 'choose') this.ctx.aiChoose(i); else if (S.phase === 'throw') this.ctx.aiThrow(i) } }
+  }
+  isAway(i) { const m = this.member(i); return !!(m && (m.away || m.bg)) }
+  // (18 Dec, owner) one offence: a missed turn, or (once the chances are used) a move in the last 2 seconds. true = he was put out
+  strike(i, why) {
+    const S = this.S, m = this.member(i); if (!m || !S) return false; this.good[i] = 0;
+    if ((this.idle[i] || 0) >= IDLE_KICK) { this.kick(i); return !(S.players[i] && S.players[i].human) }
+    const n = (this.idle[i] = (this.idle[i] || 0) + 1); this.push({ t: 'idle', s: i, n, max: IDLE_KICK, left: IDLE_KICK - n, why }); return false
+  }
+  kick(i) {
+    const S = this.S, m = this.member(i); this.idle[i] = 0; this.good[i] = 0; this.legend.add(i);
+    this.ctx.log(this.ctx.LANG === 'ar' ? `${S.players[i].name} طلع: خلصت فرصه. كمبيوتر أسطوري مكانه.` : `${S.players[i].name} was removed for not playing. A legend computer takes the seat.`);
+    if (m && this.hooks.idle) try { this.hooks.idle(m); if (S.players[i] && !S.players[i].human) S.players[i].name = this.ctx.LANG === 'ar' ? 'أسطوري 🤖' : 'Legend 🤖' } catch (e) { console.error('idle kick', e) }
   }
   turnKeyAt(now) { return this.turnDeadline - TURN_MS + AWAY_MS }
   // a person's move (checked against the rules)
   act(seat, a) {
     const S = this.S, E = Object.assign(Object.create(this.ctx), this.ctx.__ctx()); if (!S || S.phase === 'over') return; const p = S.players[seat]; if (!p || !p.human) return;
     const n = S.players.length, card = id => p.hand.find(c => c.id === id);
-    if (['eat', 'throw', 'pass', 'cut'].includes(a.a)) this.idle[seat] = 0;    // he plays: his count of missed turns starts again
+    /* (18 Dec, owner) playing no longer wipes the count. A move on his own turn: in the last 2 seconds, once his three chances are used, puts him out;
+       two moves in a row made in time give him his three chances back */
+    if (['eat', 'throw', 'pass'].includes(a.a) && S.turn === seat && this.turnDeadline) { const left = this.turnDeadline - Date.now();
+      if (left < LATE_MS) { if ((this.idle[seat] || 0) >= IDLE_KICK) { const r = this.act0(seat, a); this.kick(seat); return r } this.good[seat] = 0 }
+      else if ((this.idle[seat] || 0) > 0 && (this.good[seat] = (this.good[seat] || 0) + 1) >= 2) { this.idle[seat] = 0; this.good[seat] = 0; this.push({ t: 'idle', s: seat, n: 0, max: IDLE_KICK, left: IDLE_KICK, back: 1 }) } }
+    return this.act0(seat, a) }
+  act0(seat, a) {
+    const S = this.S, E = Object.assign(Object.create(this.ctx), this.ctx.__ctx()); if (!S || S.phase === 'over') return; const p = S.players[seat]; if (!p || !p.human) return;
+    const n = S.players.length, card = id => p.hand.find(c => c.id === id);
     switch (a.a) {
       case 'eat': { if (S.turn !== seat || S.phase !== 'choose') return; const c = card(a.card); if (!c) return; const r = String(a.r); if (!(c.r === r || c.r === 'JK')) return; if (!E.options(seat).some(o => o.r === r)) return;
         const incl = a.incl == null ? null : (a.incl + seat) % n; E.declareEat(seat, c, r, incl); break }
