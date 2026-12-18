@@ -23282,6 +23282,52 @@ function place(){try{const bg=document.querySelector('#home .hm-bg'),go=document
   const v=x+'|'+y+'|'+ss;if(bg.dataset.st18===v)return;bg.dataset.st18=v;bg.style.setProperty('--sx18',x+'px');bg.style.setProperty('--sy18',y+'px');bg.style.setProperty('--ss18',ss+'px');bg.classList.add('st18')}catch(e){}}
 setInterval(place,500);addEventListener('resize',()=>setTimeout(place,120))})();
 </script>
+<script id="log18js">/* (18 Dec, owner approved the new log design) the log: the score and filters on top; each move one clear line with the player's picture, small cards and its points; wars marked; a short sum for every player at the bottom. It reads the same moves as before (window.__log426), nothing in the game changes */
+(function(){const st=document.createElement('style');st.id='log18st';st.textContent=`
+#logSheet.l18 .sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 40px)}
+#logSheet.l18 #logList{flex:1;min-height:0;overflow:auto;gap:0!important}
+.l18sc{display:flex;justify-content:center;gap:8px;margin:2px 0 8px;font-weight:900;flex-wrap:wrap}.l18sc span{display:flex;align-items:center;gap:6px;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,224,138,.35);font-size:13.5px;color:#f4e7cc}.l18sc i{width:9px;height:9px;border-radius:50%}.l18sc em{font-style:normal;color:#e9d6ae;opacity:.8;font-size:12px}
+.l18ch{display:flex;gap:5px;margin-bottom:8px;position:sticky;top:0;z-index:2;padding:2px 0;background:inherit}.l18ch button{flex:1;border:0;padding:6px 0;border-radius:999px;font:800 12.5px Cairo,Tahoma,sans-serif;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,224,138,.25);color:#e9d6ae;cursor:pointer}.l18ch button.on{background:linear-gradient(#ffe08c,#dba345);color:#331a0a;box-shadow:none}
+.l18r{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;margin-bottom:6px;background:rgba(255,255,255,.035);color:#f4e7cc}
+.l18av{width:32px;height:32px;border-radius:50%;flex:none;overflow:hidden;display:grid;place-items:center;background:#2a1a14;box-shadow:0 0 0 2px var(--c,#c9a44c);font-size:16px;position:relative}.l18av>*{width:100%!important;height:100%!important;position:static!important;margin:0!important;transform:none!important}.l18av svg,.l18av img{width:100%;height:100%;object-fit:cover}
+.l18tx{flex:1;min-width:0;font-size:13px;font-weight:700;line-height:1.45}.l18tx b{color:var(--c,#ffe08a);font-weight:900}
+.l18mc{display:inline-flex;align-items:flex-start;justify-content:center;min-width:20px;height:27px;border-radius:4px;background:linear-gradient(160deg,#fffdf6,#efe6d2);color:#1a1a1a;font:900 11px Georgia,serif;padding:2px 3px;vertical-align:middle;margin:0 2px;box-shadow:0 1px 3px rgba(0,0,0,.5);direction:ltr}
+.l18pt{flex:none;font:900 12.5px Cairo,Tahoma,sans-serif;padding:2px 9px;border-radius:999px;background:rgba(59,209,111,.15);color:#7ff0a4;box-shadow:inset 0 0 0 1px rgba(127,240,164,.5);white-space:nowrap}.l18pt.m{background:rgba(235,41,48,.15);color:#ff8c8c;box-shadow:inset 0 0 0 1px rgba(255,140,140,.5)}
+.l18r.war{background:linear-gradient(90deg,rgba(255,170,60,.16),rgba(255,170,60,.04));box-shadow:inset 0 0 0 1px rgba(255,190,90,.45)}
+.l18r.ot{opacity:.75;background:transparent;padding:3px 8px}.l18r.ot .l18tx{font-weight:600;color:#cdbfa6;font-size:12px}
+.l18sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:6px;padding:8px 0 4px}.l18sum div{border-radius:12px;padding:6px 8px;background:rgba(255,255,255,.05);font-size:11px;font-weight:800;color:#e9d6ae;line-height:1.5}.l18sum b{display:block;font-size:13px;color:var(--c)}
+.l18no{text-align:center;opacity:.7;padding:20px 0;font-weight:700}`;document.head.appendChild(st);
+let F='all';const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RK={'الشايب':'K','البنت':'Q','الولد':'J','العشره':'10','العشرة':'10','الجوكر':'🃏','الإكه':'A','الاكه':'A','الآص':'A','King':'K','Queen':'Q','Jack':'J','Ten':'10','Joker':'🃏','Ace':'A'};
+const mc=r=>'<span class="l18mc">'+esc(r)+'</span>';
+function cards(d){/* «الـ2 في الأرض بـ2» → small cards */return esc(d).replace(/(بـ|ب)?(الشايب|البنت|الولد|العشره|العشرة|الجوكر|الإكه|الاكه|الآص|King|Queen|Jack|Ten|Joker|Ace)/g,(m,b,w)=>(b?'بـ':'')+mc(RK[w]||w)).replace(/(^|\s|بـ|الـ|the )(10|[2-9]|[AKQJ])(?=\s|$|[.,:×])/g,(m,a,r)=>a.replace(/الـ|the /,'')+mc(r))}
+function view(){try{const ls=document.getElementById('logList'),sh=document.getElementById('logSheet');if(!ls||!sh||sh.hidden||typeof S==='undefined'||!S||!window.__log426)return;sh.classList.add('l18');
+  const ar=typeof LANG==='undefined'||LANG==='ar',T=(e,a)=>ar?a:e,H=window.__log426();
+  const col=i=>{try{return S.teams[S.players[i].team].color}catch(e){return '#c9a44c'}},nm=i=>{const p=S.players[i];return p?(p.human&&i===0?T('You','أنت'):esc(p.name)):''};
+  const av=i=>{try{const el=i===0?document.querySelector('#mebox .avatar'):document.querySelector('#seats .seat[data-seat="'+i+'"] .avatar');if(el){const c=el.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));return c.outerHTML}}catch(e){}return '👤'};
+  const AV={};const avOf=i=>AV[i]||(AV[i]=av(i));
+  /* rows: a «went for» and the «won» right after it by the same player become one line */
+  const rows=[];for(let k=0;k<H.length;k++){const e=H[k];if(e.k==='at'){const n=H[k+1];if(n&&n.k==='ea'&&n.who===e.who){const m=String(n.d).match(/×\s*(\d+)(?:\s*\+(\d+))?/);rows.push({k:'ea',who:e.who,d:e.d,n:m?+m[1]:0,pts:m&&m[2]?+m[2]:0,pile:/كومة|كومتك|pile/.test(e.d)});k++;continue}rows.push({k:'at',who:e.who,d:e.d});continue}
+    if(e.k==='ea'){const m=String(e.d).match(/×\s*(\d+)(?:\s*\+(\d+))?/);rows.push({k:'ea',who:e.who,d:e.d.replace(/\s*×.*$/,''),n:m?+m[1]:0,pts:m&&m[2]?+m[2]:0});continue}rows.push(e)}
+  let sc='';try{if(S.teams&&S.teams.length===2&&typeof teamScore==='function'){const my=S.players[0].team;sc='<span><i style="background:'+col(0)+'"></i>'+T('Us ','لنا ')+teamScore(my)+'</span><span><i style="background:'+S.teams[1-my].color+'"></i>'+T('Them ','لهم ')+teamScore(1-my)+'</span>'}}catch(e){}
+  try{if(S.draw)sc+='<span><em>'+T(S.draw.length+' cards left','باقي '+S.draw.length+' ورقة')+'</em></span>'}catch(e){}
+  const CH=[['all',T('All','الكل')],['ea',T('Eats','أكل')],['war',T('Wars','حروب')],['th',T('Throws','رمي')],['me',T('Me','أنا')]];
+  let h='<div class="l18sc">'+sc+'</div><div class="l18ch">'+CH.map(([k,t])=>'<button type="button" data-l18="'+k+'" class="'+(F===k?'on':'')+'">'+t+'</button>').join('')+'</div>';
+  const ok=r=>F==='all'||(F==='me'?r.who===0:F==='war'?r.k==='cu':F==='ea'?(r.k==='ea'||r.k==='at'):r.k===F);let any=false;
+  rows.slice().reverse().forEach(r=>{if(!ok(r))return;any=true;const c=r.who>=0?col(r.who):'#c9a44c';
+    if(r.k==='ot'){h+='<div class="l18r ot"><div class="l18tx">'+(/الكمبيوتر|computer/i.test(r.d)?'🤖 ':'')+esc(r.d)+'</div></div>';return}
+    let t='',pt='';const who='<b>'+nm(r.who)+'</b> ';
+    const me=r.who===0&&S.players[0]&&S.players[0].human;
+    if(r.k==='th')t=who+T('threw ',me?'رميت ':'رمى ')+cards(r.d);
+    else if(r.k==='at')t=who+T('went for ',me?'رحت على ':'راح على ')+cards(r.d);
+    else if(r.k==='ea'){t=who+T('ate ',me?'أكلت ':'أكل ')+cards(r.d)+(r.n?' · '+T(r.n+' cards',r.n+' ورق'):'');if(r.pts)pt='<span class="l18pt">+'+r.pts+'</span>'}
+    else if(r.k==='cu'){t=who+T('cut in with ',me?'قطعت بـ':'قطع بـ')+cards(r.d);h+='<div class="l18r war" style="--c:'+c+'"><div class="l18av" style="--c:#ffb347">⚔️</div><div class="l18tx">'+t+'</div></div>';return}
+    h+='<div class="l18r" style="--c:'+c+'"><div class="l18av" style="--c:'+c+'">'+avOf(r.who)+'</div><div class="l18tx">'+t+'</div>'+pt+'</div>'});
+  if(!any)h+='<div class="l18no">'+T('Nothing here yet','ما في شي هني للحين')+'</div>';
+  h+='<div class="l18sum">'+S.players.map((p,i)=>{const mine=rows.filter(r=>r.who===i),ea=mine.filter(r=>r.k==='ea'),cu=mine.filter(r=>r.k==='cu').length,pts=ea.reduce((s,r)=>s+(r.pts||0),0);return '<div style="--c:'+col(i)+'"><b>'+nm(i)+'</b>'+T('ate ','أكل ')+ea.length+(cu?' · '+T('wars ','حروب ')+cu:'')+' · +'+pts+'</div>'}).join('')+'</div>';
+  ls.innerHTML=h;ls.scrollTop=0}catch(e){try{console.error('log18',e)}catch(_){}}}
+document.addEventListener('click',e=>{try{if(e.target.closest&&e.target.closest('#logBtn'))setTimeout(view,0);const b=e.target.closest&&e.target.closest('#logList [data-l18]');if(b){e.stopPropagation();F=b.dataset.l18;view()}}catch(x){}});
+const o=document.getElementById('logSheet');if(o)new MutationObserver(()=>{if(!o.hidden&&!o.querySelector('.l18ch'))setTimeout(view,0)}).observe(o,{attributes:true,attributeFilter:['hidden']})})();</script>
 <script id="home18js">/* (18 Dec, owner approved design A) the home: the week's cup and the season pass as two cards above the rank card (sideways: in the right column), and a «يومية» button in the top bar that opens today's gift */
 (function(){const LL=(en,ar)=>typeof L==='function'?L(en,ar):ar,NN=n=>(+n||0).toLocaleString('en');
 const st=document.createElement('style');st.id='home18st';st.textContent=`.k18-row{display:flex;gap:10px;margin:8px 16px 0}
