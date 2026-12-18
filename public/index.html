@@ -23293,14 +23293,14 @@ setInterval(place,500);addEventListener('resize',()=>setTimeout(place,120))})();
 .l18tx{flex:1;min-width:0;font-size:13px;font-weight:700;line-height:1.45}.l18tx b{color:var(--c,#ffe08a);font-weight:900}
 .l18mc{display:inline-flex;align-items:flex-start;justify-content:center;min-width:20px;height:27px;border-radius:4px;background:linear-gradient(160deg,#fffdf6,#efe6d2);color:#1a1a1a;font:900 11px Georgia,serif;padding:2px 3px;vertical-align:middle;margin:0 2px;box-shadow:0 1px 3px rgba(0,0,0,.5);direction:ltr}
 .l18pt{flex:none;font:900 12.5px Cairo,Tahoma,sans-serif;padding:2px 9px;border-radius:999px;background:rgba(59,209,111,.15);color:#7ff0a4;box-shadow:inset 0 0 0 1px rgba(127,240,164,.5);white-space:nowrap}.l18pt.m{background:rgba(235,41,48,.15);color:#ff8c8c;box-shadow:inset 0 0 0 1px rgba(255,140,140,.5)}
-.l18r.war{background:linear-gradient(90deg,rgba(255,170,60,.16),rgba(255,170,60,.04));box-shadow:inset 0 0 0 1px rgba(255,190,90,.45)}
+.l18r.l18war{background:linear-gradient(90deg,rgba(255,170,60,.16),rgba(255,170,60,.04));box-shadow:inset 0 0 0 1px rgba(255,190,90,.45)}
 .l18r.ot{opacity:.75;background:transparent;padding:3px 8px}.l18r.ot .l18tx{font-weight:600;color:#cdbfa6;font-size:12px}
 .l18sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:6px;padding:8px 0 4px}.l18sum div{border-radius:12px;padding:6px 8px;background:rgba(255,255,255,.05);font-size:11px;font-weight:800;color:#e9d6ae;line-height:1.5}.l18sum b{display:block;font-size:13px;color:var(--c)}
 .l18no{text-align:center;opacity:.7;padding:20px 0;font-weight:700}`;document.head.appendChild(st);
 let F='all';const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const RK={'الشايب':'K','البنت':'Q','الولد':'J','العشره':'10','العشرة':'10','الجوكر':'🃏','الإكه':'A','الاكه':'A','الآص':'A','King':'K','Queen':'Q','Jack':'J','Ten':'10','Joker':'🃏','Ace':'A'};
+const RK={'الشايب':'K','البنت':'Q','الولد':'J','العشره':'10','العشرة':'10','الجوكر':'🃏','الإكه':'A','الاكه':'A','الأكه':'A','الأكة':'A','الإكة':'A','الآص':'A','King':'K','Queen':'Q','Jack':'J','Ten':'10','Joker':'🃏','Ace':'A'};
 const mc=r=>'<span class="l18mc">'+esc(r)+'</span>';
-function cards(d){/* «الـ2 في الأرض بـ2» → small cards */return esc(d).replace(/(بـ|ب)?(الشايب|البنت|الولد|العشره|العشرة|الجوكر|الإكه|الاكه|الآص|King|Queen|Jack|Ten|Joker|Ace)/g,(m,b,w)=>(b?'بـ':'')+mc(RK[w]||w)).replace(/(^|\s|بـ|الـ|the )(10|[2-9]|[AKQJ])(?=\s|$|[.,:×])/g,(m,a,r)=>a.replace(/الـ|the /,'')+mc(r))}
+function cards(d){/* «الـ2 في الأرض بـ2» → small cards */return esc(d).replace(/(بـ|ب)?(الشايب|البنت|الولد|العشره|العشرة|الجوكر|الإكه|الاكه|الأكه|الأكة|الإكة|الآص|King|Queen|Jack|Ten|Joker|Ace)/g,(m,b,w)=>(b?'بـ':'')+mc(RK[w]||w)).replace(/(^|\s|بـ|الـ|the )(10|[2-9]|[AKQJ])(?=\s|$|[.,:×])/g,(m,a,r)=>a.replace(/الـ|the /,'')+mc(r))}
 function view(){try{const ls=document.getElementById('logList'),sh=document.getElementById('logSheet');if(!ls||!sh||sh.hidden||typeof S==='undefined'||!S||!window.__log426)return;sh.classList.add('l18');
   const ar=typeof LANG==='undefined'||LANG==='ar',T=(e,a)=>ar?a:e,H=window.__log426();
   const col=i=>{try{return S.teams[S.players[i].team].color}catch(e){return '#c9a44c'}},nm=i=>{const p=S.players[i];return p?(p.human&&i===0?T('You','أنت'):esc(p.name)):''};
@@ -23321,7 +23321,7 @@ function view(){try{const ls=document.getElementById('logList'),sh=document.getE
     if(r.k==='th')t=who+T('threw ',me?'رميت ':'رمى ')+cards(r.d);
     else if(r.k==='at')t=who+T('went for ',me?'رحت على ':'راح على ')+cards(r.d);
     else if(r.k==='ea'){t=who+T('ate ',me?'أكلت ':'أكل ')+cards(r.d)+(r.n?' · '+T(r.n+' cards',r.n+' ورق'):'');if(r.pts)pt='<span class="l18pt">+'+r.pts+'</span>'}
-    else if(r.k==='cu'){t=who+T('cut in with ',me?'قطعت بـ':'قطع بـ')+cards(r.d);h+='<div class="l18r war" style="--c:'+c+'"><div class="l18av" style="--c:#ffb347">⚔️</div><div class="l18tx">'+t+'</div></div>';return}
+    else if(r.k==='cu'){t=who+T('cut in with ',me?'قطعت بـ':'قطع بـ')+cards(String(r.d).replace(/^(بـ|ب|with |the )/,''));h+='<div class="l18r l18war" style="--c:'+c+'"><div class="l18av" style="--c:#ffb347">⚔️</div><div class="l18tx">'+t+'</div></div>';return}
     h+='<div class="l18r" style="--c:'+c+'"><div class="l18av" style="--c:'+c+'">'+avOf(r.who)+'</div><div class="l18tx">'+t+'</div>'+pt+'</div>'});
   if(!any)h+='<div class="l18no">'+T('Nothing here yet','ما في شي هني للحين')+'</div>';
   h+='<div class="l18sum">'+S.players.map((p,i)=>{const mine=rows.filter(r=>r.who===i),ea=mine.filter(r=>r.k==='ea'),cu=mine.filter(r=>r.k==='cu').length,pts=ea.reduce((s,r)=>s+(r.pts||0),0);return '<div style="--c:'+col(i)+'"><b>'+nm(i)+'</b>'+T('ate ','أكل ')+ea.length+(cu?' · '+T('wars ','حروب ')+cu:'')+' · +'+pts+'</div>'}).join('')+'</div>';
