@@ -23393,8 +23393,11 @@ function paint(s,ss){if(!root)return;
   if(s.pos==='mid'){/* below the players round the table (not me), above my cards */const ys=seats().filter(x=>x.i!==0&&x.el).map(x=>x.el.getBoundingClientRect().bottom+30);const y0=ys.length?Math.max(...ys):innerHeight/3;b.style.top=Math.min(y0,innerHeight-bh-120)+'px'}
   else if(top-bh-16>50)b.style.top=Math.max(50,top-bh-16)+'px';else if(bot+bh+16<innerHeight-8)b.style.top=(bot+16)+'px';else{/* no room above or below: over the middle of the table, between the players */const ys=seats().filter(x=>x.i!==0&&x.el).map(x=>x.el.getBoundingClientRect().bottom+30);const y0=ys.length?Math.max(...ys):innerHeight/3;b.style.top=Math.min(y0,innerHeight-bh-120)+'px'}
   play(s)}
-function end(){clr();clearTimeout(autoT);if(root){root.remove();root=null}try{const m=document.getElementById('gameMenu');if(m)m.hidden=true}catch(e){}freeze(false);try{localStorage.setItem('eb-tut18','1');localStorage.setItem('eb-tut','1')}catch(e){}/* (19 Dec) both keys: the old auto-open must not bring it back */ /* the practice table goes; a fresh game is dealt */try{if(typeof S!=='undefined'&&S&&S.cfg&&!window.NET_ON)newGame(Object.assign({},S.cfg))}catch(e){}}
-function start(){if(typeof S==='undefined'||!S||!S.players){return false}if(root&&root.isConnected)return true;/* (19 Dec, team review) never two lessons at once */k=0;freeze(true);root=document.createElement('div');root.id='t18';document.body.appendChild(root);
+let SNAP=null;/* (19 Dec, tester r140) the lesson opened over a game in progress: that game is kept and comes back after it, not dealt again */
+function end(){clr();clearTimeout(autoT);if(root){root.remove();root=null}try{const m=document.getElementById('gameMenu');if(m)m.hidden=true}catch(e){}
+  if(SNAP){const sn=SNAP;SNAP=null;try{localStorage.setItem('eb-tut18','1');localStorage.setItem('eb-tut','1')}catch(e){}try{S=JSON.parse(sn)}catch(e){}freeze(false);try{render()}catch(e){}return}
+  freeze(false);try{localStorage.setItem('eb-tut18','1');localStorage.setItem('eb-tut','1')}catch(e){}/* (19 Dec) both keys: the old auto-open must not bring it back */ /* the practice table goes; a fresh game is dealt */try{if(typeof S!=='undefined'&&S&&S.cfg&&!window.NET_ON)newGame(Object.assign({},S.cfg))}catch(e){}}
+function start(){if(typeof S==='undefined'||!S||!S.players){return false}if(root&&root.isConnected)return true;/* (19 Dec, team review) never two lessons at once */SNAP=null;if(!window.__t18prac){try{SNAP=JSON.stringify(S)}catch(e){SNAP=null}}window.__t18prac=false;k=0;freeze(true);root=document.createElement('div');root.id='t18';document.body.appendChild(root);
   root.addEventListener('click',e=>{const b=e.target.closest('[data-t18]');if(!b)return;e.stopPropagation();if(b.dataset.t18==='n'){k++;draw()}else if(b.dataset.t18==='b'){k=Math.max(0,k-1);draw()}else end()},true);draw();return true}
 addEventListener('resize',()=>{if(root)setTimeout(draw,200)});
 window.tut18={start,end,go:i=>{k=i;draw()},auto:ms=>{const n=()=>{if(!root)return;if(k>=STEPS().length-1){autoT=setTimeout(end,ms);return}k++;draw();autoT=setTimeout(n,ms)};autoT=setTimeout(n,ms)}};
@@ -23406,7 +23409,7 @@ function whenReady(fn,n){n=n||0;if(ready())return setTimeout(fn,500);if(n>60)ret
 const old=window.openTutorial;
 window.openTutorial=function(){try{if(window.NET_ON||(typeof NET!=='undefined'&&NET.on))return old&&old.apply(this,arguments);if(inGame()){whenReady(()=>window.tut18&&tut18.start());return}practice()}catch(e){old&&old.apply(this,arguments)}};
 function practice(){try{let cfg={mode:'2v2',decks:4,timer:3,level:'pro',hints:false};try{const c=JSON.parse(localStorage.getItem('eb-cfg')||'null');if(c&&c.mode)cfg=Object.assign(cfg,c,{mode:(c.mode==='3v3'?'3v3':'2v2')})}catch(e){}
-  const h=document.getElementById('home');if(h)h.hidden=true;const st=document.getElementById('setup');if(st)st.hidden=true;newGame(cfg);whenReady(()=>window.tut18&&tut18.start())}catch(e){}}
+  const h=document.getElementById('home');if(h)h.hidden=true;const st=document.getElementById('setup');if(st)st.hidden=true;newGame(cfg);window.__t18prac=true;whenReady(()=>window.tut18&&tut18.start())}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#h2Page .how157');if(!b)return;e.preventDefault();e.stopImmediatePropagation();practice()},true);
 /* the score pill: its middle on the top buttons' middle (it sat 7 to 11px lower) */
 function lvl(){try{const de=document.documentElement;const els=[...document.querySelectorAll('.sc379,#sc17')],nb=document.getElementById('newBtn');
@@ -23707,6 +23710,19 @@ document.addEventListener('click',e=>{const j=e.target.closest&&e.target.closest
   try{const b=document.querySelector('.h2-tabs [data-hm="souq"]');if(b)b.click();setTimeout(()=>{const r=document.querySelector('#shop .rail300 [data-r300="'+rn+'"]');if(r)r.click()},350)}catch(x){}},true);
 })();</script>
 <style id="hd19st">/* (19 Dec, owner) the store's held head: what scrolls up no longer shows in the 14px above it */#shop .head{box-shadow:0 -15px 0 0 rgb(44,13,18)}</style>
+<script id="tb19js">/* (19 Dec, owner: «طاولة الويب نفس التطبيق») the phone table's top bar as the app's: «?» (the lesson) after the music button, where there is room before the top player */
+(function(){const H=document.documentElement,R=e=>e.getBoundingClientRect();
+const st=document.createElement('style');st.textContent='#help19{position:absolute!important;margin:0!important;z-index:5;pointer-events:auto!important}#help19 svg{width:22px;height:22px}';document.head.appendChild(st);
+function tick(){try{const tb=document.querySelector('#app>.topbar'),mu=document.getElementById('musicBtn'),nb=document.getElementById('newBtn'),lg=document.getElementById('logBtn');
+  const on=H.classList.contains('ingame')&&H.classList.contains('t379')&&!H.classList.contains('land205')&&innerWidth<600&&tb&&mu&&R(mu).width>0;
+  let hb=document.getElementById('help19');
+  if(!on){if(hb)hb.style.display='none';return}
+  const t=R(tb),m=R(mu),sz=m.width,top=(m.top-t.top)+'px';
+  const av=document.querySelector('.seat[data-seat="2"] .avatar,.seat[data-seat="2"] .av,[data-seat="2"] .tilewrap');const a=av?R(av):{left:t.left+t.width/2-35,right:t.left+t.width/2+35};
+  if(!hb){hb=document.createElement('button');hb.id='help19';hb.className='gbtn';hb.type='button';hb.setAttribute('aria-label','Help');hb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.3-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="#fff"/></svg>';tb.appendChild(hb);hb.addEventListener('click',e=>{e.stopPropagation();try{window.openTutorial&&window.openTutorial()}catch(x){}})}
+  const hl=m.right-t.left+4;hb.style.display=(t.left+hl+sz<=a.left-4)?'flex':'none';hb.style.left=hl+'px';hb.style.top=top;hb.style.width=sz+'px';hb.style.height=sz+'px';
+ }catch(e){}}
+setInterval(tick,400);window.__tb19=tick})();</script>
 <script id="nd18js">/* (18 Dec, owner: «النقطه الحمرا … حق اي شي يديد يصير في كل قوايم الالعاب») a red dot on the bar's الديوانيات: new words in a diwaniya of mine, an invitation, someone asking to join. الأوائل (dot26), المتجر (dot339), the friends, the public chat, the table's and the room's chats keep their own */
 (function(){const st=document.createElement('style');st.id='nd18st';st.textContent='.h2-tabs button[data-tab],.h2-tabs button[data-hm=souq]{position:relative}.h2-tabs .nd18{position:absolute!important;top:6px!important;left:50%!important;right:auto!important;margin:0 0 0 7px!important;width:10px!important;height:10px!important;min-width:0!important;padding:0!important;border-radius:50%!important;background:#eb2930!important;box-shadow:0 0 0 2px #1b0f0c!important;pointer-events:none;font-size:0!important;transform:none!important}';document.head.appendChild(st);
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
