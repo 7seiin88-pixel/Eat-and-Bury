@@ -195,12 +195,14 @@ async function taskClaim(a, b) {
 // (15 Dec, owner «سوها لاتوقفها» + marketing) the season pass: 30 levels of 400 points; a game +10, a win +20, a day's task +50
 // (against the computer at most 100 a day). The free track for everyone, the gold one bought once a season (Apple, $4.99, does not
 // renew); bought mid-season it gives every gold level already passed. Rewards are taken one by one.
-const SEASONS = [{ id: 's1', ar: 'موسم الشتاء', en: 'Winter season', start: Date.parse('2026-12-15T00:00:00+03:00'), end: Date.parse('2027-02-26T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100  },
+const SEASONS = [{ id: 's1', ar: 'موسم الشتاء', en: 'Winter season', start: Date.parse('2026-12-15T00:00:00+03:00'), end: Date.parse('2027-02-26T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100, top: { f: { item: 'fr-s1winter', kind: 'fr' }, g: { item: 'frost30', kind: 't' } } },
   // (19 Dec, owner: «مافي فتره راحه» + «الكشته») the next season starts the moment winter ends; its end is ten weeks, till the owner sets one
-  { id: 's2', ar: 'موسم الكشتة', en: 'Kashta season', start: Date.parse('2027-02-26T00:00:00+03:00'), end: Date.parse('2027-05-07T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100 }];
+  { id: 's2', ar: 'موسم الكشتة', en: 'Kashta season', start: Date.parse('2027-02-26T00:00:00+03:00'), end: Date.parse('2027-05-07T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100, top: { f: { item: 'fr-s2kashta', kind: 'fr' } } }];
 // the season now: the last one that has started (after the last one ends it stays, closed, till a new one is added)
 const seasonNow = () => { const t = Date.now(); let c = SEASONS[0]; for (const x of SEASONS) if (t >= x.start) c = x; return c };
-const PASS = { ...seasonNow() }; setInterval(() => { const c = seasonNow(); if (c.id !== PASS.id) Object.assign(PASS, c) }, 30e3).unref();
+const PASS = { ...seasonNow() };
+// (19 Dec, owner) each season's own level 30: a frame of the season (free) and a table (gold) that are never sold
+const passT = tr => { const base = tr === 'g' ? PASS_GOLD : PASS_FREE, o = PASS.top && PASS.top[tr]; return o ? { ...base, 30: o } : base }; setInterval(() => { const c = seasonNow(); if (c.id !== PASS.id) Object.assign(PASS, c) }, 30e3).unref();
 // the items are from the shop's own (marketing to confirm which): kind f face, j joker, b back, h counter, t theme, fr frame
 // (19 Dec, owner: «كل مستوى ياخذ شي على المستوى الي واصله») every level gives something, more the higher it is: free 50/75/100, gold 100/150/200
 const PASS_FREE = (() => { const f = {}; for (let l = 1; l <= 30; l++) f[l] = { n: l < 10 ? 50 : l < 20 ? 75 : 100 }; Object.assign(f, { 10: { item: 'hit-coin', kind: 'h' }, 20: { item: 'bkpalm', kind: 'b' }, 30: { item: 'fr-fire', kind: 'fr' } }); return f })(); // 30: the season's own frame when it is drawn
@@ -210,9 +212,9 @@ function passAdd(a, n, cpu) { const now = Date.now(); if (now < PASS.start || no
   if (cpu) { const d = kwDay(); if (p.cpu.d !== d) p.cpu = { d, n: 0 }; n = Math.max(0, Math.min(n, PASS.cpuDay - p.cpu.n)); p.cpu.n += n }
   p.pts += n; return n }
 function passView(a) { const p = passOf(a), lv = Math.min(PASS.levels, Math.floor(p.pts / PASS.per));
-  return { id: PASS.id, ar: PASS.ar, en: PASS.en, end: PASS.end, per: PASS.per, levels: PASS.levels, pts: p.pts, lv, gold: !!p.gold, got: p.got, free: PASS_FREE, goldR: PASS_GOLD, price: '4.99', test: TEST_MODE, gval: passVal(PASS_GOLD), fval: passVal(PASS_FREE), top: PASS_GOLD[PASS.levels] } }
+  return { id: PASS.id, ar: PASS.ar, en: PASS.en, end: PASS.end, per: PASS.per, levels: PASS.levels, pts: p.pts, lv, gold: !!p.gold, got: p.got, free: passT('f'), goldR: passT('g'), price: '4.99', test: TEST_MODE, gval: passVal(passT('g')), fval: passVal(passT('f')), top: passT('g')[PASS.levels] } }
 const passVal = T => Object.values(T).reduce((s, r) => s + (r.n || (CAT.items[r.item] || 0)), 0) // what a track is worth in the shop's rupees
-async function passClaim(a, b) { const p = passOf(a), lv = Math.floor(+b.lv), tr = b.track === 'g' ? 'g' : 'f', R = (tr === 'g' ? PASS_GOLD : PASS_FREE)[lv];
+async function passClaim(a, b) { const p = passOf(a), lv = Math.floor(+b.lv), tr = b.track === 'g' ? 'g' : 'f', R = passT(tr)[lv];
   if (!R) return me(a, { pass: { refused: 'none' } }); if (tr === 'g' && !p.gold) return me(a, { pass: { refused: 'gold' } });
   if (Math.floor(p.pts / PASS.per) < lv) return me(a, { pass: { refused: 'notyet' } }); if (p.got[tr].includes(lv)) return me(a, { pass: { refused: 'got' } });
   p.got[tr].push(lv); if (R.n) credit(a, R.n); if (R.item && !a.w.owned.includes(R.item)) a.w.owned.push(R.item);
@@ -319,7 +321,7 @@ async function create(local) { await ready; const a = fresh(local), token = cryp
 // anything that would add rupees is ignored, because the server gives every reward itself.
 async function sync(a, body) {
   const wal = body.wal || {}, notes = [];
-  const rentNow = rentsOf(a), want = Array.isArray(wal.owned) ? [...new Set(wal.owned)].filter(id => typeof id === 'string' && CAT.items[id] != null && !a.w.owned.includes(id) && !rentNow[id]) : []; // (16 Dec) a rented theme is never bought by a sync
+  const rentNow = rentsOf(a), passOnly = CAT.passOnly || [], want = Array.isArray(wal.owned) ? [...new Set(wal.owned)].filter(id => typeof id === 'string' && CAT.items[id] != null && !a.w.owned.includes(id) && !rentNow[id] && !passOnly.includes(id)) : []; // (19 Dec) the season's own frame and table are never bought // (16 Dec) a rented theme is never bought by a sync
   let tokens = a.w.tokens;
   // cards and jokers that match a theme the player owns cost less (same rule as the shop)
   const ofr = offersOf(a);
