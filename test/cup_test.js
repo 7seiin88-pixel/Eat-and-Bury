@@ -1,4 +1,4 @@
-// The weekly cup: sign-up alone, random pairs at 20:45, the tree (16/8/4, byes), check-in (5 minutes), forfeits, the final's prizes.
+// The weekly cup: sign-up alone, random pairs at 20:45, the tree (16/8/4, byes), check-in (3 minutes), forfeits, the final's prizes.
 'use strict';
 process.env.TEST_MODE = 'on';
 const ACC = require('../accounts'), CUP = require('../cup');
@@ -28,9 +28,9 @@ const guest = () => call('/api/guest', null, {});
   const r0 = rooms.get(live[0].room); [...ids(live[0].a), ...ids(live[0].b)].forEach(id => r0.here.add(id)); CUP.tick(H); ok(r0.started, 'all four here: the game starts at once');
   const r1 = rooms.get(live[1].room); ids(live[1].a).forEach(id => r1.here.add(id));
   const r2 = rooms.get(live[2].room); r2.here.add(ids(live[2].a)[0]); r2.here.add(ids(live[2].b)[1]);
-  T.now = t('21:03'); CUP.tick(H); ok(!r1.started && !r1.gone && live[1].win == null, 'before 5 minutes nobody loses');
-  T.now = t('21:05') + 1000; CUP.tick(H); ok(r1.gone && live[1].win === live[1].a && live[1].why === 'absent', 'after 5 minutes: the team that never came loses');
-  ok(r2.started, 'one of each team here after 5 minutes: they play (computers for the others)');
+  T.now = t('21:02'); CUP.tick(H); ok(!r1.started && !r1.gone && live[1].win == null, 'before 3 minutes nobody loses');
+  T.now = t('21:03') + 1000; CUP.tick(H); ok(r1.gone && live[1].win === live[1].a && live[1].why === 'absent', 'after 3 minutes: the team that never came loses');
+  ok(r2.started, 'one of each team here after 3 minutes: they play (computers for the others)');
   CUP.over(r0.tag, 1); CUP.over(r2.tag, 2); ok(live[0].win === live[0].b && live[2].win === live[2].a, 'the games\' ends move the winners on');
   // play every next round to the end: always the first team present wins
   for (const [hm, r] of [['21:30', 1], ['22:00', 2], ['22:30', 3]]) { T.now = t(hm) + 1000; CUP.tick(H); for (const m of CUP._t.current().bracket[r]) { if (m.win != null || !m.room) continue; const R = rooms.get(m.room); [...ids(m.a), ...ids(m.b)].forEach(id => R.here.add(id)); CUP.tick(H); CUP.over(R.tag, 0) } }

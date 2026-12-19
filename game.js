@@ -6,7 +6,7 @@ const CLEAN = (() => { try { return require('./clean') } catch (e) { return { ma
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const CORE = fs.readFileSync(path.join(__dirname, 'engine_core.js'), 'utf8');
 const SCRIPT = new vm.Script(CORE + '\n;function __getS(){return S}\nfunction __setGen(){gen++}\nfunction __ctx(){return {sum,teamScore,nextIdx,isLone,ORDER,canThrow,throwable,mustNow,mustEat,canSleep,onGround}}\n', { filename: 'engine_core.js' });
-const TURN_MS = 10000, AWAY_MS = 2000, IDLE_KICK = 3, WAR_GRACE = 300, LATE_MS = 2000; // (18 Dec, owner) away: the legend plays after 2s; «late» = played in the last 2 seconds
+const TURN_MS = 10000, AWAY_MS = 2000, IDLE_KICK = 3, WAR_GRACE = 300, LATE_MS = 2000, NET_GRACE = 500; // (19 Dec, owner) NET_GRACE: a slow line is not counted against him (a move half a second late on its way) // (18 Dec, owner) away: the legend plays after 2s; «late» = played in the last 2 seconds
 const WATCH_DELAY = 30000; // (15 Dec, owner with «متأكد؟») a watcher sees the game 30 seconds late, and never the players' hidden cards, so nobody can pass them on   // (11 Dec) three turns in a row played by the computer: out
 // the legend computer thinks in a helper thread (mcworker.js); if it is busy or late the computer plays as the pro would
 const MCSTAT = { ask: 0, used: 0, late: 0, err: 0 };
@@ -26,7 +26,7 @@ function mcAsk(snap, seat, cb) { const w = mcBoot(); if (!w || MCWAIT.size >= 3)
 
 class Game {
   constructor(room, cfg, hooks) {
-    this.room = room; this.hooks = hooks; this.twSeen = {}; this.timers = new Set(); this.fx = []; this.upT = null; this.turnKey = ''; this.turnDeadline = 0; this.dead = false; this.idle = {}; this.good = {}; this.legend = new Set();
+    this.room = room; this.hooks = hooks; this.twSeen = {}; this.timers = new Set(); this.fx = []; this.upT = null; this.turnKey = ''; this.turnDeadline = 0; this.dead = false; this.idle = {}; this.good = {}; this.legend = new Set(); this.own = {}; this.bot = {};
     const T = this.timers, self = this;
     const ctx = {
       Math, JSON, console, Array, Object, String, Number, Boolean, Set, Map, Date,
@@ -96,14 +96,16 @@ class Game {
     const key = S.moves + '|' + S.phase + '|' + S.turn;
     if (key !== this.turnKey) { this.turnKey = key; const p = S.players[S.turn];
       this.turnDeadline = (S.phase === 'choose' || S.phase === 'throw') && p && p.human ? now + TURN_MS : 0; this.changed() }
-    if (this.turnDeadline) { const m = this.member(S.turn), gone = !!(m && (m.away || m.bg)), lim = gone ? Math.min(this.turnDeadline, this.turnKeyAt(now)) : this.turnDeadline;
+    if (this.turnDeadline) { const m = this.member(S.turn), gone = !!(m && (m.away || m.bg)), lim = gone ? Math.min(this.turnDeadline, this.turnKeyAt(now)) : this.turnDeadline + NET_GRACE;
       if (now >= lim) { this.turnDeadline = 0; const i = S.turn; S.sel = null;
-        if (gone) { /* (18 Dec, owner) he left the game (a call, WhatsApp, the screen off, no connection): the legend plays for him and nothing is counted against him */ }
+        if (gone) { /* (18 Dec, owner) he left the game (a call, WhatsApp, the screen off, no connection): the legend plays for him and nothing is counted against him */ this.bot[i] = (this.bot[i] || 0) + 1 }
         else { this.ctx.log(this.ctx.LANG === 'ar' ? `${S.players[i].name} خلص وقته.` : `${S.players[i].name} ran out of time.`); this.ctx.say(i, this.ctx.LANG === 'ar' ? 'الوقت!' : 'Time!');
           // (18 Dec, owner) the table is open in front of him and he lets the clock run out: three chances with a warning each; once they are used, the next one puts him out
           if (m && this.strike(i, 'time')) return; }
         if (S.phase === 'choose') this.ctx.aiChoose(i); else if (S.phase === 'throw') this.ctx.aiThrow(i) } }
   }
+  // (19 Dec, owner) turns he played himself and turns the computer played while he was away: he wins only if his own are more
+  turns(i) { return { own: this.own[i] || 0, bot: this.bot[i] || 0 } }
   isAway(i) { const m = this.member(i); return !!(m && (m.away || m.bg)) }
   // (18 Dec, owner) one offence: a missed turn, or (once the chances are used) a move in the last 2 seconds. true = he was put out
   strike(i, why) {
@@ -124,7 +126,8 @@ class Game {
     /* (18 Dec, owner) playing no longer wipes the count. A move on his own turn: in the last 2 seconds, once his three chances are used, puts him out;
        two moves in a row made in time give him his three chances back */
     if (['eat', 'throw', 'pass'].includes(a.a) && S.turn === seat && this.turnDeadline) { const left = this.turnDeadline - Date.now();
-      if (left < LATE_MS) { if ((this.idle[seat] || 0) >= IDLE_KICK) { const r = this.act0(seat, a); this.kick(seat); return r } this.good[seat] = 0 }
+      this.own[seat] = (this.own[seat] || 0) + 1;
+      if (left < LATE_MS - NET_GRACE) { if ((this.idle[seat] || 0) >= IDLE_KICK) { const r = this.act0(seat, a); this.kick(seat); return r } this.good[seat] = 0 }
       else if ((this.idle[seat] || 0) > 0 && (this.good[seat] = (this.good[seat] || 0) + 1) >= 2) { this.idle[seat] = 0; this.good[seat] = 0; this.push({ t: 'idle', s: seat, n: 0, max: IDLE_KICK, left: IDLE_KICK, back: 1 }) } }
     return this.act0(seat, a) }
   act0(seat, a) {

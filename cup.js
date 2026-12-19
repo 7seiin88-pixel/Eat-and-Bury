@@ -2,7 +2,7 @@
 // Free to enter. Every Thursday in Kuwait time: sign-up closes 20:45, the rounds start 21:00, 21:30, 22:00, 22:30.
 // Everyone signs up alone (owner: «كل واحد بروحه»); at 20:45 they are paired at random into 2-against-2 teams (an odd one out
 // plays with a computer). 16 teams at most; 9-16 → 16 places, 5-8 → 8, 4 → 4, fewer than 4 teams: no cup that week. Empty
-// places are byes. A match: one game; each team has 5 minutes from the round's start to come (a team with nobody there loses;
+// places are byes. A match: one game; each team has 3 minutes from the round's start to come (a team with nobody there loses;
 // a player who is not there is played by the computer). Lost connection in the game: the seat waits 3 minutes, then the
 // computer plays on (server.js). Rank points double in every match; the champions get 2,000 rupees, +300 rank points and the
 // «بطل الأسبوع» frame for a week; the second team 750 each.
@@ -11,7 +11,7 @@ const crypto = require('crypto'), fs = require('fs'), path = require('path');
 const ACC = require('./accounts');
 const PUSH = (() => { try { return require('./push') } catch (e) { return { to() {} } } })(); // (16 Dec) Apple notifications
 const tell = (ids, title, body) => { for (const id of ids) if (id && id !== 'cpu') PUSH.to(id, { kind: 'cup', title, body }) };
-const KW = 3 * 36e5, CHECKIN = 5 * 60e3, MAX_TEAMS = 16;
+const KW = 3 * 36e5, CHECKIN = 3 * 60e3, /* (19 Dec, owner: «اوك ٣») 3 minutes from the table's opening */ MAX_TEAMS = 16;
 const ROUND_AT = ['21:00', '21:30', '22:00', '22:30'], CLOSE_AT = '20:45';
 
 // ---------- when ----------
@@ -100,7 +100,7 @@ function tick(hooks) {
         if (m.a == null || m.b == null) continue; // still waiting for the round before
         if (c.state === 'drawn') { c.state = 'live'; ch = true }
         const seats = [...c.teams[m.a].ids.map((id, k) => ({ aid: id, seat: k * 2 })), ...c.teams[m.b].ids.map((id, k) => ({ aid: id, seat: k * 2 + 1 }))];
-        if (!m.room && H) { m.room = H.open({ cup: c.id, r, i: m.i }, seats); m.opened = now; ch = true; tell(seats.map(s => s.aid), '⚔️ مباراتك بدت!', 'عندك 5 دقايق تقعد، وإلا فريقك يخسر.') }
+        if (!m.room && H) { m.room = H.open({ cup: c.id, r, i: m.i }, seats); m.opened = now; ch = true; tell(seats.map(s => s.aid), '⚔️ مباراتك بدت!', 'عندك 3 دقايق تقعد. بعدها القيم يبدا، والفريق اللي ما حضر منه أحد يخسر.') }
         // (19 Dec, team review) the server restarted (a deploy, a crash) while this match waited or was played: its table is opened
         // again and the players get their time to come back from now, so nobody wins or loses by a draw because the server went down
         else if (m.room && H && H.exists && !H.exists(m.room)) { m.room = H.open({ cup: c.id, r, i: m.i }, seats); m.opened = now; m.reopened = (m.reopened || 0) + 1; ch = true; tell(seats.map(s => s.aid), '⚔️ مباراتك رجعت', 'صار انقطاع بالسيرفر. ارجع للطاولة وكمّلوا.') }
