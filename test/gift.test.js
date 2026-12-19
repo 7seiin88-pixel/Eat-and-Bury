@@ -1,0 +1,82 @@
+// Gold notes (rupee gifts) server test: eligibility, limits, races, stale phones, double claims.
+// Runs against the file store, or PostgreSQL when DATABASE_URL is set.
+'use strict';
+process.env.TEST_MODE = process.env.TEST_MODE || 'on';
+const ACC = require('../accounts');
+const assert = (c, m) => { if (!c) { console.error('FAIL:', m); process.exitCode = 1; throw new Error(m) } console.log('ok -', m) };
+function call(url, body, token, method = 'POST') {
+  return new Promise(res => {
+    const { Readable } = require('stream'); const req = Readable.from([body ? JSON.stringify(body) : '']); req.method = method; req.headers = token ? { authorization: 'Bearer ' + token } : {}; req.socket = { remoteAddress: '1.1.1.1' };
+    const out = { writeHead(c) { this.c = c }, end(t) { res({ code: this.c, ...JSON.parse(t) }) } };
+    ACC.http(req, out, url);
+  });
+}
+async function guest() { const r = await call('/api/guest', { local: {} }); return { tok: r.token, id: r.me.id } }
+async function acc(tok) { return ACC.load(tok) }
+async function edit(tok, fn) { return ACC.withToken(tok, async a => { fn(a); await ACC.save(a); return a }) }
+const bal = async tok => (await acc(tok)).w.tokens;
+async function playWith(tok, others) { for (let i = 0; i < 5; i++) await ACC.withToken(tok, a => ACC.gameOver(a, { won: true, my: 10, op: 5, ppl: others.map(o => ({ id: o.id, n: 'P', av: 'p:1' })) })) }
+const old = a => { a.created = Date.now() - 4 * 864e5 };
+
+(async () => {
+  await ACC.ready; await require('../social').ready;
+  const A = await guest(), B = await guest(), C = await guest(), D = await guest(), X = await guest();
+  await call('/api/me', null, A.tok, 'GET'); await call('/api/me', null, B.tok, 'GET'); await call('/api/me', null, C.tok, 'GET'); await call('/api/me', null, D.tok, 'GET');
+
+  let r = await call('/api/gift/send', { to: B.id, n: 500 }, A.tok); assert(r.err === 'age', 'new account cannot gift (3 days)');
+  await edit(A.tok, old); r = await call('/api/gift/send', { to: B.id, n: 500 }, A.tok); assert(r.err === 'games', 'fewer than 5 games cannot gift');
+  await playWith(A.tok, [B, C]);
+  r = await call('/api/gift/who', null, A.tok, 'GET'); assert(r.list.some(x => x.id === B.id && x.why.includes('played')), 'B is in A\'s list (played together)');
+  assert((await acc(A.tok)).st.recent.length === 3, 'only the last 3 games are kept');
+  r = await call('/api/gift/send', { to: X.id, n: 500 }, A.tok); assert(r.err === 'who', 'cannot gift a stranger');
+  r = await call('/api/gift/send', { to: B.id, n: 50 }, A.tok); assert(r.err === 'n', 'below the minimum refused');
+  r = await call('/api/gift/send', { to: B.id, n: 5001 }, A.tok); assert(r.err === 'n', 'above 5,000 refused');
+
+  const a0 = await bal(A.tok), b0 = await bal(B.tok);
+  r = await call('/api/gift/send', { to: B.id, n: 500 }, A.tok); assert(!r.err && r.note.giftSent.n === 500, 'A sends B 500');
+  assert(await bal(A.tok) === a0 - 500, 'A lost exactly 500');
+  assert(await bal(B.tok) === b0, 'B gets nothing until he opens it');
+  const bPhone = (await call('/api/me', null, B.tok, 'GET')); const inbox = await call('/api/gift/inbox', null, B.tok, 'GET'); assert(bPhone.giftIn === 1 && inbox.list.length === 1 && inbox.list[0].n === 500, 'B sees one gift waiting');
+  const gid = inbox.list[0].id;
+  // ten claims at once: only one may pay
+  const cl = await Promise.all(Array.from({ length: 10 }, () => call('/api/gift/claim', { id: gid }, B.tok)));
+  assert(cl.filter(x => !x.err).length === 1, 'ten claims at once: exactly one pays');
+  assert(await bal(B.tok) === b0 + 500, 'B got exactly 500');
+  // B's phone still thinks it has the old balance, with the old cr: the gift must stay
+  r = await call('/api/sync', { wal: { tokens: bPhone.wal.tokens, owned: bPhone.wal.owned, slams: bPhone.wal.slams, cr: bPhone.wal.cr } }, B.tok); assert(r.wal.tokens === b0 + 500, 'a stale phone (new app) does not wipe the gift');
+  // and the phone's own spending still counts
+  r = await call('/api/sync', { wal: { tokens: bPhone.wal.tokens - 30, owned: bPhone.wal.owned, slams: bPhone.wal.slams, cr: bPhone.wal.cr } }, B.tok); assert(r.wal.tokens === b0 + 500 - 30, 'the phone\'s own spending (30) is still taken');
+  r = await call('/api/sync', { wal: { tokens: bPhone.wal.tokens - 30, owned: bPhone.wal.owned, slams: bPhone.wal.slams, cr: bPhone.wal.cr } }, B.tok); assert(r.wal.tokens === b0 + 500 - 30, 'the same sync twice does not take it twice');
+
+  // daily send cap: 60 gifts of 100 at the same moment, only 45 more fit (500 already sent today)
+  const a1 = await bal(A.tok);
+  const many = await Promise.all(Array.from({ length: 60 }, () => call('/api/gift/send', { to: C.id, n: 100 }, A.tok)));
+  const okN = many.filter(x => !x.err).length; assert(okN === 45, 'send cap 5,000 a day holds under 60 parallel sends (' + okN + ')');
+  assert(await bal(A.tok) === a1 - 4500, 'A lost exactly 4,500, no more');
+  const inC = await call('/api/gift/inbox', null, C.tok, 'GET'); assert(inC.list.reduce((n, g) => n + g.n, 0) === 4500, 'ledger has exactly 4,500 for C');
+
+  // receive cap 10,000: three old senders who played with D send 5,000 each
+  const S = []; for (let i = 0; i < 3; i++) { const s = await guest(); await call('/api/me', null, s.tok, 'GET'); await edit(s.tok, old); await playWith(s.tok, [D]); S.push(s) }
+  const rs = await Promise.all(S.map(s => call('/api/gift/send', { to: D.id, n: 5000 }, s.tok)));
+  assert(rs.filter(x => !x.err).length === 2 && rs.some(x => x.err === 'full'), 'receive cap 10,000 a day holds');
+
+  // bought rupees wait 48 hours
+  const H = await guest(); await call('/api/me', null, H.tok, 'GET'); await edit(H.tok, old); await playWith(H.tok, [B]); await edit(H.tok, a => { a.w.tokens = 100 });
+  const t = await call('/api/test/topup', { n: 500 }, H.tok); assert(!t.err, 'test top-up works');
+  r = await call('/api/gift/send', { to: B.id, n: 500 }, H.tok); assert(r.err === 'hold', 'just-bought rupees cannot be gifted (48 h)');
+
+  // a game prize and a gift claim at the same time: both must land
+  const Q = await guest(); await call('/api/me', null, Q.tok, 'GET'); await edit(Q.tok, old); await playWith(Q.tok, [B]);
+  await call('/api/gift/send', { to: B.id, n: 300 }, Q.tok); const g2 = (await call('/api/gift/inbox', null, B.tok, 'GET')).list[0];
+  const b2 = await bal(B.tok);
+  await Promise.all([call('/api/gift/claim', { id: g2.id }, B.tok), ACC.withToken(B.tok, a => ACC.gameOver(a, { won: true, my: 1, op: 0 })), ACC.withToken(B.tok, a => ACC.warWon(a, 40))]);
+  assert(await bal(B.tok) >= b2 + 300 + 20 + 2, 'gift + game prize + war at the same time all land, nothing lost (' + (await bal(B.tok) - b2) + ')');
+
+  // blocked
+  const so = require('../social'); const Z = await guest(); await call('/api/me', null, Z.tok, 'GET'); await edit(Z.tok, old); await playWith(Z.tok, [B]);
+  { const { Readable } = require('stream'); const req = Readable.from([JSON.stringify({ id: Z.id })]); req.method = 'POST'; req.headers = { authorization: 'Bearer ' + B.tok }; await new Promise(res => so.http(req, { writeHead() {}, end: res }, '/api/so/block', { id: Z.id })) }
+  r = await call('/api/gift/send', { to: B.id, n: 200 }, Z.tok); assert(r.err === 'who', 'cannot gift someone who blocked you');
+
+  const log = await call('/api/gift/log', null, A.tok, 'GET'); assert(log.list.length === 46 && log.list.every(x => x.out), 'A\'s gift log shows all 46 gifts he sent');
+  console.log(process.exitCode ? 'SOME FAILED' : 'ALL PASSED'); setTimeout(() => process.exit(), 300);
+})().catch(e => { console.error(e); process.exit(1) });

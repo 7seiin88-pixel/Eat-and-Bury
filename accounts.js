@@ -8,12 +8,22 @@ const TEST_MODE = process.env.TEST_MODE !== 'off'; // test phase: everyone start
 const START_RUPEES = TEST_MODE ? 100000 : 1000; // (14 Dec, owner) a new player starts with 1,000 at launch (testing keeps 100,000)
 const VIP_DAYS = 30, VIP_TEST_PRICE = 5000; // VIP: $4.99 a month in the App Store; while testing it is bought with rupees
 const isVip = a => (a.vip || 0) > Date.now();
-const DAILY = 50, OFFLINE_CAP = 60; // daily gift; rupees a day from games against the computer
+const OFFLINE_CAP = 60; // rupees a day from games against the computer
+// (15 Dec, owner + marketing) the daily gift, the same in the app and on the web: seven days in a row, VIP double; a missed day starts again at day 1, and after day 7 a new week starts. The server counts the days (Kuwait midnight).
+const DAILY7 = [25, 50, 50, 75, 75, 100, 200];
 const hash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const today = () => new Date().toISOString().slice(0, 10);
 const levelOf = xp => 1 + Math.floor(Math.sqrt((xp || 0) / 40));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v || 0)));
 const short = (v, n) => String(v == null ? '' : v).replace(/[<>"]/g, '').slice(0, n);
+// (15 Dec) every rupee the server adds goes through credit(): it also counts them in w.cr, so a phone that has not seen them yet cannot wipe them with an old balance (see sync)
+function credit(a, n) { n = Math.max(0, Math.floor(+n || 0)); a.w.tokens += n; a.w.cr = (a.w.cr || 0) + n; return n }
+// (15 Dec) one change at a time per account: load, change and save run in a queue, so two requests can never write over each other (a gift, a game's prize, a purchase)
+const LOCKS = new Map();
+// (15 Dec, owner) gold notes: gifting rupees to a friend, to someone from your last 3 games, or from a diwaniya's owner to its members
+const GIFT = { min: 100, max: 5000, sendDay: 5000, getDay: 10000, ageMs: 3 * 864e5, games: 5, holdMs: 48 * 36e5 };
+function lockId(id, fn) { const prev = LOCKS.get(id) || Promise.resolve(); let rel; const mine = new Promise(r => { rel = r }); const tail = prev.then(() => mine); LOCKS.set(id, tail);
+  return prev.then(async () => { try { return await fn() } finally { rel(); if (LOCKS.get(id) === tail) LOCKS.delete(id) } }) }
 
 // ---------- storage ----------
 class FileStore {
@@ -24,18 +34,53 @@ class FileStore {
   async byId(id) { const a = this.map.get(id); return a ? JSON.parse(JSON.stringify(a)) : null }
   async del(id) { const a = this.map.get(id); if (!a) return; this.map.delete(id); for (const [t, v] of [...this.tok]) if (v === id) this.tok.delete(t); try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify([...this.map.values()])) } catch (e) {} }
   async top(n) { return [...this.map.values()].sort((x, y) => (y.st.rp || 0) - (x.st.rp || 0)).slice(0, n) }
+  async kiramTop(n, w) { return [...this.map.values()].filter(a => a.st.kw && a.st.kw.w === w && a.st.kw.n > 0).sort((x, y) => y.st.kw.n - x.st.kw.n).slice(0, n) }
+  async kiramAbove(v, w) { let k = 0; for (const a of this.map.values()) if (a.st.kw && a.st.kw.w === w && a.st.kw.n > v) k++; return k }
   async above(rp) { let k = 0; for (const a of this.map.values()) if ((a.st.rp || 0) > rp) k++; return k }
+  // (15 Dec, gold notes) the gift ledger: every rupee gift between players, kept for support. A gift is taken from the sender and written here in one step, and added to the receiver only when he opens it.
+  gfile() { return path.join(path.dirname(this.file), 'gifts.json') }
+  gload() { if (this.gifts) return this.gifts; try { this.gifts = JSON.parse(fs.readFileSync(this.gfile(), 'utf8')) } catch (e) { this.gifts = [] } this.gseq = this.gifts.reduce((m, g) => Math.max(m, g.id), 0); return this.gifts }
+  gsave() { try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.gfile(), JSON.stringify(this.gifts)) } catch (e) { console.error('gifts save', e) } }
+  async giftSend(a, g) { const L = this.gload(); const row = { ...g, id: ++this.gseq, at: Date.now(), got: 0 }; L.push(row); this.gsave(); await this.put(a); return { ...row } }
+  async giftClaim(a, id) { const g = this.gload().find(x => x.id === id && x.dst === a.id && !x.got); if (!g) return null; g.got = Date.now(); credit(a, g.n); this.gsave(); await this.put(a); return { ...g } }
+  async giftsTo(dst, open) { return this.gload().filter(g => g.dst === dst && (!open || !g.got)).slice(-50).reverse().map(g => ({ ...g })) }
+  async giftsOf(id) { return this.gload().filter(g => g.src === id || g.dst === id).slice(-200).reverse().map(g => ({ ...g })) }
+  async giftSumTo(dst, since) { return this.gload().filter(g => g.dst === dst && g.at >= since).reduce((n, g) => n + g.n, 0) }
+  // (17 Dec) Apple purchases: one row per App Store transaction, so the same purchase never gives twice (even to two players)
+  ifile() { return path.join(path.dirname(this.file), 'iap.json') }
+  iload() { if (this.iaps) return this.iaps; try { this.iaps = JSON.parse(fs.readFileSync(this.ifile(), 'utf8')) } catch (e) { this.iaps = {} } return this.iaps }
+  async iapTake(row) { const L = this.iload(); if (L[row.tx]) return false; L[row.tx] = { ...row, at: Date.now() }; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.ifile(), JSON.stringify(L)) } catch (e) { console.error('iap save', e) } return true }
+  async iapGet(tx) { const r = this.iload()[tx]; return r ? { ...r } : null }
+  async iapMark(tx, k, v) { const L = this.iload(); if (L[tx]) { L[tx][k] = v; try { fs.writeFileSync(this.ifile(), JSON.stringify(L)) } catch (e) {} } }
   async put(a) { this.map.set(a.id, JSON.parse(JSON.stringify(a))); this.tok.set(a.token, a.id); (a.tk2 || []).forEach(t => this.tok.set(t, a.id)); if (!this.t) this.t = setTimeout(() => { this.t = null; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify([...this.map.values()])) } catch (e) { console.error('save', e) } }, 500) }
 }
 class PgStore {
   constructor(url) { const { Pool } = require('pg'); this.pool = new Pool({ connectionString: url, ssl: (process.env.PGSSL === 'on' || /\.render\.com/.test(url)) ? { rejectUnauthorized: false } : false, max: 5 }) }
-  async init() { await this.pool.query(`CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL, data JSONB NOT NULL, updated TIMESTAMPTZ NOT NULL DEFAULT now())`) }
+  async init() { await this.pool.query(`CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL, data JSONB NOT NULL, updated TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    await this.pool.query(`CREATE TABLE IF NOT EXISTS gifts (id BIGSERIAL PRIMARY KEY, src TEXT NOT NULL, dst TEXT NOT NULL, n INT NOT NULL, kind TEXT NOT NULL DEFAULT 'gold', why TEXT NOT NULL DEFAULT '', sname TEXT NOT NULL DEFAULT '', at TIMESTAMPTZ NOT NULL DEFAULT now(), got TIMESTAMPTZ)`);
+    await this.pool.query(`CREATE TABLE IF NOT EXISTS iap (tx TEXT PRIMARY KEY, acct TEXT NOT NULL, product TEXT NOT NULL, env TEXT NOT NULL DEFAULT '', gave INT NOT NULL DEFAULT 0, revoked TIMESTAMPTZ, at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    await this.pool.query('CREATE INDEX IF NOT EXISTS gifts_dst ON gifts (dst, at)'); await this.pool.query('CREATE INDEX IF NOT EXISTS gifts_src ON gifts (src, at)') }
+  // (15 Dec, gold notes) the sender's new balance and the gift row are written in one transaction: either both happen or neither does
+  async tx(fn) { const c = await this.pool.connect(); try { await c.query('BEGIN'); const r = await fn(c); await c.query('COMMIT'); return r } catch (e) { try { await c.query('ROLLBACK') } catch (x) {} throw e } finally { c.release() } }
+  async giftSend(a, g) { return this.tx(async c => { await c.query('UPDATE accounts SET data=$2, updated=now() WHERE id=$1', [a.id, a]);
+    const r = await c.query('INSERT INTO gifts (src, dst, n, kind, why, sname) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, extract(epoch from at)*1000 AS at', [g.src, g.dst, g.n, g.kind || 'gold', g.why || '', g.sname || '']);
+    return { ...g, id: +r.rows[0].id, at: +r.rows[0].at, got: 0 } }) }
+  async giftClaim(a, id) { return this.tx(async c => { const r = await c.query('UPDATE gifts SET got=now() WHERE id=$1 AND dst=$2 AND got IS NULL RETURNING id, src, dst, n, kind, why, sname, extract(epoch from at)*1000 AS at', [id, a.id]);
+    if (!r.rows[0]) return null; const g = r.rows[0]; credit(a, g.n); await c.query('UPDATE accounts SET data=$2, updated=now() WHERE id=$1', [a.id, a]); return { ...g, id: +g.id, at: +g.at, got: Date.now() } }) }
+  async giftsTo(dst, open) { const r = await this.pool.query(`SELECT id, src, dst, n, kind, why, sname, extract(epoch from at)*1000 AS at, extract(epoch from got)*1000 AS got FROM gifts WHERE dst=$1 ${open ? 'AND got IS NULL' : ''} ORDER BY id DESC LIMIT 50`, [dst]); return r.rows.map(g => ({ ...g, id: +g.id, at: +g.at, got: g.got ? +g.got : 0 })) }
+  async giftsOf(id) { const r = await this.pool.query('SELECT id, src, dst, n, kind, why, sname, extract(epoch from at)*1000 AS at, extract(epoch from got)*1000 AS got FROM gifts WHERE src=$1 OR dst=$1 ORDER BY id DESC LIMIT 200', [id]); return r.rows.map(g => ({ ...g, id: +g.id, at: +g.at, got: g.got ? +g.got : 0 })) }
+  async giftSumTo(dst, since) { const r = await this.pool.query('SELECT COALESCE(SUM(n),0)::int AS s FROM gifts WHERE dst=$1 AND at >= to_timestamp($2/1000.0)', [dst, since]); return r.rows[0].s }
   async byToken(h) { let r = await this.pool.query('SELECT data FROM accounts WHERE token=$1', [h]); if (!r.rows[0]) { try { r = await this.pool.query("SELECT data FROM accounts WHERE data->'tk2' @> $1::jsonb LIMIT 1", [JSON.stringify([h])]) } catch (e) { console.error('tk2 lookup', e.message); return null } } /* if this new lookup ever fails, the answer is the same as before it existed: key not found */ return r.rows[0] ? r.rows[0].data : null } // tk2: the keys of the other devices signed in to this account
   async byGid(g) { const r = await this.pool.query("SELECT data FROM accounts WHERE data->>'gid'=$1 LIMIT 1", [g]); return r.rows[0] ? r.rows[0].data : null } // only ever called by the Google sign-in
   async byId(id) { const r = await this.pool.query('SELECT data FROM accounts WHERE id=$1', [id]); return r.rows[0] ? r.rows[0].data : null }
   async del(id) { await this.pool.query('DELETE FROM accounts WHERE id=$1', [id]) }
   async top(n) { const r = await this.pool.query("SELECT data FROM accounts ORDER BY COALESCE((data->'st'->>'rp')::int,0) DESC LIMIT $1", [n]); return r.rows.map(x => x.data) }
+  async kiramTop(n, w) { const r = await this.pool.query("SELECT data FROM accounts WHERE data->'st'->'kw'->>'w'=$1 AND COALESCE((data->'st'->'kw'->>'n')::int,0) > 0 ORDER BY (data->'st'->'kw'->>'n')::int DESC LIMIT $2", [w, n]); return r.rows.map(x => x.data) }
+  async kiramAbove(v, w) { const r = await this.pool.query("SELECT count(*)::int AS n FROM accounts WHERE data->'st'->'kw'->>'w'=$1 AND COALESCE((data->'st'->'kw'->>'n')::int,0) > $2", [w, v]); return r.rows[0].n }
   async above(rp) { const r = await this.pool.query("SELECT count(*)::int AS n FROM accounts WHERE COALESCE((data->'st'->>'rp')::int,0) > $1", [rp]); return r.rows[0].n }
+  async iapTake(row) { const r = await this.pool.query('INSERT INTO iap (tx, acct, product, env, gave) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (tx) DO NOTHING RETURNING tx', [row.tx, row.acct, row.product, row.env || '', row.gave || 0]); return !!r.rows[0] }
+  async iapGet(tx) { const r = await this.pool.query('SELECT tx, acct, product, env, gave, revoked FROM iap WHERE tx=$1', [tx]); return r.rows[0] || null }
+  async iapMark(tx, k, v) { if (k === 'revoked') await this.pool.query('UPDATE iap SET revoked=now() WHERE tx=$1', [tx]); else if (k === 'gave') await this.pool.query('UPDATE iap SET gave=$2 WHERE tx=$1', [tx, v]) }
   async put(a) { await this.pool.query('INSERT INTO accounts (id, token, data, updated) VALUES ($1,$2,$3,now()) ON CONFLICT (id) DO UPDATE SET data=$3, token=$2, updated=now()', [a.id, a.token, a]) }
 }
 const store = process.env.DATABASE_URL ? new PgStore(process.env.DATABASE_URL) : new FileStore(path.join(__dirname, 'data', 'accounts.json'));
@@ -78,7 +123,7 @@ function season(a) { const m = new Date().toISOString().slice(0, 7), st = a.st;
   if (!st.season) { st.season = m; st.peak = st.rp; return null }
   if (st.season === m) return null;
   const peak = rankIx(Math.max(st.peak || 0, st.rp)), prize = peak * 300;
-  a.w.tokens += prize; st.seasons = (st.seasons || []).concat({ m: st.season, r: peak }).slice(-24);
+  credit(a, prize); st.seasons = (st.seasons || []).concat({ m: st.season, r: peak }).slice(-24);
   st.rp = Math.floor(st.rp / 2); st.peak = st.rp; st.season = m; st.shield = 0; return { r: peak, prize, m: st.seasons[st.seasons.length - 1].m } }
 // a title under your name, from your best badge
 
@@ -104,7 +149,56 @@ function addDaily(st, r, pf, won) {
   add('wars', clamp(r.wars, 0, 60));                                                                     // wars won
   if (won) add('wins', 1); add('games', 1);
   st.daily = t }
+// (15 Dec, design 43 + marketing) the day's three tasks, an easy, a middling and a hard one, picked for each player out of 11;
+// they pay 30, 60 and 100 rupees once done and taken. They start again at midnight Kuwait time, with the counters (addDaily).
+const DTASKS = [
+  { k: 'g2', t: 0, key: 'games', need: 2, ar: 'العب قيمين', en: 'Play 2 games' },
+  { k: 't1', t: 0, key: 'tauf', need: 1, ar: 'طوّف مرة', en: 'Make a tauf once' },
+  { k: 'd1', t: 0, key: 'dig', need: 1, ar: 'احفر مرة', en: 'Dig once' },
+  { k: 'g3', t: 0, key: 'games', need: 3, ar: 'العب 3 قيوم', en: 'Play 3 games' },
+  { k: 'w1', t: 1, key: 'wars', need: 1, ar: 'فوز بحرب', en: 'Win a war' },
+  { k: 'win1', t: 1, key: 'wins', need: 1, ar: 'فوز بقيم', en: 'Win a game' },
+  { k: 'h1', t: 1, key: 'hisn', need: 1, ar: 'احمِ كومة كبيرة (الحصن)', en: 'Save a big pile (the fort)' },
+  { k: 't3', t: 1, key: 'tauf', need: 3, ar: 'طوّف 3 مرات', en: 'Make 3 taufs' },
+  { k: 'king', t: 2, key: 'king', need: 1, ar: 'فوز بحرب 100+ وادفنها وما تنوخذ', en: 'Win a 100+ war and bury it safe' },
+  { k: 'jkg', t: 2, key: 'jkGold', need: 1, ar: 'فوز بحرب بأربع جواكر', en: 'Win a war with four jokers' },
+  { k: 'w5', t: 2, key: 'wars', need: 5, ar: 'فوز بـ5 حروب', en: 'Win 5 wars' }];
+const DPAY = [30, 60, 100];
+function dtasks(a) {
+  const d = kwDay(), t = a.st.daily && a.st.daily.d === d ? a.st.daily : { d }, got = Array.isArray(t.got) ? t.got : [];
+  const h = s => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619) >>> 0; return x };
+  return { d, list: [0, 1, 2].map(tier => { const pool = DTASKS.filter(x => x.t === tier), x = pool[h(a.id + '|' + d + '|' + tier) % pool.length], have = Math.min(x.need, t[x.key] || 0);
+    return { k: x.k, tier, ar: x.ar, en: x.en, need: x.need, have, pay: DPAY[tier], done: have >= x.need, got: got.includes(x.k) } }) };
+}
+async function taskClaim(a, b) {
+  const k = String(b && b.k || ''), x = dtasks(a).list.find(y => y.k === k); if (!x) return me(a, { task: { refused: 'none' } });
+  if (!x.done) return me(a, { task: { refused: 'notyet' } }); if (x.got) return me(a, { task: { refused: 'got' } });
+  const d = kwDay(); if (!a.st.daily || a.st.daily.d !== d) a.st.daily = { d }; a.st.daily.got = [...(a.st.daily.got || []), k]; credit(a, x.pay); passAdd(a, 50, false);
+  await store.put(a); return me(a, { task: { k, pay: x.pay } });
+}
+// (15 Dec, owner «سوها لاتوقفها» + marketing) the season pass: 30 levels of 400 points; a game +10, a win +20, a day's task +50
+// (against the computer at most 100 a day). The free track for everyone, the gold one bought once a season (Apple, $4.99, does not
+// renew); bought mid-season it gives every gold level already passed. Rewards are taken one by one.
+const PASS = { id: 's1', ar: 'موسم الشتاء', en: 'Winter season', start: Date.parse('2026-12-15T00:00:00+03:00'), end: Date.parse('2027-02-26T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100 };
+// the items are from the shop's own (marketing to confirm which): kind f face, j joker, b back, h counter, t theme, fr frame
+const PASS_FREE = { 3: { n: 75 }, 6: { n: 75 }, 9: { n: 75 }, 12: { n: 75 }, 15: { item: 'hit-coin', kind: 'h' }, 18: { n: 75 }, 21: { n: 75 }, 24: { n: 75 }, 27: { n: 75 }, 30: { item: 'fr-gold', kind: 'fr' } };
+const PASS_GOLD = (() => { const g = {}; for (let l = 1; l <= 30; l++) g[l] = { n: 100 }; Object.assign(g, { 1: { item: 'nblantern', kind: 'b' }, 5: { item: 'jmagic', kind: 'j' }, 10: { item: 'hit-neon', kind: 'h' }, 15: { item: 'jroyal', kind: 'j' }, 20: { item: 'pkroyal', kind: 'f' }, 25: { item: 'jharle', kind: 'j' }, 29: { n: 300 }, 30: { item: 'ramadan', kind: 't' } }); return g })();
+function passOf(a) { const p = a.pass && a.pass.s === PASS.id ? a.pass : (a.pass = { s: PASS.id, pts: 0, gold: false, got: { f: [], g: [] }, cpu: { d: '', n: 0 } }); return p }
+function passAdd(a, n, cpu) { const now = Date.now(); if (now < PASS.start || now >= PASS.end || !(n > 0)) return 0; const p = passOf(a);
+  if (cpu) { const d = kwDay(); if (p.cpu.d !== d) p.cpu = { d, n: 0 }; n = Math.max(0, Math.min(n, PASS.cpuDay - p.cpu.n)); p.cpu.n += n }
+  p.pts += n; return n }
+function passView(a) { const p = passOf(a), lv = Math.min(PASS.levels, Math.floor(p.pts / PASS.per));
+  return { id: PASS.id, ar: PASS.ar, en: PASS.en, end: PASS.end, per: PASS.per, levels: PASS.levels, pts: p.pts, lv, gold: !!p.gold, got: p.got, free: PASS_FREE, goldR: PASS_GOLD, price: '4.99', test: TEST_MODE, gval: passVal(PASS_GOLD), fval: passVal(PASS_FREE), top: PASS_GOLD[PASS.levels] } }
+const passVal = T => Object.values(T).reduce((s, r) => s + (r.n || (CAT.items[r.item] || 0)), 0) // what a track is worth in the shop's rupees
+async function passClaim(a, b) { const p = passOf(a), lv = Math.floor(+b.lv), tr = b.track === 'g' ? 'g' : 'f', R = (tr === 'g' ? PASS_GOLD : PASS_FREE)[lv];
+  if (!R) return me(a, { pass: { refused: 'none' } }); if (tr === 'g' && !p.gold) return me(a, { pass: { refused: 'gold' } });
+  if (Math.floor(p.pts / PASS.per) < lv) return me(a, { pass: { refused: 'notyet' } }); if (p.got[tr].includes(lv)) return me(a, { pass: { refused: 'got' } });
+  p.got[tr].push(lv); if (R.n) credit(a, R.n); if (R.item && !a.w.owned.includes(R.item)) a.w.owned.push(R.item);
+  await store.put(a); return me(a, { pass: { lv, track: tr, n: R.n || 0, item: R.item || null, kind: R.kind || null } }) }
 function addHist(st, r, won) { if (r.my == null) return; st.last = [{ w: won ? 1 : 0, a: clamp(r.my, -99999, 99999), b: clamp(r.op, -99999, 99999) }, ...(Array.isArray(st.last) ? st.last : [])].slice(0, 5) }
+// (15 Dec) the last 3 online games and who was at the table: for «سجل قيومي» and so you can gift someone you just played with
+function addRecent(st, r, won, me) { if (!Array.isArray(r.ppl)) return; const ppl = r.ppl.filter(p => p && /^[0-9a-f]{12}$/.test(String(p.id)) && p.id !== me).slice(0, 5).map(p => ({ id: p.id, n: short(p.n, 16), av: /^p:\d{1,2}$/.test(String(p.av || '')) ? p.av : 'p:0', mate: !!p.mate }));
+  st.recent = [{ at: Date.now(), w: won ? 1 : 0, a: clamp(r.my, -99999, 99999), b: clamp(r.op, -99999, 99999), ppl }, ...(Array.isArray(st.recent) ? st.recent : [])].slice(0, 3) }
 function addPal(st, mates) { if (!Array.isArray(mates) || !mates.length) return; st.pal = st.pal && typeof st.pal === 'object' ? st.pal : {};
   for (const m of mates.slice(0, 2)) { const n = String((m && m.n) || '').trim().slice(0, 16); if (!n) continue; const o = st.pal[n] || { c: 0 }; o.c++; if (m.av && /^p:\d{1,3}$/.test(m.av)) o.av = m.av; st.pal[n] = o }
   const ks = Object.keys(st.pal); if (ks.length > 30) ks.sort((x, y) => st.pal[x].c - st.pal[y].c).slice(0, ks.length - 30).forEach(k => delete st.pal[k]) }
@@ -127,23 +221,40 @@ function levelUp(a, xpBefore) { const out = [], now = levelOf(a.st.xp);
       if (id.startsWith('title:')) { const t = id.slice(6); a.st.ach = a.st.ach || {}; if (!a.st.ach[t]) { a.st.ach[t] = Date.now(); items.push(id) } continue }
       if (CAT.items[id] == null) continue;
       if (a.w.owned.includes(id)) { const c = CAT.items[id] || 0; if (c < 100000) r += Math.round(c / 2) } else { a.w.owned.push(id); items.push(id) } }
-    a.w.tokens += r; out.push({ lv: L, r, items }) }
+    credit(a, r); out.push({ lv: L, r, items }) }
   return out }
-function checkAch(a) { const got = []; for (const x of ACH) if (!a.st.ach[x.id] && x.ok(a.st)) { a.st.ach[x.id] = Date.now(); a.w.tokens += x.r; got.push({ id: x.id, r: x.r }) } return got }
+function checkAch(a) { const got = []; for (const x of ACH) if (!a.st.ach[x.id] && x.ok(a.st)) { a.st.ach[x.id] = Date.now(); credit(a, x.r); got.push({ id: x.id, r: x.r }) } return got }
 // ---------- daily offers (round 337): three things the player does not own, 20% off, new ones every day ----------
 // Picked by the server and remembered on the account for the day, so the price the phone shows is the price the server charges.
 const OFFER_OFF = 0.2, OFFER_N = 3;
 const offerPrice = id => Math.max(10, Math.round((CAT.items[id] || 0) * (1 - OFFER_OFF) / 10) * 10);
+const VIP_THEME_OFF = 0.2, vipThemePrice = c => Math.max(10, Math.round(c * (1 - VIP_THEME_OFF) / 10) * 10);
+// (16 Dec, owner «اي ابنيهم» + marketing) «أجّره»: a table theme for 7 days at 20% of its price (VIP-only themes are not rented).
+// A rented theme is not «owned»: it is in a.w.rent until its day, and the phone may wear it till then.
+const RENT_DAYS = 7, RENT_PART = 0.2;
+const rentPrice = c => Math.max(10, Math.round(c * RENT_PART / 10) * 10);
+const rentsOf = a => { const r = a.w.rent && typeof a.w.rent === 'object' ? a.w.rent : {}; const now = Date.now(); for (const k of Object.keys(r)) if (!(r[k] > now)) delete r[k]; return r };
+async function rent(a, b) { const id = String(b && b.id || ''), themes = Object.keys(CAT.match || {});
+  if (!themes.includes(id) || !(CAT.items[id] > 0) || (CAT.vipThemes || []).includes(id)) return me(a, { rent: { refused: 'theme' } });
+  if (a.w.owned.includes(id)) return me(a, { rent: { refused: 'owned' } });
+  const c = rentPrice(isVip(a) ? vipThemePrice(CAT.items[id]) : CAT.items[id]); if (a.w.tokens < c) return me(a, { rent: { refused: 'money' } });
+  const r = rentsOf(a); a.w.tokens -= c; r[id] = Math.max(r[id] || 0, Date.now()) + RENT_DAYS * 864e5; a.w.rent = r; try { require('./stats').bump('spent', c) } catch (e) {}
+  await store.put(a); return me(a, { rent: { id, n: c, until: r[id] } }) }
+// (16 Dec, owner + marketing) «مقترح لك»: four things a day the player does not own (not today's offers), at their price
+function suggestOf(a) { try { const d = kwDay(); if (a.w.sgDay !== d || !Array.isArray(a.w.sg)) { offersOf(a); const ofr = (a.w.of || []), vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
+    const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !a.w.owned.includes(id) && !ofr.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
+    const key = id => crypto.createHash('sha1').update('sg|' + a.id + '|' + d + '|' + id).digest('hex'); a.w.sg = pool.map(id => [key(id), id]).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(0, 4).map(x => x[1]); a.w.sgDay = d }
+  return { all: a.w.sg.slice(), ids: a.w.sg.filter(id => !a.w.owned.includes(id)), prices: Object.fromEntries(a.w.sg.map(id => [id, CAT.items[id]])), ends: Date.parse(d + 'T00:00:00+03:00') + 864e5 } } catch (e) { return null } }
 function offersOf(a) {
   try {
-    const d = today();
+    const d = kwDay(); // (16 Dec, marketing) new offers at midnight in Kuwait
     if (a.w.ofDay !== d || !Array.isArray(a.w.of)) {
       const vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
       const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !a.w.owned.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
       const key = id => crypto.createHash('sha1').update(a.id + '|' + d + '|' + id).digest('hex');
       a.w.of = pool.map(id => [key(id), id]).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(0, OFFER_N).map(x => x[1]); a.w.ofDay = d;
     }
-    const ends = Date.parse(d + 'T00:00:00Z') + 864e5, prices = {}, was = {};
+    const ends = Date.parse(d + 'T00:00:00+03:00') + 864e5, prices = {}, was = {};
     a.w.of.forEach(id => { prices[id] = offerPrice(id); was[id] = CAT.items[id] });
     return { ids: a.w.of.slice(), prices, was, ends, off: OFFER_OFF };
   } catch (e) { return { ids: [], prices: {}, was: {}, ends: 0, off: OFFER_OFF } }
@@ -159,13 +270,18 @@ function cashSale(now) { // -> { bonus, ends } while a weekend sale runs, else n
   if (nth !== 0 && nth !== 2) return null;
   return { bonus: CASH_BONUS, ends: fri.getTime() + 2 * 864e5 - 3 * 36e5 };
 }
-function cashierOf(a) { const s = cashSale(); return { packs: CASH_PACKS, first: !a.w.topped, bonus: s ? s.bonus : 0, ends: s ? s.ends : 0 } }
-const cashGives = (a, n) => { const c = cashierOf(a); return Math.round(n * (c.first ? 2 : 1 + c.bonus)) }; // the first top-up is doubled; the weekend bonus does not stack on it
-function daily(a) { const d = today(); if (a.w.day !== d) { a.w.day = d; try { require('./stats').cameBack(a.created) } catch (e) {} const g = DAILY * (isVip(a) ? 2 : 1); a.w.tokens += g; return g } return 0 }
+// (16 Dec, marketing) the first top-up is doubled only on the packs up to $9.99 (500 … 8,000); bigger packs give their own bonus. The starter pack: 3,000 for $1.99, once, not doubled
+const FIRST_MAX = 8000, STARTER = { n: 3000, usd: 1.99 };
+function cashierOf(a) { const s = cashSale(); return { packs: CASH_PACKS, first: !a.w.topped, firstMax: FIRST_MAX, starter: a.w.starter ? null : STARTER, bonus: s ? s.bonus : 0, ends: s ? s.ends : 0 } }
+const cashGives = (a, n) => { const c = cashierOf(a); return Math.round(n * (c.first && n <= FIRST_MAX ? 2 : 1 + c.bonus)) }; // the first top-up is doubled; the weekend bonus does not stack on it
+function daily(a) { const d = kwDay(); if (a.w.day === d) return 0; const y = new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+  const step = a.w.day === y && (a.w.dstep || 0) < DAILY7.length ? (a.w.dstep || 0) + 1 : 1; a.w.day = d; a.w.dstep = step;
+  try { require('./stats').cameBack(a.created) } catch (e) {} const g = DAILY7[step - 1] * (isVip(a) ? 2 : 1); credit(a, g); a.w.dlast = { n: g, step }; return g }
+const daily7 = a => ({ days: DAILY7.map(n => n * (isVip(a) ? 2 : 1)), step: a.w.dstep || 0, today: a.w.day === kwDay() })
 // what the phone gets
 const maskMail = m => { m = String(m || ''); const k = m.indexOf('@'); return k < 1 ? '' : m[0] + '***' + m.slice(k) };
-function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0 }, offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
-function pub(a) { return { id: a.id, soc: a.prof.soc || {}, name: a.prof.name, av: a.prof.av, flag: a.prof.flag, frame: a.prof.frame, efx: a.prof.efx, sfx: a.prof.sfx || 'plain', bub: a.prof.bub || 'plain', hit: a.prof.hit || 'classic', kit: { theme: (a.prof.prefs || {}).theme || '', back: (a.prof.prefs || {}).back || '', face: (a.prof.prefs || {}).face || '', joker: (a.prof.prefs || {}).joker || '' }, auto: a.prof.auto, level: levelOf(a.st.xp), games: a.st.games, wins: a.st.wins, wars: a.st.wars, rp: a.st.rp, streak: a.st.streak, tauf: a.st.tauf, bestStreak: a.st.bestStreak || 0, last: a.st.last || [], fav: favOf(a.st), bd: (a.w.owned || []).filter(x => /^bd-/.test(x)).map(x => x.slice(3)).slice(0, 80), vip: isVip(a), verified: !!a.verified, title: titleOf(a) } }
+function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0, rent: rentsOf(a) }, sugg: suggestOf(a), rentDays: RENT_DAYS, rentPart: RENT_PART, daily7: daily7(a), tasks: dtasks(a), pass: passView(a), offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
+function pub(a) { return { cup: (a.cupUntil || 0) > Date.now() /* (15 Dec) «بطل الأسبوع» this week */, kiram: (a.kiramUntil || 0) > Date.now() /* (16 Dec) «كريم الأسبوع» */, id: a.id, soc: a.prof.soc || {}, name: a.prof.name, av: a.prof.av, flag: a.prof.flag, frame: (a.cupUntil || 0) > Date.now() ? 'cup' : a.prof.frame /* (15 Dec) the champions of the week wear «بطل الأسبوع» */, efx: a.prof.efx, sfx: a.prof.sfx || 'plain', bub: a.prof.bub || 'plain', hit: a.prof.hit || 'classic', kit: { theme: (a.prof.prefs || {}).theme || '', back: (a.prof.prefs || {}).back || '', face: (a.prof.prefs || {}).face || '', joker: (a.prof.prefs || {}).joker || '' }, auto: a.prof.auto, level: levelOf(a.st.xp), games: a.st.games, wins: a.st.wins, wars: a.st.wars, rp: a.st.rp, streak: a.st.streak, tauf: a.st.tauf, bestStreak: a.st.bestStreak || 0, last: a.st.last || [], fav: favOf(a.st), bd: (a.w.owned || []).filter(x => /^bd-/.test(x)).map(x => x.slice(3)).slice(0, 80), vip: isVip(a), verified: !!a.verified, title: titleOf(a) } }
 
 // ---------- what a phone may ask ----------
 async function load(token) { await ready; if (!token) return null; return store.byToken(hash(token)) }
@@ -174,11 +290,12 @@ async function create(local) { await ready; const a = fresh(local), token = cryp
 // anything that would add rupees is ignored, because the server gives every reward itself.
 async function sync(a, body) {
   const wal = body.wal || {}, notes = [];
-  const want = Array.isArray(wal.owned) ? [...new Set(wal.owned)].filter(id => typeof id === 'string' && CAT.items[id] != null && !a.w.owned.includes(id)) : [];
+  const rentNow = rentsOf(a), want = Array.isArray(wal.owned) ? [...new Set(wal.owned)].filter(id => typeof id === 'string' && CAT.items[id] != null && !a.w.owned.includes(id) && !rentNow[id]) : []; // (16 Dec) a rented theme is never bought by a sync
   let tokens = a.w.tokens;
   // cards and jokers that match a theme the player owns cost less (same rule as the shop)
   const ofr = offersOf(a);
-  const priceOf = id => { const c0 = CAT.items[id]; /* today's offer: 20% off, and never dearer than the theme-match price */ const c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (!c || !CAT.match) return c;
+  const priceOf = id => { const c0 = CAT.items[id]; /* today's offer: 20% off, and never dearer than the theme-match price */ let c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (!c || !CAT.match) return c;
+    /* (15 Dec, owner + marketing) VIP: 20% off every table theme that is not one of the VIP-only ones */ if (isVip(a) && Object.keys(CAT.match).includes(id) && !(CAT.vipThemes || []).includes(id)) c = Math.min(c, vipThemePrice(c0));
     for (const [th, m] of Object.entries(CAT.match)) { if (!m.includes(id)) continue; const vipT = (CAT.vipThemes || []).includes(th);
       if (vipT ? isVip(a) : (CAT.items[th] > 0 && a.w.owned.includes(th))) return Math.round(c * (1 - (CAT.off || 0)) / 10) * 10 }
     return c };
@@ -189,7 +306,9 @@ async function sync(a, body) {
   if (sl > a.w.slams) { const add = sl - a.w.slams, pk = (CAT.slamPacks || []).find(([n]) => n === add), cost = pk ? pk[1] : Math.ceil(add * 8); if (tokens >= cost) { tokens -= cost; a.w.slams = sl } }
   else if (sl < a.w.slams) a.w.slams = sl;
   // other spending (gifts sent to the computer, etc.): accept only a decrease
-  const claimed = clamp(wal.tokens, 0, 1e9); if (wal.tokens != null && claimed < tokens) tokens = claimed;
+  // the phone's balance can only lower the server's. A phone that sends cr (what it last saw of the server's credits) gets the credits it has not seen yet added back first, so a gift that arrived meanwhile is never wiped
+  const claimed = clamp(wal.tokens, 0, 1e9), unseen = wal.cr != null ? Math.max(0, (a.w.cr || 0) - clamp(wal.cr, 0, a.w.cr || 0)) : 0;
+  if (wal.tokens != null && claimed + unseen < tokens) tokens = claimed + unseen;
   try { const sp = a.w.tokens - tokens; if (sp > 0) require('./stats').bump('spent', sp) } catch (e) {}
   a.w.tokens = tokens;
   if (body.prof) { const own = id => a.w.owned.includes(id) || CAT.items[id] === 0; const n = cleanProf({ ...a.prof, ...body.prof, prefs: { ...a.prof.prefs, ...(body.prof.prefs || {}) } }, own); a.prof = n }
@@ -202,14 +321,14 @@ async function challenge(a, r) {
   const k = Math.floor(+r.stage), stars = Math.max(1, Math.min(3, Math.floor(+r.stars) || 1)); if (!(k >= 0 && k < CH_PAY.length)) return me(a, { challenge: { refused: 'stage' } });
   const ch = a.st.ch && typeof a.st.ch === 'object' ? a.st.ch : (a.st.ch = {}); if (k > 0 && !(ch[k - 1] >= 1)) return me(a, { challenge: { refused: 'locked' } });
   const now = Date.now(); if (now - (a.w.chT || 0) < 120000) return me(a, { challenge: { refused: 'soon' } }); a.w.chT = now; // a stage cannot be won faster than this
-  const prev = ch[k] || 0; let pay = 0; if (stars > prev) { if (!prev) pay += CH_PAY[k]; pay += (stars - Math.max(prev, 1)) * Math.round(CH_PAY[k] * .25); ch[k] = stars; a.w.tokens += pay }
+  const prev = ch[k] || 0; let pay = 0; if (stars > prev) { if (!prev) pay += CH_PAY[k]; pay += (stars - Math.max(prev, 1)) * Math.round(CH_PAY[k] * .25); ch[k] = stars; credit(a, pay) }
   await store.put(a); return me(a, { challenge: { stage: k, stars: ch[k], pay } });
 }
 async function offline(a, r) {
   const won = !!r.won, wars = clamp(r.wars, 0, 60), best = clamp(r.best, 0, 2000), tauf = clamp(r.tauf, 0, 60);
   a.st.games++; if (won) a.st.wins++; a.st.wars += wars; a.st.best = Math.max(a.st.best, best); a.st.tauf += tauf; addStats(a.st, r, OFF_CAP); addHist(a.st, r, won); const pf = perf({ wars, best, bigwar: clamp(r.bigwar, 0, 20), tw: clamp(r.tw, 0, 10), faz: clamp(r.faz, 0, 15), ttw: clamp(r.ttw, 0, 5), fazb: clamp(r.fazb, 0, 8), jtw: clamp(r.jtw, 0, 5), jkn: clamp(r.jkn, 0, 24) }), bx = useBoost(a), xp = (10 + (won ? 25 : 0) + wars * 3 + Math.min(8, pf.total) * 2) * bx; const xp0 = a.st.xp; a.st.xp += xp; const lvup = levelUp(a, xp0);
-  addDaily(a.st, r, pf, won);
-  const d = today(); if (a.w.offDay !== d) { a.w.offDay = d; a.w.offGot = 0 } const give = Math.max(0, Math.min(won ? 15 : 5, OFFLINE_CAP - a.w.offGot)); a.w.offGot += give; a.w.tokens += give;
+  addDaily(a.st, r, pf, won); passAdd(a, 10 + (won ? 20 : 0), true);
+  const d = today(); if (a.w.offDay !== d) { a.w.offDay = d; a.w.offGot = 0 } const give = Math.max(0, Math.min(won ? 15 : 5, OFFLINE_CAP - a.w.offGot)); a.w.offGot += give; credit(a, give);
   // rank points against the computer too (round 135): smaller than online and capped each day, but a win, a streak and this game's badges all multiply it
   season(a); const st = a.st, before = st.rp || 0; let mult = 1;
   if (won) { st.streak = (st.streak || 0) + 1; st.bestStreak = Math.max(st.bestStreak || 0, st.streak); mult = 1 + Math.min(st.streak - 1, 6) * .25 } else st.streak = 0;
@@ -226,22 +345,28 @@ async function offline(a, r) {
 }
 const OFF_RP_CAP = 160; // most rank points a day from games against the computer
 // online games: the server saw everything, so these are the real rewards and the real rank
-async function warWon(a, gain) { const n = Math.max(1, Math.round(gain / 20)); a.w.tokens += n; await store.put(a); return me(a, { war: n }) }
+async function warWon(a, gain) { const n = Math.max(1, Math.round(gain / 20)); credit(a, n); await store.put(a); return me(a, { war: n }) }
+// (15 Dec, owner) the weekly cup's prizes: the champions 2,000 rupees, +300 rank points and the «بطل الأسبوع» frame for a week; second 750
+async function cupPrize(a, place, until) {
+  if (place === 1) { credit(a, 2000); const st = a.st, before = st.rp; st.rp = (st.rp || 0) + 300; st.peak = Math.max(st.peak || 0, st.rp); if (rankIx(st.rp) > rankIx(before)) st.shield = 1; a.cupUntil = until; st.cups = (st.cups || 0) + 1 }
+  else if (place === 2) credit(a, 750);
+  await store.put(a); return me(a, { cup: { place, n: place === 1 ? 2000 : 750, rp: place === 1 ? 300 : 0 } }) }
 async function gameOver(a, r) {
   const sz = season(a); const won = !!r.won, st = a.st, before = st.rp; let mult = 1, d = 0; const bx = useBoost(a), pf = perf(r);
-  st.games++; st.wars += r.wars || 0; st.best = Math.max(st.best, r.best || 0); st.tauf += r.tauf || 0; addStats(st, r, ON_CAP); if (!r.ranked) st.fg = (st.fg || 0) + 1; addPartners(st, { ...r, won }); addHist(st, r, won); addDaily(st, r, pf, won); addPal(st, r.mates);
+  st.games++; st.wars += r.wars || 0; st.best = Math.max(st.best, r.best || 0); st.tauf += r.tauf || 0; addStats(st, r, ON_CAP); if (!r.ranked) st.fg = (st.fg || 0) + 1; addPartners(st, { ...r, won }); addHist(st, r, won); addRecent(st, r, won, a.id); addDaily(st, r, pf, won); passAdd(a, 10 + (won ? 20 : 0), false); addPal(st, r.mates);
   if (won) { st.wins++; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); mult = 1 + Math.min(st.streak - 1, 6) * .25 /* up to x2.5 on a 7-win streak */ } else st.streak = 0;
   let shielded = false;
   if (r.ranked) { // rank points move only in ranked games (the quick game), not in rooms with friends
     d = won ? (Math.round(20 * mult) + pf.total) * bx : (r.solo ? -6 : -12) + Math.min(r.solo ? 3 : 6, Math.floor(pf.total / 2)); /* round 146: in a quick game where everyone plays alone three of four lose, so a loss there costs half */ // a win: 20 x streak + how you played; a loss costs less if you fought well
+    if (r.cup && d > 0) d *= 2; // (15 Dec, owner) the weekly cup: rank points double in every match
     let after = Math.max(0, before + d);
     if (!won && st.shield && rankIx(after) < rankIx(before)) { after = RANK_MIN[rankIx(before)]; shielded = true } // the first loss after a promotion never drops you
     if (!won) st.shield = 0; if (rankIx(after) > rankIx(before)) st.shield = 1;
     st.rp = after; st.peak = Math.max(st.peak || 0, after);
   }
   const xp = (Math.round((10 + (won ? 25 : 0) + (r.wars || 0) * 3) * mult) + pf.total * 3) * bx; const xp0 = st.xp; st.xp += xp; const lvup = levelUp(a, xp0);
-  const prize = won ? 20 : 5; a.w.tokens += prize;
-  const got = checkAch(a); await store.put(a); return me(a, { game: { won, rp: st.rp - before, mult, prize, ranked: !!r.ranked, shielded, xp, parts: pf.parts, bonus: pf.total, base: won ? Math.round(20 * mult) : -12, boosted: bx > 1, streak: st.streak }, ach: got, season: sz, lvup });
+  const prize = won ? 20 : 5; credit(a, prize);
+  const got = checkAch(a); await store.put(a); return me(a, { game: { won, rp: st.rp - before, mult, prize, ranked: !!r.ranked, cup: !!r.cup, shielded, xp, parts: pf.parts, bonus: pf.total, base: won ? Math.round(20 * mult) : -12, boosted: bx > 1, streak: st.streak }, ach: got, season: sz, lvup });
 }
 // how you played, not only whether you won: every part is small and capped so nobody can farm one thing
 function perf(r) { const parts = [], add = (k, n) => { if (n > 0) parts.push([k, n]) };
@@ -305,22 +430,90 @@ async function gSignIn(g, cur, force) { await ready; const has = await store.byG
   if (cur && !cur.gid) { cur.gid = g.sub; cur.gmail = g.email; await store.put(cur); return { ok: true, linked: true, me: me(cur) } } // first time: this phone's account is now saved with Google
   const { token, a } = await create(null); a.gid = g.sub; a.gmail = g.email; if (g.name && !a.prof.name) a.prof.name = short(g.name, 16).trim(); await store.put(a); return { ok: true, token, switched: true, fresh: true, me: me(a) } }
 const XFER = new Map(), XTRY = new Map();
+// ---------- gold notes (rupee gifts) ----------
+const kwStart = () => Date.parse(kwDay() + 'T00:00:00Z') - 3 * 36e5; // midnight in Kuwait
+// (16 Dec, owner design 8 «الكرام») what each player gave this week (Kuwait, from Sunday): gold notes and the table's gifts at their price
+let GIFT_PRICE = {}; try { GIFT_PRICE = require('./gift_prices.json') } catch (e) {}
+const kwWeek = () => { const t = new Date(Date.now() + 3 * 36e5); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - t.getUTCDay())).toISOString().slice(0, 10) };
+function kiramAdd(a, n) { if (!(n > 0)) return; const w = kwWeek(); if (!a.st.kw || a.st.kw.w !== w) a.st.kw = { w, n: 0 }; a.st.kw.n += n }
+// at a new week the first three of the week before are «كريم الأسبوع» for a week (the week's last is kept in data/kiram.json)
+async function kiramClose() { const f = path.join(__dirname, 'data', 'kiram.json'); let st = {}; try { st = JSON.parse(fs.readFileSync(f, 'utf8')) } catch (e) {}
+  const w = kwWeek(); if (st.last === w) return null; const prev = st.last; st.last = w; try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(st)) } catch (e) {}
+  if (!prev) return null; const top = await store.kiramTop(3, prev), out = [];
+  for (const x of top) await lockId(x.id, async () => { const a = await store.byId(x.id); if (!a) return; a.kiramUntil = Date.now() + 7 * 864e5; await store.put(a); out.push(a.id); try { require('./push').to(a.id, { kind: 'kiram', title: '🎁 كريم الأسبوع', body: 'كنت من أكرم ثلاثة هالأسبوع! شارتك تطلع للكل أسبوع كامل.' }) } catch (e) {} });
+  return { week: prev, ids: out } }
+async function kiramGift(token, id) { const n = GIFT_PRICE[id] || 0; if (!n) return; await withToken(token, async a => { if (!a) return; kiramAdd(a, n); await store.put(a) }) }
+function giftable(a) { const now = Date.now(), held = (a.w.paid || []).filter(p => now - p.at < GIFT.holdMs).reduce((n, p) => n + p.n, 0); return Math.max(0, a.w.tokens - held) } // bought rupees wait 48 hours before they can be gifted
+const giftSent = a => a.w.gday === kwDay() ? (a.w.gsent || 0) : 0;
+function giftCan(a) { const now = Date.now(); if (a.ban && a.ban > now) return 'ban'; if (now - (a.created || now) < GIFT.ageMs) return 'age'; if ((a.st.games || 0) < GIFT.games) return 'games'; return '' }
+function giftWho(a) { let S = null, D = null; try { S = require('./social') } catch (e) {} try { D = require('./diwan') } catch (e) {} const out = new Map();
+  const add = (id, why, extra) => { if (!/^[0-9a-f]{12}$/.test(String(id)) || id === a.id || (S && S.blockedEither && S.blockedEither(a.id, id))) return; const o = out.get(id) || { id, why: [] }; if (!o.why.includes(why)) o.why.push(why); Object.assign(o, extra || {}); out.set(id, o) };
+  if (S && S.friendsOf) for (const id of S.friendsOf(a.id)) add(id, 'friend');
+  for (const g of (a.st.recent || [])) for (const p of (g.ppl || [])) add(p.id, 'played', { n: p.n, av: p.av });
+  if (D && D.ownedMembers) for (const id of D.ownedMembers(a.id)) add(id, 'diwan');
+  return out }
+async function giftHttp(a, url, body, send) {
+  if (url === '/api/gift/who') { const who = giftWho(a), list = [];
+    for (const o of [...who.values()].slice(0, 80)) { const t = await store.byId(o.id); if (!t) continue; list.push({ id: t.id, name: t.prof.name || o.n || 'لاعب', av: /^p:/.test(t.prof.av || '') ? t.prof.av : (t.prof.av && t.prof.av.length < 40000 ? t.prof.av : 'p:0'), frame: t.prof.frame || '', why: o.why }) }
+    return send(200, { can: giftCan(a), left: Math.max(0, GIFT.sendDay - giftSent(a)), giftable: giftable(a), min: GIFT.min, max: GIFT.max, list, recent: a.st.recent || [] }) }
+  if (url === '/api/gift/send' && body) { const to = String(body.to || ''), n = Math.floor(+body.n || 0);
+    const why = giftCan(a); if (why) return send(200, { err: why });
+    if (!/^[0-9a-f]{12}$/.test(to) || to === a.id) return send(200, { err: 'who' });
+    if (!(n >= GIFT.min && n <= GIFT.max)) return send(200, { err: 'n' });
+    const w = giftWho(a).get(to); if (!w) return send(200, { err: 'who' });
+    if (giftSent(a) + n > GIFT.sendDay) return send(200, { err: 'day', left: Math.max(0, GIFT.sendDay - giftSent(a)) });
+    if (giftable(a) < n) return send(200, { err: a.w.tokens >= n ? 'hold' : 'money' });
+    const t = await store.byId(to); if (!t) return send(200, { err: 'who' });
+    return lockId('rcv:' + to, async () => { // the receiver's daily cap is checked and written in one step
+      const got = await store.giftSumTo(to, kwStart()); if (got + n > GIFT.getDay) return send(200, { err: 'full' });
+      a.w.tokens -= n; a.w.gday = kwDay(); a.w.gsent = giftSent(a) + n; kiramAdd(a, n);
+      const g = await store.giftSend(a, { src: a.id, dst: to, n, kind: 'gold', why: w.why.join(','), sname: a.prof.name || 'لاعب' });
+      try { require('./stats').bump('giftN'); require('./stats').bump('giftR', n) } catch (e) {}
+      try { const nm = a.prof.name || 'لاعب'; setTimeout(() => require('./push').to(to, { kind: 'gift', title: '🎁 أوراق ذهبية', body: `${nm} أهداك ${n.toLocaleString('en')} روبية. افتح اللعبة واستلمها` }), 10) } catch (e) {} // (16 Dec) an Apple notification
+      return send(200, me(a, { giftSent: { id: g.id, n, to, name: t.prof.name || 'لاعب' } })) }) }
+  if (url === '/api/gift/inbox') { const L = await store.giftsTo(a.id, true), out = [];
+    for (const g of L) { const f = await store.byId(g.src); const av = f && f.prof.av || 'p:0'; out.push({ id: g.id, n: g.n, from: g.src, name: f && f.prof.name || g.sname, av: /^p:/.test(av) ? av : (av.length < 40000 ? av : 'p:0'), at: g.at }) }
+    return send(200, { list: out }) }
+  if (url === '/api/gift/claim' && body) { const g = await store.giftClaim(a, Math.floor(+body.id || 0)); if (!g) return send(200, { err: 'nf' }); return send(200, me(a, { gift: { id: g.id, n: g.n, from: g.src, name: g.sname } })) }
+  if (url === '/api/gift/log') { const L = await store.giftsOf(a.id); return send(200, { list: L.map(g => ({ id: g.id, n: g.n, out: g.src === a.id, who: g.src === a.id ? g.dst : g.src, name: g.src === a.id ? '' : g.sname, at: g.at, got: g.got })) }) }
+  return null }
 // ---------- HTTP: /api/... ----------
+// ---------- (17 Dec) Apple purchases: what each one gives (iap.js checks they are real) ----------
+const IAP = require('./iap');
+async function byIdRaw(id) { return store.byId(id) }
+/** gives what the transaction bought; -> the rupees given, 0 for a membership, null when nothing holds any more */
+function iapGive(a, tx) { const k = tx.prod.kind, now = Date.now();
+  if (k === 'cash') { const got = cashGives(a, tx.prod.n); a.w.topped = (a.w.topped || 0) + 1; credit(a, Math.max(0, Math.min(1000000, a.w.tokens + got) - a.w.tokens)); a.w.paid = [...(a.w.paid || []).filter(p => now - p.at < GIFT.holdMs), { n: got, at: now }]; a.w.spent = +((a.w.spent || 0) + tx.prod.usd).toFixed(2); return got }
+  if (k === 'starter') { a.w.starter = a.w.starter || now; credit(a, STARTER.n); a.w.paid = [...(a.w.paid || []).filter(p => now - p.at < GIFT.holdMs), { n: STARTER.n, at: now }]; a.w.spent = +((a.w.spent || 0) + tx.prod.usd).toFixed(2); return STARTER.n }
+  if (k === 'vip') { const until = tx.expires || (tx.bought + VIP_DAYS * 864e5); if (until <= now) return null; if (!isVip(a)) a.vipStart = now; a.vip = Math.max(a.vip || 0, until); a.vipSub = tx.orig; return 0 }
+  if (k === 'pass') { if (tx.bought < PASS.start || tx.bought >= PASS.end) return null; passOf(a).gold = true; return 0 }
+  return null }
+/** a refund: the rupees still there go back, a membership ends (support sees the row in the iap table) */
+async function iapTakeBack(a, tx) { const row = await store.iapGet(tx.id); if (row && row.revoked) return; await store.iapMark(tx.id, 'revoked', 1);
+  const k = tx.prod.kind; if (k === 'cash' || k === 'starter') { const n = Math.min(a.w.tokens, (row && row.gave) || tx.prod.n); a.w.tokens -= n }
+  else if (k === 'vip') a.vip = Math.min(a.vip || 0, Date.now()); else if (k === 'pass') passOf(a).gold = false;
+  await store.put(a) }
 async function http(req, res, url) {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)) };
   const body = await new Promise(r => { let b = ''; req.on('data', d => { b += d; if (b.length > 120000) req.destroy() }); req.on('end', () => { try { r(b ? JSON.parse(b) : {}) } catch (e) { r({}) } }) });
   const tok = String(req.headers.authorization || '').replace(/^Bearer /, '');
   try {
+    // ---------- (17 Dec) Apple's own news about a purchase: a renewal, an expiry, a refund (App Store Server Notifications v2) ----------
+    if (url === '/api/iap/notify' && req.method === 'POST') { let n; try { n = IAP.notification(body) } catch (e) { console.warn('iap notify refused', e.message); return send(400, { err: 'iap' }) }
+      const tx = n.tx; if (!tx || !tx.acct) return send(200, { ok: true }); const a = await byIdRaw(tx.acct); if (!a) return send(200, { ok: true });
+      if (n.type === 'REFUND' || n.type === 'REVOKE' || tx.revoked) await iapTakeBack(a, tx); else if (tx.prod.kind === 'vip') iapGive(a, tx), await store.put(a);
+      return send(200, { ok: true }) }
     if (url === '/api/guest' && req.method === 'POST') { const { token, a } = await create(body.local); return send(200, { token, me: me(a, { welcome: true }) }) }
     // ---------- round 348, for the App Store ----------
     // the player deletes his own account: everything the server keeps about him goes (the account, his friends list, his private messages, his place in other players' lists)
     if (url === '/api/delete' && req.method === 'POST') { const a = await load(tok); if (!a) return send(401, { err: 'auth' }); if (body.sure !== 'DELETE') return send(400, { err: 'sure' });
       try { require('./social').forget(a.id) } catch (e) { console.error('forget', e.message) } await store.del(a.id); console.log('ACCOUNT DELETED', a.id); return send(200, { ok: true }) }
     // the player agreed to the terms of use (no abuse in chat, voice and names)
-    if (url === '/api/terms' && req.method === 'POST') { const a = await load(tok); if (!a) return send(401, { err: 'auth' }); a.terms = Date.now(); await store.put(a); return send(200, me(a)) }
+    if (url === '/api/terms' && req.method === 'POST') { const a0 = await load(tok); if (!a0) return send(401, { err: 'auth' }); return await lockId(a0.id, async () => { const a = await store.byId(a0.id); a.terms = Date.now(); await store.put(a); return send(200, me(a)) }) }
     // the owner removes an abusive player: no rooms, chat or voice until the date (days: 0 lifts it, 3650 is for good). ADMIN_KEY only.
     if (url === '/api/admin/ban' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
       const t = await store.byId(String(body.id || '')); if (!t) return send(404, { err: 'nf' }); const days = Math.max(0, Math.min(3650, +body.days || 0)); t.ban = days ? Date.now() + days * 864e5 : 0; await store.put(t); console.log('BAN', t.id, days, 'days'); return send(200, { ok: true, ban: t.ban }) }
+    if (url === '/api/admin/gifts' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' }); return send(200, { list: await store.giftsOf(String(body.id || '')) }) } // support: every gift a player sent or got
     if (url === '/api/admin/verify' && req.method === 'POST') { // you give the blue check yourself: ADMIN_KEY on Render, then the player's account number
       if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
       const t = await store.byId(String(body.id || '')); if (!t) return send(404, { err: 'nf' }); t.verified = body.on !== false; await store.put(t); return send(200, { ok: true, verified: t.verified }) }
@@ -337,25 +530,55 @@ async function http(req, res, url) {
       const raw = String(body.code || ''), code = raw.length > 8 ? raw.slice(0, 40) : raw.replace(/\D/g, ''), x = XFER.get(code); // a long code is the one the game makes by itself when it moves a player to the new address
       if (!x || now > x.until) { t.n++; XTRY.set(ip, t); return send(404, { err: 'nf' }) }
       XFER.delete(code); const acc = await load(x.token); if (!acc) return send(404, { err: 'nf' }); return send(200, { token: x.token, name: acc.prof.name || '' }) }
-    const a = await load(tok); if (!a) return send(401, { err: 'auth' });
+    const a0 = await load(tok); if (!a0) return send(401, { err: 'auth' });
+    return await lockId(a0.id, async () => { const a = await store.byId(a0.id); if (!a) return send(401, { err: 'auth' });
+    if (url.startsWith('/api/gift/')) { const r = await giftHttp(a, url, req.method === 'POST' ? body : null, send); if (r !== null) return r }
     if (url === '/api/xfer/make' && req.method === 'POST') { const now = Date.now(); for (const [k, v] of XFER) if (now > v.until || v.id === a.id) XFER.delete(k);
       let code; do { code = body.long ? crypto.randomBytes(18).toString('base64url') : String(crypto.randomInt(100000, 1000000)) } while (XFER.has(code)); XFER.set(code, { id: a.id, token: tok, until: now + (body.long ? 120000 : 600000) }); return send(200, { code, min: 10 }) }
-    if (url === '/api/me') { const sz = season(a); const g = daily(a); const got = checkAch(a); let tt = false; if (TEST_MODE && !a.w.t100) { a.w.t100 = 1; tt = true; if (a.w.tokens < 100000) a.w.tokens = 100000 } /* test phase: everyone is topped up to 100,000 once */ if (g || got.length || sz || tt) await store.put(a); return send(200, me(a, g || got.length || sz ? { daily: g, ach: got, season: sz } : null)) }
-    if (url === '/api/top') { const list = await store.top(50); const mine = await store.above(a.st.rp || 0);
-      return send(200, { me: { pos: mine + 1, rp: a.st.rp || 0 }, list: list.map((x, k) => ({ pos: k + 1, id: x.id === a.id ? 'me' : '', name: x.prof.name || 'لاعب', av: /^p:/.test(x.prof.av || '') ? x.prof.av : (x.prof.av && x.prof.av.length < 40000 ? x.prof.av : 'p:0'), flag: x.prof.flag, rp: x.st.rp || 0, vip: isVip(x), verified: !!x.verified, title: titleOf(x) })) }) }
+    if (url === '/api/me') { const gin = (await store.giftsTo(a.id, true)).length; const sz = season(a); const g = daily(a); const got = checkAch(a); let tt = false; if (TEST_MODE && !a.w.t100) { a.w.t100 = 1; tt = true; if (a.w.tokens < 100000) credit(a, 100000 - a.w.tokens) } /* test phase: everyone is topped up to 100,000 once */ if (g || got.length || sz || tt) await store.put(a); return send(200, { ...me(a, g || got.length || sz ? { daily: g, dstep: g ? a.w.dstep : 0, ach: got, season: sz } : null), giftIn: gin }) }
+    if (url === '/api/top') { // (16 Dec, owner design 7 and 8) tabs: الكل (all) · الأصدقاء (friends) · ديوانيتي (diwan) · الكرام (kiram)
+      const tab = ['friends', 'diwan', 'kiram'].includes(body && body.tab) ? body.tab : 'all', w = kwWeek();
+      const row = (x, k) => ({ pos: k + 1, id: x.id === a.id ? 'me' : '', name: x.prof.name || 'لاعب', av: /^p:/.test(x.prof.av || '') ? x.prof.av : (x.prof.av && x.prof.av.length < 40000 ? x.prof.av : 'p:0'), flag: x.prof.flag, rp: x.st.rp || 0, vip: isVip(x), verified: !!x.verified, title: titleOf(x), gave: x.st.kw && x.st.kw.w === w ? x.st.kw.n : 0 });
+      const myGave = a.st.kw && a.st.kw.w === w ? a.st.kw.n : 0;
+      if (tab === 'kiram') { const list = await store.kiramTop(50, w); const pos = myGave > 0 ? (await store.kiramAbove(myGave, w)) + 1 : 0; return send(200, { tab, week: w, me: { pos, rp: a.st.rp || 0, gave: myGave }, list: list.map(row) }) }
+      if (tab !== 'all') { let ids = []; try { ids = tab === 'friends' ? require('./social').friendsOf(a.id) : require('./diwan').mates(a.id) } catch (e) {}
+        const set = [...new Set([a.id, ...ids])].slice(0, 300), accs = (await Promise.all(set.map(id => id === a.id ? a : store.byId(id)))).filter(Boolean).sort((x, y) => (y.st.rp || 0) - (x.st.rp || 0));
+        const pos = accs.findIndex(x => x.id === a.id) + 1; return send(200, { tab, me: { pos, rp: a.st.rp || 0, gave: myGave }, list: accs.slice(0, 50).map(row) }) }
+      const list = await store.top(50); const mine = await store.above(a.st.rp || 0);
+      return send(200, { tab, me: { pos: mine + 1, rp: a.st.rp || 0, gave: myGave }, list: list.map(row) }) }
 
     if (url === '/api/sync' && req.method === 'POST') return send(200, await sync(a, body));
     if (url === '/api/offline' && req.method === 'POST') return send(200, await offline(a, body));
+    if (url === '/api/pass/claim' && req.method === 'POST') return send(200, await passClaim(a, body));
+    if (url === '/api/pass/test' && req.method === 'POST') { // testing only: the gold track for free while the game is tried (the real one is an Apple purchase, $4.99, once a season)
+      if (!TEST_MODE) return send(403, { err: 'store' }); passOf(a).gold = true; await store.put(a); return send(200, me(a, { pass: { gold: true } })) }
+    if (url === '/api/push/token' && req.method === 'POST') return send(200, await require('./push').token(a, body)); // (16 Dec) the phone's Apple notification token
+    if (url === '/api/rent' && req.method === 'POST') return send(200, await rent(a, body)); // (16 Dec) «أجّره»
+    if (url === '/api/task/claim' && req.method === 'POST') return send(200, await taskClaim(a, body));
     if (url === '/api/challenge' && req.method === 'POST') return send(200, await challenge(a, body));
     if (url === '/api/boost' && req.method === 'POST') return send(200, await buyBoost(a));
     if (url === '/api/test/topup' && req.method === 'POST') { // testing only (round 196): the money-exchange packs add rupees for free while the game is being tried; off when TEST_MODE is off
-      if (!TEST_MODE) return send(403, { err: 'store' }); const n = Math.floor(+(body && body.n)); if (!CASH_PACKS.includes(n)) return send(400, { err: 'pack' });
-      const got = cashGives(a, n); a.w.topped = (a.w.topped || 0) + 1; a.w.tokens = Math.min(1000000, a.w.tokens + got); await store.put(a); return send(200, me(a, { topup: got })); }
+      if (!TEST_MODE) return send(403, { err: 'store' });
+      if (body && body.n === 'starter') { if (a.w.starter) return send(200, me(a, { refused: ['starter'] })); a.w.starter = Date.now(); credit(a, STARTER.n); a.w.paid = [...(a.w.paid || []).filter(p => Date.now() - p.at < GIFT.holdMs), { n: STARTER.n, at: Date.now() }]; await store.put(a); return send(200, me(a, { topup: STARTER.n, starter: true })) } // (16 Dec) the starter pack, once
+      const n = Math.floor(+(body && body.n)); if (!CASH_PACKS.includes(n)) return send(400, { err: 'pack' });
+      const got = cashGives(a, n); a.w.topped = (a.w.topped || 0) + 1; credit(a, Math.max(0, Math.min(1000000, a.w.tokens + got) - a.w.tokens)); a.w.paid = [...(a.w.paid || []).filter(p => Date.now() - p.at < GIFT.holdMs), { n: got, at: Date.now() }]; await store.put(a); return send(200, me(a, { topup: got })); }
+    // ---------- (17 Dec) a real Apple purchase: the phone sends the signed transaction; it is given once, then the phone finishes it ----------
+    if (url === '/api/iap/apple' && req.method === 'POST') { let tx; try { tx = IAP.txOf(body.jws) } catch (e) { return send(200, me(a, { iap: { err: e.message } })) }
+      if (tx.acct && tx.acct !== a.id) return send(200, me(a, { iap: { err: 'other' } })); if (tx.revoked) return send(200, me(a, { iap: { err: 'revoked' } }));
+      const fresh = await store.iapTake({ tx: tx.id, acct: a.id, product: tx.product, env: tx.env });
+      if (!fresh && (tx.prod.kind === 'cash' || tx.prod.kind === 'starter')) return send(200, me(a, { iap: { ok: true, dup: true, product: tx.product } }));
+      const got = iapGive(a, tx); if (got) await store.iapMark(tx.id, 'gave', got); await store.put(a); return send(200, me(a, { iap: { ok: true, product: tx.product, got }, topup: got || undefined })) }
+    // «استرجاع المشتريات»: what still holds (VIP, the season's gold track) comes back on this player; rupees bought are already in his balance
+    if (url === '/api/iap/restore' && req.method === 'POST') { const L = Array.isArray(body.list) ? body.list.slice(0, 50) : []; const back = [];
+      for (const j of L) { let tx; try { tx = IAP.txOf(j) } catch (e) { continue } if (tx.revoked || (tx.acct && tx.acct !== a.id)) continue;
+        if (tx.prod.kind === 'vip' || tx.prod.kind === 'pass') { await store.iapTake({ tx: tx.id, acct: a.id, product: tx.product, env: tx.env }); if (iapGive(a, tx) !== null) back.push(tx.product) } }
+      await store.put(a); return send(200, me(a, { restored: [...new Set(back)] })) }
     if (url === '/api/vip/test' && req.method === 'POST') { // testing only: buy a month of VIP with rupees (the real one is bought in the App Store)
       if (!TEST_MODE) return send(403, { err: 'store' }); if (a.w.tokens < VIP_TEST_PRICE) return send(200, me(a, { refused: ['vip'] }));
       a.w.tokens -= VIP_TEST_PRICE; const now = Date.now(); if (!isVip(a)) a.vipStart = now; a.vip = Math.max(a.vip || 0, now) + VIP_DAYS * 864e5; await store.put(a); return send(200, me(a, { vip: true })) }
-    return send(404, { err: 'nf' });
+    return send(404, { err: 'nf' }); });
   } catch (e) { console.error('api', e); return send(500, { err: 'server' }) }
 }
+async function withToken(token, fn) { const a0 = await load(token); if (!a0) return fn(null); return lockId(a0.id, async () => fn(await store.byId(a0.id))) } // load, change and save one account with nobody else writing it meanwhile
 const byId = async id => { await ready; return /^[0-9a-f]{12}$/.test(String(id)) ? store.byId(String(id)) : null };
-module.exports = { _g: { verify: gVerify, signIn: gSignIn, setCerts: k => { GCERT = { at: Date.now(), keys: k } } }, byId, titleOf, SLAM_COST, spend, isVip, http, load, pub, me, warWon, gameOver, save, CAT, ready };
+module.exports = { kiramClose, kiramWeek: kwWeek, kiramGift, cupPrize, withToken, lockId, GIFT, _g: { verify: gVerify, signIn: gSignIn, setCerts: k => { GCERT = { at: Date.now(), keys: k } } }, byId, titleOf, SLAM_COST, spend, isVip, http, load, pub, me, warWon, gameOver, save, CAT, ready };

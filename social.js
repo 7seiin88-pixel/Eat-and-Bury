@@ -35,7 +35,8 @@ function touch(k) { dirty.add(k); if (timer) return; timer = setTimeout(() => { 
 const R = id => { let r = rec.get(id); if (!r) { r = { friends: {}, inReq: {}, outReq: {}, blocked: {}, dm: 'friends', seen: 0, read: {} }; rec.set(id, r) } return r };
 const pairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const card = a => ({ id: a.id, name: a.prof.name || 'لاعب', av: /^p:/.test(a.prof.av || '') ? a.prof.av : (a.prof.av || 'p:0'), frame: a.prof.frame || '', flag: a.prof.flag || '',
-  rp: a.st.rp || 0, g: a.st.games || 0, w: a.st.wins || 0, vip: ACC.isVip(a), verified: !!a.verified, title: ACC.titleOf(a) });
+  rp: a.st.rp || 0, g: a.st.games || 0, w: a.st.wins || 0, vip: ACC.isVip(a), verified: !!a.verified, title: ACC.titleOf(a),
+  lv: 1 + Math.floor(Math.sqrt((a.st.xp || 0) / 40)), bs: a.st.bestStreak || 0, wars: a.st.wars || 0 }); // (16 Dec, design 5) level, best streak, wars for the player's card
 const cache = new Map(); // account id -> {card, at}
 async function cardOf(id) { const c = cache.get(id); if (c && Date.now() - c.at < 60000) return c.card; const a = await ACC.byId(id); if (!a) return null; const k = card(a); cache.set(id, { card: k, at: Date.now() }); return k }
 const canDm = (from, to) => { const t = R(to); if (t.blocked[from] || R(from).blocked[to]) return false; if (t.dm === 'all') return true; if (t.dm === 'none') return false; return !!t.friends[from] };
@@ -140,4 +141,7 @@ const notify = (to, o) => { invites.set(to, { ...o, ts: Date.now() }) };
 // round 348: an account was deleted by its owner: his record, his private messages, and his place in everyone's friends / blocked / requests lists all go
 function forget(id) { try { rec.delete(id); touch('u:' + id); for (const k of [...dms.keys()]) if (k.split('|').includes(id) || k.split(':').includes(id) || k.includes(id)) { dms.delete(k); touch('d:' + k) }
   for (const [k, v] of rec) { let ch = false; for (const f of Object.keys(v || {})) { const o = v[f]; if (o && typeof o === 'object' && !Array.isArray(o) && id in o) { delete o[id]; ch = true } else if (Array.isArray(o)) { const n = o.filter(x => x !== id && !(x && (x.id === id || x.from === id))); if (n.length !== o.length) { v[f] = n; ch = true } } } if (ch) touch('u:' + k) } } catch (e) { console.error('forget', e.message) } }
-module.exports = { forget, http, seenNow, ready, canWatch, isFriend, notify };
+// (15 Dec) for gold notes: a player's friends, and whether either of two players blocked the other
+const friendsOf = id => Object.keys(R(id).friends || {});
+const blockedEither = (x, y) => !!(R(x).blocked[y] || R(y).blocked[x]);
+module.exports = { friendsOf, blockedEither, forget, http, seenNow, ready, canWatch, isFriend, notify };
