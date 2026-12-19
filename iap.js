@@ -37,7 +37,10 @@ function verifyJWS(jws, now) {
   const certs = head.x5c.map(c => new crypto.X509Certificate(Buffer.from(c, 'base64')));
   const root = certs[certs.length - 1];
   if (root.fingerprint256.replace(/:/g, '').toUpperCase() !== APPLE_ROOT_G3) throw new Error('root');
-  const t = now || Date.now();
+  // (19 Dec, team review) the certificates are checked at the time Apple signed (signedDate), as Apple asks: an old purchase being
+  // restored was signed with certificates that may have expired since; a date later than now is never taken
+  let sd = 0; try { sd = +JSON.parse(b64u(parts[1]).toString('utf8')).signedDate || 0 } catch (e) {}
+  const t = now || (sd > 0 && sd <= Date.now() + 864e5 ? sd : Date.now());
   for (let i = 0; i < certs.length; i++) {
     const c = certs[i]; if (t < Date.parse(c.validFrom) - 864e5 || t > Date.parse(c.validTo) + 864e5) throw new Error('dates');
     const up = certs[Math.min(i + 1, certs.length - 1)]; if (!c.verify(up.publicKey)) throw new Error('chain');

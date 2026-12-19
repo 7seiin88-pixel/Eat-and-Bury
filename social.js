@@ -144,4 +144,5 @@ function forget(id) { try { rec.delete(id); touch('u:' + id); for (const k of [.
 // (15 Dec) for gold notes: a player's friends, and whether either of two players blocked the other
 const friendsOf = id => Object.keys(R(id).friends || {});
 const blockedEither = (x, y) => !!(R(x).blocked[y] || R(y).blocked[x]);
-module.exports = { friendsOf, blockedEither, forget, http, seenNow, ready, canWatch, isFriend, notify };
+function counts() { const day = Date.now() - 864e5, wk = Date.now() - 7 * 864e5; return { feedback: feedback.length, feedback24h: feedback.filter(x => x.ts > day).length, bugs7d: feedback.filter(x => x.kind === 'bug' && x.ts > wk).length, reports: reports.length, reports24h: reports.filter(x => x.ts > day).length } }
+module.exports = { counts, friendsOf, blockedEither, forget, http, seenNow, ready, canWatch, isFriend, notify };

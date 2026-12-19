@@ -101,11 +101,14 @@ function tick(hooks) {
         if (c.state === 'drawn') { c.state = 'live'; ch = true }
         const seats = [...c.teams[m.a].ids.map((id, k) => ({ aid: id, seat: k * 2 })), ...c.teams[m.b].ids.map((id, k) => ({ aid: id, seat: k * 2 + 1 }))];
         if (!m.room && H) { m.room = H.open({ cup: c.id, r, i: m.i }, seats); m.opened = now; ch = true; tell(seats.map(s => s.aid), '⚔️ مباراتك بدت!', 'عندك 5 دقايق تقعد، وإلا فريقك يخسر.') }
+        // (19 Dec, team review) the server restarted (a deploy, a crash) while this match waited or was played: its table is opened
+        // again and the players get their time to come back from now, so nobody wins or loses by a draw because the server went down
+        else if (m.room && H && H.exists && !H.exists(m.room)) { m.room = H.open({ cup: c.id, r, i: m.i }, seats); m.opened = now; m.reopened = (m.reopened || 0) + 1; ch = true; tell(seats.map(s => s.aid), '⚔️ مباراتك رجعت', 'صار انقطاع بالسيرفر. ارجع للطاولة وكمّلوا.') }
         if (m.room && H && !H.started(m.room)) {
           const here = H.present(m.room), aHere = c.teams[m.a].ids.some(id => here.has(id)), bHere = c.teams[m.b].ids.some(id => here.has(id));
           const all = seats.filter(s => s.aid !== 'cpu').every(s => here.has(s.aid));
           if (all) { H.start(m.room); ch = true }
-          else if (now - c.rounds[r] >= CHECKIN) {
+          else if (now - (m.reopened ? m.opened : c.rounds[r]) >= CHECKIN) {
             if (aHere && bHere) { H.start(m.room); ch = true }
             else { m.win = aHere ? m.a : bHere ? m.b : (crypto.randomInt(2) ? m.a : m.b); m.why = aHere || bHere ? 'absent' : 'both'; H.forfeit(m.room); advance(c, r, m); ch = true }
           }

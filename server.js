@@ -38,7 +38,7 @@ const server = http.createServer((req, res) => {
       res.writeHead(204); res.end() }); return }
   if (url === '/api/admin/stats') { if (!STATS.okKey(req)) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end('{"err":"no"}') }
     const started = [...rooms.values()].filter(r => r.started), inRooms = started.reduce((n, r) => n + r.members.filter(m => !m.watch && !m.away).length, 0);
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(STATS.report({ connected: clients.size, rooms: started.length, waiting: rooms.size - started.length, playingOnline: inRooms, watching: [...rooms.values()].reduce((n, r) => n + r.members.filter(m => m.watch).length, 0), mcAsk: MCSTAT.ask, mcUsed: MCSTAT.used, mcLate: MCSTAT.late, mcErr: MCSTAT.err, lagMax: LAG.max, lagSlow: LAG.slow, lagN: LAG.n }))) }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(STATS.report({ connected: clients.size, rooms: started.length, waiting: rooms.size - started.length, playingOnline: inRooms, watching: [...rooms.values()].reduce((n, r) => n + r.members.filter(m => m.watch).length, 0), mcAsk: MCSTAT.ask, mcUsed: MCSTAT.used, mcLate: MCSTAT.late, mcErr: MCSTAT.err, lagMax: LAG.max, lagSlow: LAG.slow, lagN: LAG.n, social: (() => { try { return SO.counts() } catch (e) { return null } })() }))) }
   // voice relay (TURN) for players on mobile data: set TURN_URLS (comma separated), TURN_USER, TURN_PASS in the hosting settings
   if (url.split('?')[0] === '/api/ice') { const urls = String(process.env.TURN_URLS || '').split(',').map(x => x.trim()).filter(Boolean);
     const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]; if (urls.length) ice.push({ urls, username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' });
@@ -412,6 +412,7 @@ function cupJoin(c, room, data, reply) {
 const CUP_HOOKS = {
   open(tag, seats) { const room = { code: newCode(), host: null, started: false, priv: true, size: 4, cup: tag, cupSeats: Object.fromEntries(seats.filter(s => s.aid !== 'cpu').map(s => [s.aid, s.seat])), members: [] }; rooms.set(room.code, room); STATS.roomMade(); return room.code },
   started(code) { const r = rooms.get(code); return !!(r && r.started) },
+  exists(code) { return rooms.has(code) }, // (19 Dec, team review) after a deploy or a crash the cup's tables are gone from memory
   present(code) { const r = rooms.get(code); return new Set(r ? r.members.filter(m => !m.watch && !m.away && m.aid).map(m => m.aid) : []) },
   start(code) { const r = rooms.get(code); if (r && !r.started) startGame(r, { mode: '2v2', decks: 4, timer: 3 }, true) },
   forfeit(code) { const r = rooms.get(code); if (!r) return; for (const m of [...r.members]) { const wc = clients.get(m.sid); if (wc) { send(wc, 'ended', { why: 'cup' }); drop(wc, true, true) } } rooms.delete(code) } };

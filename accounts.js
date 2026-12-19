@@ -21,7 +21,7 @@ function credit(a, n) { n = Math.max(0, Math.floor(+n || 0)); a.w.tokens += n; a
 // (15 Dec) one change at a time per account: load, change and save run in a queue, so two requests can never write over each other (a gift, a game's prize, a purchase)
 const LOCKS = new Map();
 // (15 Dec, owner) gold notes: gifting rupees to a friend, to someone from your last 3 games, or from a diwaniya's owner to its members
-const GIFT = { min: 100, max: 5000, sendDay: 5000, getDay: 10000, ageMs: 3 * 864e5, games: 5, holdMs: 48 * 36e5 };
+const GIFT = { min: 100, max: 5000, sendDay: 5000, getDay: 10000, ageMs: 3 * 864e5, games: 5, holdMs: 48 * 36e5, countDay: 5, keep: 1000 }; // (19 Dec, owner) 5 gold-note gifts a day, to friends and strangers; the first 1000 rupees stay with the player
 function lockId(id, fn) { const prev = LOCKS.get(id) || Promise.resolve(); let rel; const mine = new Promise(r => { rel = r }); const tail = prev.then(() => mine); LOCKS.set(id, tail);
   return prev.then(async () => { try { return await fn() } finally { rel(); if (LOCKS.get(id) === tail) LOCKS.delete(id) } }) }
 
@@ -51,6 +51,13 @@ class FileStore {
   iload() { if (this.iaps) return this.iaps; try { this.iaps = JSON.parse(fs.readFileSync(this.ifile(), 'utf8')) } catch (e) { this.iaps = {} } return this.iaps }
   async iapTake(row) { const L = this.iload(); if (L[row.tx]) return false; L[row.tx] = { ...row, at: Date.now() }; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.ifile(), JSON.stringify(L)) } catch (e) { console.error('iap save', e) } return true }
   async iapGet(tx) { const r = this.iload()[tx]; return r ? { ...r } : null }
+  async metaGet(k) { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(this.file), 'meta_' + k + '.json'), 'utf8')) } catch (e) { return null } }
+  async metaSet(k, v) { try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(path.join(path.dirname(this.file), 'meta_' + k + '.json'), JSON.stringify(v)) } catch (e) {} }
+  // (19 Dec, team review) the purchase's row and what it gives are written together: never paid with nothing given
+  async iapBuy(a, row, give) { const L = this.iload(); if (L[row.tx]) return { fresh: false }; const got = give(); L[row.tx] = { ...row, gave: got || 0, at: Date.now() }; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.ifile(), JSON.stringify(L)) } catch (e) { console.error('iap save', e) } await this.put(a); return { fresh: true, got } }
+  // (19 Dec, team review) a refunded purchase: the gifts its buyer sent since, still unopened, are called back (newest first, up to n)
+  async giftVoidOpen(src, since, n) { let back = 0; const L = this.gload().filter(g => g.src === src && !g.got && g.at >= since).sort((x, y) => y.id - x.id); for (const g of L) { if (back >= n) break; g.got = Date.now(); g.kind = 'refund'; back += g.n } if (back) this.gsave(); return back }
+  async giftsGotSince(src, since) { return this.gload().filter(g => g.src === src && g.got && g.kind !== 'refund' && g.at >= since).sort((x, y) => y.id - x.id).map(g => ({ ...g })) }
   async iapMark(tx, k, v) { const L = this.iload(); if (L[tx]) { L[tx][k] = v; try { fs.writeFileSync(this.ifile(), JSON.stringify(L)) } catch (e) {} } }
   async put(a) { this.map.set(a.id, JSON.parse(JSON.stringify(a))); this.tok.set(a.token, a.id); (a.tk2 || []).forEach(t => this.tok.set(t, a.id)); if (!this.t) this.t = setTimeout(() => { this.t = null; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify([...this.map.values()])) } catch (e) { console.error('save', e) } }, 500) }
 }
@@ -59,6 +66,7 @@ class PgStore {
   async init() { await this.pool.query(`CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL, data JSONB NOT NULL, updated TIMESTAMPTZ NOT NULL DEFAULT now())`);
     await this.pool.query(`CREATE TABLE IF NOT EXISTS gifts (id BIGSERIAL PRIMARY KEY, src TEXT NOT NULL, dst TEXT NOT NULL, n INT NOT NULL, kind TEXT NOT NULL DEFAULT 'gold', why TEXT NOT NULL DEFAULT '', sname TEXT NOT NULL DEFAULT '', at TIMESTAMPTZ NOT NULL DEFAULT now(), got TIMESTAMPTZ)`);
     await this.pool.query(`CREATE TABLE IF NOT EXISTS iap (tx TEXT PRIMARY KEY, acct TEXT NOT NULL, product TEXT NOT NULL, env TEXT NOT NULL DEFAULT '', gave INT NOT NULL DEFAULT 0, revoked TIMESTAMPTZ, at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    await this.pool.query('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v JSONB NOT NULL)'); /* (19 Dec, team review) small server facts that must outlive a deploy (the karam week) */
     await this.pool.query('CREATE INDEX IF NOT EXISTS gifts_dst ON gifts (dst, at)'); await this.pool.query('CREATE INDEX IF NOT EXISTS gifts_src ON gifts (src, at)') }
   // (15 Dec, gold notes) the sender's new balance and the gift row are written in one transaction: either both happen or neither does
   async tx(fn) { const c = await this.pool.connect(); try { await c.query('BEGIN'); const r = await fn(c); await c.query('COMMIT'); return r } catch (e) { try { await c.query('ROLLBACK') } catch (x) {} throw e } finally { c.release() } }
@@ -80,6 +88,13 @@ class PgStore {
   async above(rp) { const r = await this.pool.query("SELECT count(*)::int AS n FROM accounts WHERE COALESCE((data->'st'->>'rp')::int,0) > $1", [rp]); return r.rows[0].n }
   async iapTake(row) { const r = await this.pool.query('INSERT INTO iap (tx, acct, product, env, gave) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (tx) DO NOTHING RETURNING tx', [row.tx, row.acct, row.product, row.env || '', row.gave || 0]); return !!r.rows[0] }
   async iapGet(tx) { const r = await this.pool.query('SELECT tx, acct, product, env, gave, revoked FROM iap WHERE tx=$1', [tx]); return r.rows[0] || null }
+  async metaGet(k) { const r = await this.pool.query('SELECT v FROM meta WHERE k=$1', [k]); return r.rows[0] ? r.rows[0].v : null }
+  async metaSet(k, v) { await this.pool.query('INSERT INTO meta (k, v) VALUES ($1,$2) ON CONFLICT (k) DO UPDATE SET v=$2', [k, JSON.stringify(v)]) }
+  async iapBuy(a, row, give) { return this.tx(async c => { const r = await c.query('INSERT INTO iap (tx, acct, product, env, gave) VALUES ($1,$2,$3,$4,0) ON CONFLICT (tx) DO NOTHING RETURNING tx', [row.tx, row.acct, row.product, row.env || '']);
+    if (!r.rows[0]) return { fresh: false }; const got = give(); await c.query('UPDATE iap SET gave=$2 WHERE tx=$1', [row.tx, got || 0]); await c.query('UPDATE accounts SET data=$2, updated=now() WHERE id=$1', [a.id, a]); return { fresh: true, got } }) }
+  async giftVoidOpen(src, since, n) { return this.tx(async c => { const r = await c.query("SELECT id, n FROM gifts WHERE src=$1 AND got IS NULL AND at >= to_timestamp($2/1000.0) ORDER BY id DESC FOR UPDATE", [src, since]); let back = 0; const ids = [];
+    for (const g of r.rows) { if (back >= n) break; ids.push(+g.id); back += g.n } if (ids.length) await c.query("UPDATE gifts SET got=now(), kind='refund' WHERE id = ANY($1::bigint[])", [ids]); return back }) }
+  async giftsGotSince(src, since) { const r = await this.pool.query("SELECT id, dst, n FROM gifts WHERE src=$1 AND got IS NOT NULL AND kind <> 'refund' AND at >= to_timestamp($2/1000.0) ORDER BY id DESC", [src, since]); return r.rows.map(g => ({ ...g, id: +g.id })) }
   async iapMark(tx, k, v) { if (k === 'revoked') await this.pool.query('UPDATE iap SET revoked=now() WHERE tx=$1', [tx]); else if (k === 'gave') await this.pool.query('UPDATE iap SET gave=$2 WHERE tx=$1', [tx, v]) }
   async put(a) { await this.pool.query('INSERT INTO accounts (id, token, data, updated) VALUES ($1,$2,$3,now()) ON CONFLICT (id) DO UPDATE SET data=$3, token=$2, updated=now()', [a.id, a.token, a]) }
 }
@@ -240,6 +255,13 @@ async function rent(a, b) { const id = String(b && b.id || ''), themes = Object.
   const c = rentPrice(isVip(a) ? vipThemePrice(CAT.items[id]) : CAT.items[id]); if (a.w.tokens < c) return me(a, { rent: { refused: 'money' } });
   const r = rentsOf(a); a.w.tokens -= c; r[id] = Math.max(r[id] || 0, Date.now()) + RENT_DAYS * 864e5; a.w.rent = r; try { require('./stats').bump('spent', c) } catch (e) {}
   await store.put(a); return me(a, { rent: { id, n: c, until: r[id] } }) }
+// (19 Dec, team review) a theme he is renting can still be bought: the same price as the shop (today's offer, VIP 20%), and the rent ends
+async function rentBuy(a, b) { const id = String(b && b.id || ''), r = rentsOf(a);
+  if (!r[id] || !(CAT.items[id] > 0)) return me(a, { rentBuy: { refused: 'notrent' } }); if (a.w.owned.includes(id)) { delete r[id]; a.w.rent = r; await store.put(a); return me(a, { rentBuy: { id, n: 0 } }) }
+  const c0 = CAT.items[id], ofr = offersOf(a); let c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (isVip(a) && !(CAT.vipThemes || []).includes(id)) c = Math.min(c, vipThemePrice(c0));
+  if (a.w.tokens < c) return me(a, { rentBuy: { refused: 'money', n: c } });
+  a.w.tokens -= c; a.w.owned.push(id); delete r[id]; a.w.rent = r; try { require('./stats').bought(id); require('./stats').bump('spent', c) } catch (e) {}
+  await store.put(a); return me(a, { rentBuy: { id, n: c } }) }
 // (16 Dec, owner + marketing) «مقترح لك»: four things a day the player does not own (not today's offers), at their price
 function suggestOf(a) { try { const d = kwDay(); if (a.w.sgDay !== d || !Array.isArray(a.w.sg)) { offersOf(a); const ofr = (a.w.of || []), vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
     const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !a.w.owned.includes(id) && !ofr.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
@@ -437,14 +459,17 @@ let GIFT_PRICE = {}; try { GIFT_PRICE = require('./gift_prices.json') } catch (e
 const kwWeek = () => { const t = new Date(Date.now() + 3 * 36e5); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - t.getUTCDay())).toISOString().slice(0, 10) };
 function kiramAdd(a, n) { if (!(n > 0)) return; const w = kwWeek(); if (!a.st.kw || a.st.kw.w !== w) a.st.kw = { w, n: 0 }; a.st.kw.n += n }
 // at a new week the first three of the week before are «كريم الأسبوع» for a week (the week's last is kept in data/kiram.json)
-async function kiramClose() { const f = path.join(__dirname, 'data', 'kiram.json'); let st = {}; try { st = JSON.parse(fs.readFileSync(f, 'utf8')) } catch (e) {}
-  const w = kwWeek(); if (st.last === w) return null; const prev = st.last; st.last = w; try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(st)) } catch (e) {}
+async function kiramClose() { await ready; // (19 Dec, team review) the week is kept with the accounts (a file on Render's disk was lost at every deploy)
+  let st = (await store.metaGet('kiram')) || null; if (!st) { try { st = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'kiram.json'), 'utf8')) } catch (e) { st = {} } }
+  const w = kwWeek(); if (st.last === w) return null; const prev = st.last; st.last = w; await store.metaSet('kiram', st);
   if (!prev) return null; const top = await store.kiramTop(3, prev), out = [];
   for (const x of top) await lockId(x.id, async () => { const a = await store.byId(x.id); if (!a) return; a.kiramUntil = Date.now() + 7 * 864e5; await store.put(a); out.push(a.id); try { require('./push').to(a.id, { kind: 'kiram', title: '🎁 كريم الأسبوع', body: 'كنت من أكرم ثلاثة هالأسبوع! شارتك تطلع للكل أسبوع كامل.' }) } catch (e) {} });
   return { week: prev, ids: out } }
-async function kiramGift(token, id) { const n = GIFT_PRICE[id] || 0; if (!n) return; await withToken(token, async a => { if (!a) return; kiramAdd(a, n); await store.put(a) }) }
-function giftable(a) { const now = Date.now(), held = (a.w.paid || []).filter(p => now - p.at < GIFT.holdMs).reduce((n, p) => n + p.n, 0); return Math.max(0, a.w.tokens - held) } // bought rupees wait 48 hours before they can be gifted
+async function kiramGift() {} // (19 Dec, owner: «الكرام بس ورق ذهبي») the table's gifts no longer count; only gold notes (giftSend) do
+function giftable(a) { const now = Date.now(), held = (a.w.paid || []).filter(p => now - p.at < GIFT.holdMs).reduce((n, p) => n + p.n, 0); return Math.max(0, a.w.tokens - held - GIFT.keep) } // bought rupees wait 48 hours before they can be gifted; the first 1000 never go
 const giftSent = a => a.w.gday === kwDay() ? (a.w.gsent || 0) : 0;
+const giftCount = a => a.w.gday === kwDay() ? (a.w.gcnt || 0) : 0;
+const okTo = (a, id) => { if (!/^[0-9a-f]{12}$/.test(String(id)) || id === a.id) return false; try { const S = require('./social'); if (S.blockedEither && S.blockedEither(a.id, id)) return false } catch (e) {} return true };
 function giftCan(a) { const now = Date.now(); if (a.ban && a.ban > now) return 'ban'; if (now - (a.created || now) < GIFT.ageMs) return 'age'; if ((a.st.games || 0) < GIFT.games) return 'games'; return '' }
 function giftWho(a) { let S = null, D = null; try { S = require('./social') } catch (e) {} try { D = require('./diwan') } catch (e) {} const out = new Map();
   const add = (id, why, extra) => { if (!/^[0-9a-f]{12}$/.test(String(id)) || id === a.id || (S && S.blockedEither && S.blockedEither(a.id, id))) return; const o = out.get(id) || { id, why: [] }; if (!o.why.includes(why)) o.why.push(why); Object.assign(o, extra || {}); out.set(id, o) };
@@ -453,20 +478,22 @@ function giftWho(a) { let S = null, D = null; try { S = require('./social') } ca
   if (D && D.ownedMembers) for (const id of D.ownedMembers(a.id)) add(id, 'diwan');
   return out }
 async function giftHttp(a, url, body, send) {
-  if (url === '/api/gift/who') { const who = giftWho(a), list = [];
+  if (url === '/api/gift/who') { const who = giftWho(a), list = []; const to0 = body && String(body.to || ''); if (to0 && !who.has(to0) && okTo(a, to0)) who.set(to0, { id: to0, why: ['stranger'] }); // a player from the public chat or a profile
+    if (to0 && who.has(to0)) { const o = who.get(to0); who.delete(to0); const m = new Map([[to0, o]]); for (const [k, v] of who) m.set(k, v); who.clear(); for (const [k, v] of m) who.set(k, v) } // the one asked for comes first
     for (const o of [...who.values()].slice(0, 80)) { const t = await store.byId(o.id); if (!t) continue; list.push({ id: t.id, name: t.prof.name || o.n || 'لاعب', av: /^p:/.test(t.prof.av || '') ? t.prof.av : (t.prof.av && t.prof.av.length < 40000 ? t.prof.av : 'p:0'), frame: t.prof.frame || '', why: o.why }) }
-    return send(200, { can: giftCan(a), left: Math.max(0, GIFT.sendDay - giftSent(a)), giftable: giftable(a), min: GIFT.min, max: GIFT.max, list, recent: a.st.recent || [] }) }
+    return send(200, { can: giftCan(a), left: Math.max(0, GIFT.sendDay - giftSent(a)), leftN: Math.max(0, GIFT.countDay - giftCount(a)), keep: GIFT.keep, giftable: giftable(a), min: GIFT.min, max: GIFT.max, list, recent: a.st.recent || [] }) }
   if (url === '/api/gift/send' && body) { const to = String(body.to || ''), n = Math.floor(+body.n || 0);
     const why = giftCan(a); if (why) return send(200, { err: why });
     if (!/^[0-9a-f]{12}$/.test(to) || to === a.id) return send(200, { err: 'who' });
     if (!(n >= GIFT.min && n <= GIFT.max)) return send(200, { err: 'n' });
-    const w = giftWho(a).get(to); if (!w) return send(200, { err: 'who' });
+    const w = giftWho(a).get(to) || (okTo(a, to) ? { why: ['stranger'] } : null); if (!w) return send(200, { err: 'who' });
+    if (giftCount(a) >= GIFT.countDay) return send(200, { err: 'count' });
     if (giftSent(a) + n > GIFT.sendDay) return send(200, { err: 'day', left: Math.max(0, GIFT.sendDay - giftSent(a)) });
-    if (giftable(a) < n) return send(200, { err: a.w.tokens >= n ? 'hold' : 'money' });
+    if (giftable(a) < n) return send(200, { err: a.w.tokens - GIFT.keep >= n ? 'hold' : a.w.tokens >= n ? 'keep' : 'money', keep: GIFT.keep }); // just bought, or the first 1000, or not enough
     const t = await store.byId(to); if (!t) return send(200, { err: 'who' });
     return lockId('rcv:' + to, async () => { // the receiver's daily cap is checked and written in one step
       const got = await store.giftSumTo(to, kwStart()); if (got + n > GIFT.getDay) return send(200, { err: 'full' });
-      a.w.tokens -= n; a.w.gday = kwDay(); a.w.gsent = giftSent(a) + n; kiramAdd(a, n);
+      const c0 = giftCount(a), s0 = giftSent(a); a.w.tokens -= n; a.w.gday = kwDay(); a.w.gsent = s0 + n; a.w.gcnt = c0 + 1; kiramAdd(a, n);
       const g = await store.giftSend(a, { src: a.id, dst: to, n, kind: 'gold', why: w.why.join(','), sname: a.prof.name || 'لاعب' });
       try { require('./stats').bump('giftN'); require('./stats').bump('giftR', n) } catch (e) {}
       try { const nm = a.prof.name || 'لاعب'; setTimeout(() => require('./push').to(to, { kind: 'gift', title: '🎁 أوراق ذهبية', body: `${nm} أهداك ${n.toLocaleString('en')} روبية. افتح اللعبة واستلمها` }), 10) } catch (e) {} // (16 Dec) an Apple notification
@@ -490,18 +517,26 @@ function iapGive(a, tx) { const k = tx.prod.kind, now = Date.now();
   return null }
 /** a refund: the rupees still there go back, a membership ends (support sees the row in the iap table) */
 async function iapTakeBack(a, tx) { const row = await store.iapGet(tx.id); if (row && row.revoked) return; await store.iapMark(tx.id, 'revoked', 1);
-  const k = tx.prod.kind; if (k === 'cash' || k === 'starter') { const n = Math.min(a.w.tokens, (row && row.gave) || tx.prod.n); a.w.tokens -= n }
+  const k = tx.prod.kind; let short = 0;
+  if (k === 'cash' || k === 'starter') { const due = (row && row.gave) || tx.prod.n, n = Math.min(a.w.tokens, due); a.w.tokens -= n; short = due - n }
   else if (k === 'vip') a.vip = Math.min(a.vip || 0, Date.now()); else if (k === 'pass') passOf(a).gold = false;
-  await store.put(a) }
+  await store.put(a);
+  // (19 Dec, team review: buy, wait out the 48 hours, gift it, then ask Apple for the money back) what is missing is followed into the gifts sent since the purchase
+  if (short > 0 && tx.bought) { try { short -= await store.giftVoidOpen(a.id, tx.bought, short);
+      for (const g of short > 0 ? await store.giftsGotSince(a.id, tx.bought) : []) { if (short <= 0) break;
+        await lockId(g.dst, async () => { const t = await store.byId(g.dst); if (!t) return; const n = Math.min(t.w.tokens, g.n, short); if (n <= 0) return; t.w.tokens -= n; short -= n; await store.put(t); console.log('IAP REFUND CHASE', tx.id, a.id, '->', t.id, n) }) }
+    } catch (e) { console.error('refund chase', e) } if (short > 0) console.log('IAP REFUND SHORT', tx.id, a.id, short) } }
 async function http(req, res, url) {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)) };
-  const body = await new Promise(r => { let b = ''; req.on('data', d => { b += d; if (b.length > 120000) req.destroy() }); req.on('end', () => { try { r(b ? JSON.parse(b) : {}) } catch (e) { r({}) } }) });
+  const body = await new Promise(r => { let b = ''; req.on('data', d => { b += d; if (b.length > (url.startsWith('/api/iap/') ? 2000000 : 120000)) req.destroy() }); req.on('end', () => { try { r(b ? JSON.parse(b) : {}) } catch (e) { r({}) } }) });
   const tok = String(req.headers.authorization || '').replace(/^Bearer /, '');
   try {
     // ---------- (17 Dec) Apple's own news about a purchase: a renewal, an expiry, a refund (App Store Server Notifications v2) ----------
     if (url === '/api/iap/notify' && req.method === 'POST') { let n; try { n = IAP.notification(body) } catch (e) { console.warn('iap notify refused', e.message); return send(400, { err: 'iap' }) }
-      const tx = n.tx; if (!tx || !tx.acct) return send(200, { ok: true }); const a = await byIdRaw(tx.acct); if (!a) return send(200, { ok: true });
-      if (n.type === 'REFUND' || n.type === 'REVOKE' || tx.revoked) await iapTakeBack(a, tx); else if (tx.prod.kind === 'vip') iapGive(a, tx), await store.put(a);
+      const tx = n.tx; if (!tx || !tx.acct) return send(200, { ok: true });
+      // (19 Dec, team review) the account is changed under its own lock, as every other write is
+      await lockId(tx.acct, async () => { const a = await byIdRaw(tx.acct); if (!a) return;
+        if (n.type === 'REFUND' || n.type === 'REVOKE' || tx.revoked) await iapTakeBack(a, tx); else if (tx.prod.kind === 'vip') { iapGive(a, tx); await store.put(a) } });
       return send(200, { ok: true }) }
     if (url === '/api/guest' && req.method === 'POST') { const { token, a } = await create(body.local); return send(200, { token, me: me(a, { welcome: true }) }) }
     // ---------- round 348, for the App Store ----------
@@ -514,6 +549,15 @@ async function http(req, res, url) {
     if (url === '/api/admin/ban' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
       const t = await store.byId(String(body.id || '')); if (!t) return send(404, { err: 'nf' }); const days = Math.max(0, Math.min(3650, +body.days || 0)); t.ban = days ? Date.now() + days * 864e5 : 0; await store.put(t); console.log('BAN', t.id, days, 'days'); return send(200, { ok: true, ban: t.ban }) }
     if (url === '/api/admin/gifts' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' }); return send(200, { list: await store.giftsOf(String(body.id || '')) }) } // support: every gift a player sent or got
+    // (19 Dec, team review) make it up to a player after a fault: the rupees lost +20% (at least 100); a lost item comes back with +200. ADMIN_KEY only; ref stops the same fault paying twice
+    if (url === '/api/admin/comp' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
+      const id = String(body.id || ''), ref = short(body.ref, 40), lost = Math.max(0, Math.floor(+body.lost || 0)), item = short(body.item, 40); if (!/^[0-9a-f]{12}$/.test(id) || !ref || (!lost && !item)) return send(400, { err: 'bad' });
+      return lockId(id, async () => { const t = await store.byId(id); if (!t) return send(404, { err: 'nf' }); t.comp = t.comp || [];
+        if (t.comp.some(c => c.ref === ref)) return send(200, { err: 'dup' });
+        let n = lost ? Math.max(100, Math.ceil(lost * 1.2)) : 0, gaveItem = false; if (item) { t.w.owned = t.w.owned || []; if (!t.w.owned.includes(item)) { t.w.owned.push(item); gaveItem = true } n += 200 }
+        credit(t, n); t.comp.push({ ref, n, item: gaveItem ? item : '', at: Date.now(), why: short(body.why, 80) }); t.comp = t.comp.slice(-30); await store.put(t);
+        try { require('./push').to(id, { kind: 'comp', title: '🎁 تعويض', body: `وصلك ${n.toLocaleString('en')} روبية تعويض${gaveItem ? ' ورجع لك غرضك' : ''}. السموحة على اللي صار` }) } catch (e) {}
+        return send(200, { ok: true, n, item: gaveItem ? item : '', tokens: t.w.tokens }) }) }
     if (url === '/api/admin/verify' && req.method === 'POST') { // you give the blue check yourself: ADMIN_KEY on Render, then the player's account number
       if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
       const t = await store.byId(String(body.id || '')); if (!t) return send(404, { err: 'nf' }); t.verified = body.on !== false; await store.put(t); return send(200, { ok: true, verified: t.verified }) }
@@ -551,9 +595,10 @@ async function http(req, res, url) {
     if (url === '/api/offline' && req.method === 'POST') return send(200, await offline(a, body));
     if (url === '/api/pass/claim' && req.method === 'POST') return send(200, await passClaim(a, body));
     if (url === '/api/pass/test' && req.method === 'POST') { // testing only: the gold track for free while the game is tried (the real one is an Apple purchase, $4.99, once a season)
-      if (!TEST_MODE) return send(403, { err: 'store' }); passOf(a).gold = true; await store.put(a); return send(200, me(a, { pass: { gold: true } })) }
+      if (!TEST_MODE) return send(403, { err: 'store' }); if (Date.now() >= PASS.end) return send(200, { err: 'ended' }); /* (19 Dec) not after the season */ passOf(a).gold = true; await store.put(a); return send(200, me(a, { pass: { gold: true } })) }
     if (url === '/api/push/token' && req.method === 'POST') return send(200, await require('./push').token(a, body)); // (16 Dec) the phone's Apple notification token
     if (url === '/api/rent' && req.method === 'POST') return send(200, await rent(a, body)); // (16 Dec) «أجّره»
+    if (url === '/api/rentbuy' && req.method === 'POST') return send(200, await rentBuy(a, body)); // (19 Dec) buy a theme he is renting
     if (url === '/api/task/claim' && req.method === 'POST') return send(200, await taskClaim(a, body));
     if (url === '/api/challenge' && req.method === 'POST') return send(200, await challenge(a, body));
     if (url === '/api/boost' && req.method === 'POST') return send(200, await buyBoost(a));
@@ -565,9 +610,10 @@ async function http(req, res, url) {
     // ---------- (17 Dec) a real Apple purchase: the phone sends the signed transaction; it is given once, then the phone finishes it ----------
     if (url === '/api/iap/apple' && req.method === 'POST') { let tx; try { tx = IAP.txOf(body.jws) } catch (e) { return send(200, me(a, { iap: { err: e.message } })) }
       if (tx.acct && tx.acct !== a.id) return send(200, me(a, { iap: { err: 'other' } })); if (tx.revoked) return send(200, me(a, { iap: { err: 'revoked' } }));
-      const fresh = await store.iapTake({ tx: tx.id, acct: a.id, product: tx.product, env: tx.env });
-      if (!fresh && (tx.prod.kind === 'cash' || tx.prod.kind === 'starter')) return send(200, me(a, { iap: { ok: true, dup: true, product: tx.product } }));
-      const got = iapGive(a, tx); if (got) await store.iapMark(tx.id, 'gave', got); await store.put(a); return send(200, me(a, { iap: { ok: true, product: tx.product, got }, topup: got || undefined })) }
+      // (19 Dec, team review) the row and the rupees in one step; a membership seen again (a renewal) still counts
+      const r = await store.iapBuy(a, { tx: tx.id, acct: a.id, product: tx.product, env: tx.env }, () => iapGive(a, tx));
+      if (!r.fresh) { if (tx.prod.kind === 'cash' || tx.prod.kind === 'starter') return send(200, me(a, { iap: { ok: true, dup: true, product: tx.product } })); iapGive(a, tx); await store.put(a); return send(200, me(a, { iap: { ok: true, product: tx.product, got: 0 } })) }
+      return send(200, me(a, { iap: { ok: true, product: tx.product, got: r.got }, topup: r.got || undefined })) }
     // «استرجاع المشتريات»: what still holds (VIP, the season's gold track) comes back on this player; rupees bought are already in his balance
     if (url === '/api/iap/restore' && req.method === 'POST') { const L = Array.isArray(body.list) ? body.list.slice(0, 50) : []; const back = [];
       for (const j of L) { let tx; try { tx = IAP.txOf(j) } catch (e) { continue } if (tx.revoked || (tx.acct && tx.acct !== a.id)) continue;
