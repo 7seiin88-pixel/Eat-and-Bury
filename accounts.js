@@ -134,7 +134,8 @@ function fresh(local) {
 const RANK_MIN = [0, 150, 400, 800, 1300, 1900, 2600, 3400, 4300, 5300, 6500];
 const rankIx = rp => { let i = 0; RANK_MIN.forEach((m, k) => { if ((rp || 0) >= m) i = k }); return i };
 // a new season every month: rank points drop by half and everyone gets a prize for the best rank they reached
-function season(a) { const m = new Date().toISOString().slice(0, 7), st = a.st;
+function season(a) { const m = PASS.id, st = a.st; // (19 Dec, owner) the rank season is the pass's season (Kuwait time), no longer the month
+  if (/^\d{4}-\d{2}$/.test(st.season || '')) { st.season = m; return null } // a month-season from before: carried into this season, nothing halved
   if (!st.season) { st.season = m; st.peak = st.rp; return null }
   if (st.season === m) return null;
   const peak = rankIx(Math.max(st.peak || 0, st.rp)), prize = peak * 300;
@@ -194,7 +195,12 @@ async function taskClaim(a, b) {
 // (15 Dec, owner «سوها لاتوقفها» + marketing) the season pass: 30 levels of 400 points; a game +10, a win +20, a day's task +50
 // (against the computer at most 100 a day). The free track for everyone, the gold one bought once a season (Apple, $4.99, does not
 // renew); bought mid-season it gives every gold level already passed. Rewards are taken one by one.
-const PASS = { id: 's1', ar: 'موسم الشتاء', en: 'Winter season', start: Date.parse('2026-12-15T00:00:00+03:00'), end: Date.parse('2027-02-26T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100 };
+const SEASONS = [{ id: 's1', ar: 'موسم الشتاء', en: 'Winter season', start: Date.parse('2026-12-15T00:00:00+03:00'), end: Date.parse('2027-02-26T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100  },
+  // (19 Dec, owner: «مافي فتره راحه» + «الكشته») the next season starts the moment winter ends; its end is ten weeks, till the owner sets one
+  { id: 's2', ar: 'موسم الكشتة', en: 'Kashta season', start: Date.parse('2027-02-26T00:00:00+03:00'), end: Date.parse('2027-05-07T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100 }];
+// the season now: the last one that has started (after the last one ends it stays, closed, till a new one is added)
+const seasonNow = () => { const t = Date.now(); let c = SEASONS[0]; for (const x of SEASONS) if (t >= x.start) c = x; return c };
+const PASS = { ...seasonNow() }; setInterval(() => { const c = seasonNow(); if (c.id !== PASS.id) Object.assign(PASS, c) }, 30e3).unref();
 // the items are from the shop's own (marketing to confirm which): kind f face, j joker, b back, h counter, t theme, fr frame
 const PASS_FREE = { 3: { n: 75 }, 6: { n: 75 }, 9: { n: 75 }, 12: { n: 75 }, 15: { item: 'hit-coin', kind: 'h' }, 18: { n: 75 }, 21: { n: 75 }, 24: { n: 75 }, 27: { n: 75 }, 30: { item: 'fr-gold', kind: 'fr' } };
 const PASS_GOLD = (() => { const g = {}; for (let l = 1; l <= 30; l++) g[l] = { n: 100 }; Object.assign(g, { 1: { item: 'nblantern', kind: 'b' }, 5: { item: 'jmagic', kind: 'j' }, 10: { item: 'hit-neon', kind: 'h' }, 15: { item: 'jroyal', kind: 'j' }, 20: { item: 'pkroyal', kind: 'f' }, 25: { item: 'jharle', kind: 'j' }, 29: { n: 300 }, 30: { item: 'ramadan', kind: 't' } }); return g })();
