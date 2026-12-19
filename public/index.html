@@ -1141,7 +1141,7 @@ setInterval(()=>{
     if(sec){const k=turnKey+'|'+Math.round(turnDeadline/1500);if(window.__tsK!==k){window.__tsK=k;window.__tsMax=Math.max(1,Math.floor(left/1000+.15))}const t=String(Math.min(Math.max(0,Math.ceil(left/1000)),window.__tsMax));if(sec.textContent!==t)sec.textContent=t}}
   if(S.turn!==0)return;
   const s=Math.ceil(left/1000);if(s!==turnSec){turnSec=s;if(s>0&&s<=3)SND.tick()}
-  if(left<=0){turnDeadline=0;S.sel=null;if(window.NET_ON)return;log(L('Your time ran out, so the computer played for you.','خلص وقتك، الكمبيوتر لعب عنك.'));say(0,L('Time!','الوقت!'));
+  if(left<=0){turnDeadline=0;const sel0=S.sel;S.sel=null;if(window.NET_ON)return;if(sel0&&selPlay(sel0)){log(L('Your time ran out, so the card you picked was played.','خلص وقتك، نزلت الورقة اللي اخترتها.'));say(0,L('Time!','الوقت!'));return}log(L('Your time ran out, so the computer played for you.','خلص وقتك، الكمبيوتر لعب عنك.'));say(0,L('Time!','الوقت!'));
     if(S.phase==='choose')aiChoose(0);else aiThrow(0)}
 },100);
 // Speech bubbles next to a player, like a card app's table talk.
@@ -1154,6 +1154,14 @@ const _start=startTurn;startTurn=function(i){if(S)S.moves=(S.moves||0)+1;_start(
 
 // ---- Input ----
 let lastTap={id:null,t:0},hint='';
+// (20 Dec, owner: approved + «متأكد») time ran out with a card picked: it goes down as a double tap plays it (eat the ground's match, else
+// throw it), when the rules let it; otherwise the computer plays as before
+function selPlay(c0){const c=S.players[0].hand.find(x=>x.id===c0.id);if(!c||S.war||S.turn!==0)return false;
+  if(S.phase==='throw'){if(canThrow(0)&&throwable(0,c)){throwCard(0,c);return true}return false}
+  if(S.phase!=='choose'||c.r==='JK')return false;
+  if(S.ground.some(g=>g.r===c.r)){declareEat(0,c,c.r);return true}
+  if(!mustNow(0)&&canThrow(0)&&throwable(0,c)){throwCard(0,c);return true}
+  return false}
 function quickPlay(c){
   if(S.phase==='throw'){if(!canThrow(0))return;if(throwable(0,c))return throwCard(0,c);S.sel=c;hint=L(`There's a ${c.r} on the ground, so you can't throw your ${c.r}. Throw a different card.`,`في ${bareAr(c.r)} على الأرض، ما تقدر ترمي ${rankAr(c.r)}. ارمِ ورقة ثانية.`);return render()}
   if(S.phase!=='choose')return;
@@ -1181,7 +1189,7 @@ document.addEventListener('click',e=>{
     const now=performance.now();
     if(lastTap.id===c.id&&now-lastTap.t<380){lastTap={id:null,t:0};return quickPlay(c)}
     lastTap={id:c.id,t:now};
-    S.sel=S.sel&&S.sel.id===c.id?null:c;render();return}
+    S.sel=S.sel&&S.sel.id===c.id?null:c;if(window.NET_ON)try{netSend('act',{a:'sel',card:S.sel?S.sel.id:null})}catch(e){}render();return}
   if(t.dataset.target&&S.phase==='choose'){
     const r=t.dataset.target,h=S.players[0].hand;
     const c=S.sel&&(S.sel.r===r||S.sel.r==='JK')?S.sel:(h.find(x=>x.r===r&&x.r!=='JK')||h.find(x=>x.r==='JK'));

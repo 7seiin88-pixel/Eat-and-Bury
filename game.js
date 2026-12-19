@@ -26,7 +26,7 @@ function mcAsk(snap, seat, cb) { const w = mcBoot(); if (!w || MCWAIT.size >= 3)
 
 class Game {
   constructor(room, cfg, hooks) {
-    this.room = room; this.hooks = hooks; this.twSeen = {}; this.timers = new Set(); this.fx = []; this.upT = null; this.turnKey = ''; this.turnDeadline = 0; this.dead = false; this.idle = {}; this.good = {}; this.legend = new Set(); this.own = {}; this.bot = {};
+    this.room = room; this.hooks = hooks; this.twSeen = {}; this.timers = new Set(); this.fx = []; this.upT = null; this.turnKey = ''; this.turnDeadline = 0; this.sel = {}; this.dead = false; this.idle = {}; this.good = {}; this.legend = new Set(); this.own = {}; this.bot = {};
     const T = this.timers, self = this;
     const ctx = {
       Math, JSON, console, Array, Object, String, Number, Boolean, Set, Map, Date,
@@ -94,16 +94,28 @@ class Game {
     const S = this.S; if (!S) return; const now = Date.now();
     if (S.war && S.war.deadline && now >= S.war.deadline + WAR_GRACE) { this.ctx.resolveWar(); return }   // (11 Dec) a cut pressed in time but still on its way is taken
     const key = S.moves + '|' + S.phase + '|' + S.turn;
-    if (key !== this.turnKey) { this.turnKey = key; const p = S.players[S.turn];
+    if (key !== this.turnKey) { this.turnKey = key; this.sel = {}; const p = S.players[S.turn];
       this.turnDeadline = (S.phase === 'choose' || S.phase === 'throw') && p && p.human ? now + TURN_MS : 0; this.changed() }
     if (this.turnDeadline) { const m = this.member(S.turn), gone = !!(m && (m.away || m.bg)), lim = gone ? Math.min(this.turnDeadline, this.turnKeyAt(now)) : this.turnDeadline + NET_GRACE;
       if (now >= lim) { this.turnDeadline = 0; const i = S.turn; S.sel = null;
         if (gone) { /* (18 Dec, owner) he left the game (a call, WhatsApp, the screen off, no connection): the legend plays for him and nothing is counted against him */ this.bot[i] = (this.bot[i] || 0) + 1 }
         else { this.ctx.log(this.ctx.LANG === 'ar' ? `${S.players[i].name} خلص وقته.` : `${S.players[i].name} ran out of time.`); this.ctx.say(i, this.ctx.LANG === 'ar' ? 'الوقت!' : 'Time!');
           // (18 Dec, owner) the table is open in front of him and he lets the clock run out: three chances with a warning each; once they are used, the next one puts him out
-          if (m && this.strike(i, 'time')) return; }
+          if (m && this.strike(i, 'time')) return;
+          // (20 Dec, owner: approved + «متأكد») the card he had picked (lifted) goes down instead of the computer's choice, when the rules let it
+          if (this.selPlay(i)) return; }
         if (S.phase === 'choose') this.ctx.aiChoose(i); else if (S.phase === 'throw') this.ctx.aiThrow(i) } }
   }
+  /** (20 Dec) time ran out with a card picked: it is played as a double tap plays it (eat the ground's match, else throw it); false = the computer plays */
+  selPlay(i) {
+    const S = this.S, id = this.sel && this.sel[i]; this.sel = {}; if (id == null || !S || S.war) return false;
+    const p = S.players[i], c = p && p.hand.find(x => x.id === id); if (!c) return false;
+    const E = Object.assign(Object.create(this.ctx), this.ctx.__ctx());
+    if (S.phase === 'throw') { if (E.canThrow(i) && E.throwable(i, c)) { E.throwCard(i, c); return true } return false }
+    if (S.phase !== 'choose' || c.r === 'JK') return false;
+    if (S.ground.some(g => g.r === c.r)) { E.declareEat(i, c, c.r, null); return true }
+    if (!E.mustNow(i) && E.canThrow(i) && E.throwable(i, c)) { E.throwCard(i, c); return true }
+    return false }
   // (19 Dec, owner) turns he played himself and turns the computer played while he was away: he wins only if his own are more
   turns(i) { return { own: this.own[i] || 0, bot: this.bot[i] || 0 } }
   isAway(i) { const m = this.member(i); return !!(m && (m.away || m.bg)) }
@@ -137,6 +149,7 @@ class Game {
       case 'eat': { if (S.turn !== seat || S.phase !== 'choose') return; const c = card(a.card); if (!c) return; const r = String(a.r); if (!(c.r === r || c.r === 'JK')) return; if (!E.options(seat).some(o => o.r === r)) return;
         const incl = a.incl == null ? null : (a.incl + seat) % n; E.declareEat(seat, c, r, incl); break }
       case 'throw': { if (S.turn !== seat) return; const c = card(a.card); if (!c || !E.canThrow(seat) || !E.throwable(seat, c)) return; if (S.phase === 'choose' && E.mustNow(seat)) return; if (S.phase !== 'choose' && S.phase !== 'throw') return; E.throwCard(seat, c); break }
+      case 'sel': if (S.turn === seat && !S.war && (S.phase === 'choose' || S.phase === 'throw')) this.sel[seat] = a.card == null || !card(+a.card) ? null : +a.card; break;   // (20 Dec) the card he lifted, kept for a timeout
       case 'pass': if (S.turn === seat && S.phase === 'choose' && !E.mustNow(seat) && !E.canThrow(seat)) { S.lone ? E.passTurn(seat) : E.endTurn(seat) } break;
       case 'cut': { const c = card(a.card); if (c && S.war && E.canIntercept(seat).includes(c)) E.intercept(seat, c, false); break } // fire only comes from the paid 'slam' act, never from a cut
       case 'gift': { const to = ((+a.to || 0) + seat) % n; if (to !== seat && /^[a-z0-9]{1,16}$/.test(String(a.id))) { this.push({ t: 'gift', f: seat, to, id: String(a.id) }); const st = this.statOf(seat); if (st) st.gifts = Math.min(60, (st.gifts || 0) + 1) } break }
