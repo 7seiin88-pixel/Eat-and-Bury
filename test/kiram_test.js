@@ -22,6 +22,7 @@ function call(url, token, body) { return new Promise(res => { const { Readable }
     await ACC.withToken(A, async a => { a.st.kw = { w: '2000-01-02', n: 99999 }; await ACC.save(a) }); fs.writeFileSync(f, JSON.stringify({ last: '2000-01-02' }));
     const r = await ACC.kiramClose(); const m = await call('/api/me', A); const pa = ACC.pub(await ACC.byId(m.id));
     ok(r && r.week === '2000-01-02' && r.ids.includes(m.id) && pa.kiram === true, 'a new week: the last week\'s first three are «كريم الأسبوع»');
+    ok(pa.kiram1 === true && pa.frame === 'kiram1' && m.kiram1 === true, 'the first one wears «أول الكرام» (frame kiram1) for the week (20 Dec, owner)');
     ok((await ACC.kiramClose()) === null, 'only once a week');
     if (old != null) fs.writeFileSync(f, old); else fs.unlinkSync(f) }
   console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0)
