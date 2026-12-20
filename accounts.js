@@ -567,7 +567,7 @@ async function http(req, res, url) {
     // ---------- round 348, for the App Store ----------
     // the player deletes his own account: everything the server keeps about him goes (the account, his friends list, his private messages, his place in other players' lists)
     if (url === '/api/delete' && req.method === 'POST') { const a = await load(tok); if (!a) return send(401, { err: 'auth' }); if (body.sure !== 'DELETE') return send(400, { err: 'sure' });
-      try { require('./social').forget(a.id) } catch (e) { console.error('forget', e.message) } try { await store.giftAnon(a.id) } catch (e) {} await store.del(a.id); console.log('ACCOUNT DELETED', a.id); return send(200, { ok: true }) }
+      try { require('./social').forget(a.id) } catch (e) { console.error('forget', e.message) } try { await store.giftAnon(a.id) } catch (e) { console.error('giftAnon on delete', a.id, e.message) } /* (check L2) */ await store.del(a.id); console.log('ACCOUNT DELETED', a.id); return send(200, { ok: true }) }
     // the player agreed to the terms of use (no abuse in chat, voice and names)
     if (url === '/api/terms' && req.method === 'POST') { const a0 = await load(tok); if (!a0) return send(401, { err: 'auth' }); return await lockId(a0.id, async () => { const a = await store.byId(a0.id); a.terms = Date.now(); await store.put(a); return send(200, me(a)) }) }
     // the owner removes an abusive player: no rooms, chat or voice until the date (days: 0 lifts it, 3650 is for good). ADMIN_KEY only.
@@ -575,6 +575,8 @@ async function http(req, res, url) {
       const t = await store.byId(String(body.id || '')); if (!t) return send(404, { err: 'nf' }); const days = Math.max(0, Math.min(3650, +body.days || 0)); t.ban = days ? Date.now() + days * 864e5 : 0; await store.put(t); console.log('BAN', t.id, days, 'days'); return send(200, { ok: true, ban: t.ban }) }
     if (url === '/api/admin/gifts' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' }); return send(200, { list: await store.giftsOf(String(body.id || '')) }) } // support: every gift a player sent or got
     // (19 Dec, team review) make it up to a player after a fault: the rupees lost +20% (at least 100); a lost item comes back with +200. ADMIN_KEY only; ref stops the same fault paying twice
+    // (20 Dec, team check S1) the store's items for the support page's list (ADMIN_KEY only)
+    if (url === '/api/admin/items' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' }); return send(200, { items: Object.keys(CAT.items).filter(k => CAT.items[k] > 0 || (CAT.passOnly || []).includes(k)).sort().map(k => ({ id: k, n: CAT.items[k] })) }) }
     if (url === '/api/admin/comp' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
       const id = String(body.id || ''), ref = short(body.ref, 40), lost = Math.max(0, Math.floor(+body.lost || 0)), item = short(body.item, 40); if (!/^[0-9a-f]{12}$/.test(id) || !ref || (!lost && !item)) return send(400, { err: 'bad' }); if (item && !(item in CAT.items)) return send(400, { err: 'item' }); /* (20 Dec, team review 10) only a real item */
       return lockId(id, async () => { const t = await store.byId(id); if (!t) return send(404, { err: 'nf' }); t.comp = t.comp || [];
