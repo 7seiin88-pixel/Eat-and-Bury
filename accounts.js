@@ -21,7 +21,7 @@ function credit(a, n) { n = Math.max(0, Math.floor(+n || 0)); a.w.tokens += n; a
 // (15 Dec) one change at a time per account: load, change and save run in a queue, so two requests can never write over each other (a gift, a game's prize, a purchase)
 const LOCKS = new Map();
 // (15 Dec, owner) gold notes: gifting rupees to a friend, to someone from your last 3 games, or from a diwaniya's owner to its members
-const GIFT = { min: 100, max: 5000, sendDay: 5000, getDay: 10000, ageMs: 3 * 864e5, games: 5, holdMs: 48 * 36e5, countDay: 5, keep: 1000 }; // (19 Dec, owner) 5 gold-note gifts a day, to friends and strangers; the first 1000 rupees stay with the player
+const GIFT = { min: 100, max: 5000, sendDay: 5000, getDay: 10000, ageMs: 3 * 864e5, games: 5, holdMs: 48 * 36e5, countDay: 5, keep: 1000, strCount: 2, strDay: 1000 }; // (20 Dec, owner) friends and diwaniya members: 5 a day up to 5,000; a stranger only after a game together (the last 3), 2 a day up to 1,000 // (19 Dec, owner) 5 gold-note gifts a day, to friends and strangers; the first 1000 rupees stay with the player
 function lockId(id, fn) { const prev = LOCKS.get(id) || Promise.resolve(); let rel; const mine = new Promise(r => { rel = r }); const tail = prev.then(() => mine); LOCKS.set(id, tail);
   return prev.then(async () => { try { return await fn() } finally { rel(); if (LOCKS.get(id) === tail) LOCKS.delete(id) } }) }
 
@@ -108,7 +108,7 @@ function cleanProf(p, own) {
   p = p || {}; const o = {};
   const av = String(p.av || ''); o.av = (/^p:\d{1,2}$/.test(av) || (av.startsWith('data:image/jpeg;base64,') && av.length < 40000)) ? av : 'p:0';
   { const sc = p.soc && typeof p.soc === 'object' ? p.soc : {}; o.soc = {}; for (const k of ['tt', 'ig', 'sc', 'yt']) { const v = String(sc[k] || '').replace(/^@/, '').trim(); if (/^[A-Za-z0-9._-]{1,30}$/.test(v)) o.soc[k] = v } } // (10 Dec) «حساباتي»: the accounts a player chose to show on his card (TikTok, Instagram, Snapchat, YouTube): handles only, never links
-  o.name = short(p.name, 16).trim(); o.flag = short(p.flag, 8) || '🇰🇼'; if (o.flag.startsWith('b:') && !own('bd-' + o.flag.slice(2))) o.flag = '🇰🇼'; // a badge must be owned (round 196)
+  o.name = short(p.name, 16).trim(); o.flag = short(p.flag, 8) || ''; if (o.flag.startsWith('b:') && !own('bd-' + o.flag.slice(2))) o.flag = ''; /* (20 Dec, owner) no flag until the player picks one */ // a badge must be owned (round 196)
   const fr = String(p.frame || 'none'); o.frame = fr === 'none' || own('fr-' + fr) ? fr : 'none';
   const ef = String(p.efx || 'none'); o.efx = ef === 'none' || own('efx-' + ef) || (CAT.items['efx-' + ef] === 0) ? ef : 'none';
   const bb = String(p.bub || 'plain'); o.bub = bb === 'plain' || bb === 'royal' || own('bub-' + bb) ? bb : 'plain';
@@ -199,7 +199,7 @@ async function taskClaim(a, b) {
 // renew); bought mid-season it gives every gold level already passed. Rewards are taken one by one.
 const SEASONS = [{ id: 's1', ar: 'موسم الشتاء', en: 'Winter season', start: Date.parse('2026-12-15T00:00:00+03:00'), end: Date.parse('2027-02-26T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100, top: { f: { item: 'fr-s1winter', kind: 'fr' }, g: { item: 'frost30', kind: 't' } } },
   // (19 Dec, owner: «مافي فتره راحه» + «الكشته») the next season starts the moment winter ends; its end is ten weeks, till the owner sets one
-  { id: 's2', ar: 'موسم الكشتة', en: 'Kashta season', start: Date.parse('2027-02-26T00:00:00+03:00'), end: Date.parse('2027-05-07T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100, top: { f: { item: 'fr-s2kashta', kind: 'fr' } } }];
+  { id: 's2', ar: 'موسم الكشتة', en: 'Kashta season', start: Date.parse('2027-02-26T00:00:00+03:00'), end: Date.parse('2027-05-07T00:00:00+03:00'), per: 400, levels: 30, cpuDay: 100, top: { f: { item: 'fr-s2kashta', kind: 'fr' }, g: { item: 'cabin', kind: 't' } /* (20 Dec, owner) till the Kashta table is drawn: the cabin, taken out of the shop */ } }];
 // the season now: the last one that has started (after the last one ends it stays, closed, till a new one is added)
 const seasonNow = () => { const t = Date.now(); let c = SEASONS[0]; for (const x of SEASONS) if (t >= x.start) c = x; return c };
 const PASS = { ...seasonNow() };
@@ -267,7 +267,7 @@ function rentBuyPrice(a, id) { const c0 = CAT.items[id] || 0, ofr = offersOf(a);
   const paid = (a.w.rentPaid && a.w.rentPaid[id]) || 0; return Math.max(0, c - paid) }
 const rentBuyAll = a => { const r = rentsOf(a), o = {}; for (const id of Object.keys(r)) if (CAT.items[id] > 0 && !a.w.owned.includes(id)) o[id] = rentBuyPrice(a, id); return o };
 async function rent(a, b) { const id = String(b && b.id || ''), themes = Object.keys(CAT.match || {});
-  if (!themes.includes(id) || !(CAT.items[id] > 0) || (CAT.vipThemes || []).includes(id)) return me(a, { rent: { refused: 'theme' } });
+  if (!themes.includes(id) || !(CAT.items[id] > 0) || (CAT.vipThemes || []).includes(id) || (CAT.passOnly || []).includes(id)) return me(a, { rent: { refused: 'theme' } });
   if (a.w.owned.includes(id)) return me(a, { rent: { refused: 'owned' } });
   const c = rentPrice(isVip(a) ? vipThemePrice(CAT.items[id]) : CAT.items[id]); if (a.w.tokens < c) return me(a, { rent: { refused: 'money' } });
   const r = rentsOf(a); a.w.tokens -= c; r[id] = Math.max(r[id] || 0, Date.now()) + RENT_DAYS * 864e5; a.w.rent = r; a.w.rentPaid = { ...(a.w.rentPaid || {}), [id]: ((a.w.rentPaid || {})[id] || 0) + c }; try { require('./stats').bump('spent', c) } catch (e) {}
@@ -281,7 +281,7 @@ async function rentBuy(a, b) { const id = String(b && b.id || ''), r = rentsOf(a
   await store.put(a); return me(a, { rentBuy: { id, n: c } }) }
 // (16 Dec, owner + marketing) «مقترح لك»: four things a day the player does not own (not today's offers), at their price
 function suggestOf(a) { try { const d = kwDay(); if (a.w.sgDay !== d || !Array.isArray(a.w.sg)) { offersOf(a); const ofr = (a.w.of || []), vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
-    const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !a.w.owned.includes(id) && !ofr.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
+    const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !(CAT.passOnly || []).includes(id) && !a.w.owned.includes(id) && !ofr.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
     const key = id => crypto.createHash('sha1').update('sg|' + a.id + '|' + d + '|' + id).digest('hex'); a.w.sg = pool.map(id => [key(id), id]).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(0, 4).map(x => x[1]); a.w.sgDay = d }
   return { all: a.w.sg.slice(), ids: a.w.sg.filter(id => !a.w.owned.includes(id)), prices: Object.fromEntries(a.w.sg.map(id => [id, CAT.items[id]])), ends: Date.parse(d + 'T00:00:00+03:00') + 864e5 } } catch (e) { return null } }
 function offersOf(a) {
@@ -289,7 +289,7 @@ function offersOf(a) {
     const d = kwDay(); // (16 Dec, marketing) new offers at midnight in Kuwait
     if (a.w.ofDay !== d || !Array.isArray(a.w.of)) {
       const vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
-      const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !a.w.owned.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
+      const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !(CAT.passOnly || []).includes(id) && !a.w.owned.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
       const key = id => crypto.createHash('sha1').update(a.id + '|' + d + '|' + id).digest('hex');
       a.w.of = pool.map(id => [key(id), id]).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(0, OFFER_N).map(x => x[1]); a.w.ofDay = d;
     }
@@ -474,7 +474,10 @@ const kwStart = () => Date.parse(kwDay() + 'T00:00:00Z') - 3 * 36e5; // midnight
 // (16 Dec, owner design 8 «الكرام») what each player gave this week (Kuwait, from Sunday): gold notes and the table's gifts at their price
 let GIFT_PRICE = {}; try { GIFT_PRICE = require('./gift_prices.json') } catch (e) {}
 const kwWeek = () => { const t = new Date(Date.now() + 3 * 36e5); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - t.getUTCDay())).toISOString().slice(0, 10) };
-function kiramAdd(a, n) { if (!(n > 0)) return; const w = kwWeek(); if (!a.st.kw || a.st.kw.w !== w) a.st.kw = { w, n: 0 }; a.st.kw.n += n }
+// (20 Dec, owner) the week's place = what he gave less what he took in the same week, never under 0 (g given, r received, n the place)
+function kiramKw(a) { const w = kwWeek(); if (!a.st.kw || a.st.kw.w !== w) a.st.kw = { w, n: 0, g: 0, r: 0 }; const k = a.st.kw; if (k.g == null) { k.g = k.n || 0; k.r = 0 } return k }
+function kiramAdd(a, n) { if (!(n > 0)) return; const k = kiramKw(a); k.g += n; k.n = Math.max(0, k.g - k.r) }
+function kiramGot(a, n) { if (!(n > 0)) return; const k = kiramKw(a); k.r += n; k.n = Math.max(0, k.g - k.r) }
 // at a new week the first three of the week before are «كريم الأسبوع» for a week (the week's last is kept in data/kiram.json)
 async function kiramClose() { await ready; // (19 Dec, team review) the week is kept with the accounts (a file on Render's disk was lost at every deploy)
   let st = (await store.metaGet('kiram')) || null; if (!st) { try { st = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'kiram.json'), 'utf8')) } catch (e) { st = {} } }
@@ -486,31 +489,36 @@ async function kiramGift() {} // (19 Dec, owner: «الكرام بس ورق ذه
 function giftable(a) { const now = Date.now(), held = (a.w.paid || []).filter(p => now - p.at < GIFT.holdMs).reduce((n, p) => n + p.n, 0); return Math.max(0, a.w.tokens - held - GIFT.keep) } // bought rupees wait 48 hours before they can be gifted; the first 1000 never go
 const giftSent = a => a.w.gday === kwDay() ? (a.w.gsent || 0) : 0;
 const giftCount = a => a.w.gday === kwDay() ? (a.w.gcnt || 0) : 0;
+const strSent = a => a.w.gday === kwDay() ? (a.w.gssent || 0) : 0, strCount = a => a.w.gday === kwDay() ? (a.w.gscnt || 0) : 0;
+const isClose = w => !!w && (w.why.includes('friend') || w.why.includes('diwan'));
 const okTo = (a, id) => { if (!/^[0-9a-f]{12}$/.test(String(id)) || id === a.id) return false; try { const S = require('./social'); if (S.blockedEither && S.blockedEither(a.id, id)) return false } catch (e) {} return true };
 function giftCan(a) { const now = Date.now(); if (a.ban && a.ban > now) return 'ban'; if (now - (a.created || now) < GIFT.ageMs) return 'age'; if ((a.st.games || 0) < GIFT.games) return 'games'; return '' }
 function giftWho(a) { let S = null, D = null; try { S = require('./social') } catch (e) {} try { D = require('./diwan') } catch (e) {} const out = new Map();
   const add = (id, why, extra) => { if (!/^[0-9a-f]{12}$/.test(String(id)) || id === a.id || (S && S.blockedEither && S.blockedEither(a.id, id))) return; const o = out.get(id) || { id, why: [] }; if (!o.why.includes(why)) o.why.push(why); Object.assign(o, extra || {}); out.set(id, o) };
   if (S && S.friendsOf) for (const id of S.friendsOf(a.id)) add(id, 'friend');
   for (const g of (a.st.recent || [])) for (const p of (g.ppl || [])) add(p.id, 'played', { n: p.n, av: p.av });
-  if (D && D.ownedMembers) for (const id of D.ownedMembers(a.id)) add(id, 'diwan');
+  if (D && D.mates) for (const id of D.mates(a.id)) add(id, 'diwan'); /* (20 Dec, owner) everyone in a diwaniya of mine, not only the ones I own */
   return out }
 async function giftHttp(a, url, body, send) {
-  if (url === '/api/gift/who') { const who = giftWho(a), list = []; const to0 = body && String(body.to || ''); if (to0 && !who.has(to0) && okTo(a, to0)) who.set(to0, { id: to0, why: ['stranger'] }); // a player from the public chat or a profile
+  if (url === '/api/gift/who') { const who = giftWho(a), list = []; const to0 = body && String(body.to || ''); let noPlay = false; if (to0 && !who.has(to0) && okTo(a, to0)) noPlay = true; // (20 Dec, owner) a stranger he has not played with: not yet
     if (to0 && who.has(to0)) { const o = who.get(to0); who.delete(to0); const m = new Map([[to0, o]]); for (const [k, v] of who) m.set(k, v); who.clear(); for (const [k, v] of m) who.set(k, v) } // the one asked for comes first
-    for (const o of [...who.values()].slice(0, 80)) { const t = await store.byId(o.id); if (!t) continue; list.push({ id: t.id, name: t.prof.name || o.n || 'لاعب', av: /^p:/.test(t.prof.av || '') ? t.prof.av : (t.prof.av && t.prof.av.length < 40000 ? t.prof.av : 'p:0'), frame: t.prof.frame || '', why: o.why }) }
-    return send(200, { can: giftCan(a), left: Math.max(0, GIFT.sendDay - giftSent(a)), leftN: Math.max(0, GIFT.countDay - giftCount(a)), keep: GIFT.keep, giftable: giftable(a), min: GIFT.min, max: GIFT.max, list, recent: a.st.recent || [] }) }
+    for (const o of [...who.values()].slice(0, 80)) { const t = await store.byId(o.id); if (!t) continue; list.push({ id: t.id, name: t.prof.name || o.n || 'لاعب', av: /^p:/.test(t.prof.av || '') ? t.prof.av : (t.prof.av && t.prof.av.length < 40000 ? t.prof.av : 'p:0'), frame: t.prof.frame || '', why: o.why, close: isClose(o) }) }
+    return send(200, { noPlay, str: { leftN: Math.max(0, GIFT.strCount - strCount(a)), left: Math.max(0, GIFT.strDay - strSent(a)), n: GIFT.strCount, day: GIFT.strDay }, can: giftCan(a), left: Math.max(0, GIFT.sendDay - giftSent(a)), leftN: Math.max(0, GIFT.countDay - giftCount(a)), keep: GIFT.keep, giftable: giftable(a), min: GIFT.min, max: GIFT.max, list, recent: a.st.recent || [] }) }
   if (url === '/api/gift/send' && body) { const to = String(body.to || ''), n = Math.floor(+body.n || 0);
     const why = giftCan(a); if (why) return send(200, { err: why });
     if (!/^[0-9a-f]{12}$/.test(to) || to === a.id) return send(200, { err: 'who' });
     if (!(n >= GIFT.min && n <= GIFT.max)) return send(200, { err: 'n' });
-    const w = giftWho(a).get(to) || (okTo(a, to) ? { why: ['stranger'] } : null); if (!w) return send(200, { err: 'who' });
+    const w = giftWho(a).get(to); if (!w) return send(200, { err: okTo(a, to) ? 'played' : 'who' });
+    const str = !isClose(w); // played together, not a friend nor in my diwaniya
+    if (str && strCount(a) >= GIFT.strCount) return send(200, { err: 'scount' });
+    if (str && strSent(a) + n > GIFT.strDay) return send(200, { err: 'sday', left: Math.max(0, GIFT.strDay - strSent(a)) });
     if (giftCount(a) >= GIFT.countDay) return send(200, { err: 'count' });
     if (giftSent(a) + n > GIFT.sendDay) return send(200, { err: 'day', left: Math.max(0, GIFT.sendDay - giftSent(a)) });
     if (giftable(a) < n) return send(200, { err: a.w.tokens - GIFT.keep >= n ? 'hold' : a.w.tokens >= n ? 'keep' : 'money', keep: GIFT.keep }); // just bought, or the first 1000, or not enough
     const t = await store.byId(to); if (!t) return send(200, { err: 'who' });
     return lockId('rcv:' + to, async () => { // the receiver's daily cap is checked and written in one step
       const got = await store.giftSumTo(to, kwStart()); if (got + n > GIFT.getDay) return send(200, { err: 'full' });
-      const c0 = giftCount(a), s0 = giftSent(a); a.w.tokens -= n; a.w.gday = kwDay(); a.w.gsent = s0 + n; a.w.gcnt = c0 + 1; kiramAdd(a, n);
+      const c0 = giftCount(a), s0 = giftSent(a), sc0 = strCount(a), ss0 = strSent(a); a.w.tokens -= n; a.w.gday = kwDay(); a.w.gsent = s0 + n; a.w.gcnt = c0 + 1; a.w.gscnt = sc0 + (str ? 1 : 0); a.w.gssent = ss0 + (str ? n : 0); kiramAdd(a, n);
       const g = await store.giftSend(a, { src: a.id, dst: to, n, kind: 'gold', why: w.why.join(','), sname: a.prof.name || 'لاعب' });
       try { require('./stats').bump('giftN'); require('./stats').bump('giftR', n) } catch (e) {}
       try { const nm = a.prof.name || 'لاعب'; setTimeout(() => require('./push').to(to, { kind: 'gift', title: '🎁 أوراق ذهبية', body: `${nm} أهداك ${n.toLocaleString('en')} روبية. افتح اللعبة واستلمها` }), 10) } catch (e) {} // (16 Dec) an Apple notification
@@ -518,7 +526,7 @@ async function giftHttp(a, url, body, send) {
   if (url === '/api/gift/inbox') { const L = await store.giftsTo(a.id, true), out = [];
     for (const g of L) { const f = await store.byId(g.src); const av = f && f.prof.av || 'p:0'; out.push({ id: g.id, n: g.n, from: g.src, name: f && f.prof.name || g.sname, av: /^p:/.test(av) ? av : (av.length < 40000 ? av : 'p:0'), at: g.at }) }
     return send(200, { list: out }) }
-  if (url === '/api/gift/claim' && body) { const g = await store.giftClaim(a, Math.floor(+body.id || 0)); if (!g) return send(200, { err: 'nf' }); return send(200, me(a, { gift: { id: g.id, n: g.n, from: g.src, name: g.sname } })) }
+  if (url === '/api/gift/claim' && body) { const g = await store.giftClaim(a, Math.floor(+body.id || 0)); if (!g) return send(200, { err: 'nf' }); if (g.kind !== 'refund') { kiramGot(a, g.n); await store.put(a) } return send(200, me(a, { gift: { id: g.id, n: g.n, from: g.src, name: g.sname } })) }
   if (url === '/api/gift/log') { const L = await store.giftsOf(a.id); return send(200, { list: L.map(g => ({ id: g.id, n: g.n, out: g.src === a.id, who: g.src === a.id ? g.dst : g.src, name: g.src === a.id ? '' : g.sname, at: g.at, got: g.got })) }) }
   return null }
 // ---------- HTTP: /api/... ----------

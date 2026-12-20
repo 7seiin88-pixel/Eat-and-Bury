@@ -20,7 +20,9 @@ const old = a => { a.created = Date.now() - 4 * 864e5 };
 
 (async () => {
   await ACC.ready; await require('../social').ready;
-  const A = await guest(), B = await guest(), C = await guest(), D = await guest(), X = await guest();
+  const A = await guest(), B = await guest(), C = await guest(), D = await guest(), X = await guest(), F = await guest(), P = await guest();
+  // (20 Dec, owner) friends and diwaniya members: 5 a day up to 5,000; a stranger only after a game together, 2 a day up to 1,000. B, C and F are A's friends here
+  const FRI = { [A.id]: [B.id, C.id, F.id] }; { const SO = require('../social'), f0 = SO.friendsOf; SO.friendsOf = id => [...(FRI[id] || []), ...f0(id)] }
   await call('/api/me', null, A.tok, 'GET'); await call('/api/me', null, B.tok, 'GET'); await call('/api/me', null, C.tok, 'GET'); await call('/api/me', null, D.tok, 'GET');
 
   let r = await call('/api/gift/send', { to: B.id, n: 500 }, A.tok); assert(r.err === 'age', 'new account cannot gift (3 days)');
@@ -29,8 +31,9 @@ const old = a => { a.created = Date.now() - 4 * 864e5 };
   r = await call('/api/gift/who', null, A.tok, 'GET'); assert(r.list.some(x => x.id === B.id && x.why.includes('played')), 'B is in A\'s list (played together)');
   assert((await acc(A.tok)).st.recent.length === 3, 'only the last 3 games are kept');
   // (19 Dec, owner) strangers can be gifted too: the one asked for comes first in the list
-  r = await call('/api/gift/who', { to: X.id }, A.tok); assert(r.list[0] && r.list[0].id === X.id && r.list[0].why[0] === 'stranger' && r.leftN === 5 && r.keep === 1000, 'a stranger from the chat comes first, 5 gifts left, 1,000 kept');
-  r = await call('/api/gift/send', { to: X.id, n: 500 }, A.tok); assert(!r.err, 'A can gift a stranger (500)');
+  r = await call('/api/gift/who', { to: X.id }, A.tok); assert(r.noPlay === true && !r.list.some(x => x.id === X.id) && r.leftN === 5 && r.keep === 1000, 'a stranger he never played with is not in the list (noPlay), 5 gifts left, 1,000 kept');
+  r = await call('/api/gift/send', { to: X.id, n: 500 }, A.tok); assert(r.err === 'played', 'a stranger he never played with: refused (played)');
+  r = await call('/api/gift/send', { to: F.id, n: 500 }, A.tok); assert(!r.err, 'A can gift a friend (500)');
   r = await call('/api/gift/send', { to: B.id, n: 50 }, A.tok); assert(r.err === 'n', 'below the minimum refused');
   r = await call('/api/gift/send', { to: B.id, n: 5001 }, A.tok); assert(r.err === 'n', 'above 5,000 refused');
 
@@ -57,7 +60,7 @@ const old = a => { a.created = Date.now() - 4 * 864e5 };
   assert(await bal(A.tok) === a1 - 300, 'A lost exactly 300, no more');
   const inC = await call('/api/gift/inbox', null, C.tok, 'GET'); assert(inC.list.reduce((n, g) => n + g.n, 0) === 300, 'ledger has exactly 300 for C');
   // rupee cap 5,000 a day still holds
-  const M = await guest(); await call('/api/me', null, M.tok, 'GET'); await edit(M.tok, old); await playWith(M.tok, [C]);
+  const M = await guest(); await call('/api/me', null, M.tok, 'GET'); await edit(M.tok, old); await playWith(M.tok, [C]); FRI[M.id] = [C.id, X.id];
   r = await call('/api/gift/send', { to: C.id, n: 5000 }, M.tok); assert(!r.err, 'M sends 5,000');
   r = await call('/api/gift/send', { to: X.id, n: 100 }, M.tok); assert(r.err === 'day', 'the 5,000 a day cap still holds');
   // the first 1,000 rupees stay
@@ -66,7 +69,7 @@ const old = a => { a.created = Date.now() - 4 * 864e5 };
   r = await call('/api/gift/send', { to: B.id, n: 200 }, K.tok); assert(!r.err && await bal(K.tok) === 1000, 'can gift what is above 1,000');
 
   // receive cap 10,000: three old senders who played with D send 5,000 each
-  const S = []; for (let i = 0; i < 3; i++) { const s = await guest(); await call('/api/me', null, s.tok, 'GET'); await edit(s.tok, old); await playWith(s.tok, [D]); S.push(s) }
+  const S = []; for (let i = 0; i < 3; i++) { const s = await guest(); await call('/api/me', null, s.tok, 'GET'); await edit(s.tok, old); await playWith(s.tok, [D]); FRI[s.id] = [D.id]; S.push(s) }
   const rs = await Promise.all(S.map(s => call('/api/gift/send', { to: D.id, n: 5000 }, s.tok)));
   assert(rs.filter(x => !x.err).length === 2 && rs.some(x => x.err === 'full'), 'receive cap 10,000 a day holds');
 
@@ -87,6 +90,22 @@ const old = a => { a.created = Date.now() - 4 * 864e5 };
   { const { Readable } = require('stream'); const req = Readable.from([JSON.stringify({ id: Z.id })]); req.method = 'POST'; req.headers = { authorization: 'Bearer ' + B.tok }; await new Promise(res => so.http(req, { writeHead() {}, end: res }, '/api/so/block', { id: Z.id })) }
   r = await call('/api/gift/send', { to: B.id, n: 200 }, Z.tok); assert(r.err === 'who', 'cannot gift someone who blocked you');
 
+  { // a player he played with (not a friend): 2 gifts a day, up to 1,000
+    const G = await guest(); await edit(G.tok, a => { old(a); a.w.tokens = 20000 }); await playWith(G.tok, [P]);
+    let q = await call('/api/gift/who', { to: P.id }, G.tok); assert(q.list[0].id === P.id && q.list[0].close === false && q.str.leftN === 2 && q.str.left === 1000, 'played together: in the list, 2 gifts and 1,000 left for strangers');
+    q = await call('/api/gift/send', { to: P.id, n: 600 }, G.tok); assert(!q.err, 'played together: 600 goes');
+    q = await call('/api/gift/send', { to: P.id, n: 500 }, G.tok); assert(q.err === 'sday' && q.left === 400, 'over 1,000 a day to strangers: refused (400 left)');
+    q = await call('/api/gift/send', { to: P.id, n: 400 }, G.tok); assert(!q.err, 'the second one (400) goes');
+    q = await call('/api/gift/send', { to: P.id, n: 100 }, G.tok); assert(q.err === 'scount', 'a third gift to a stranger the same day: refused');
+    // (20 Dec, owner) the generous list: given less received in the week, never under 0
+    const kg = (await acc(G.tok)).st.kw; assert(kg.g === 1000 && kg.n === 1000, 'the giver\'s week: 1,000');
+    const inb = await call('/api/gift/inbox', null, P.tok, 'GET'); for (const g of inb.list) await call('/api/gift/claim', { id: g.id }, P.tok);
+    const kp = (await acc(P.tok)).st.kw; assert(kp.r === 1000 && kp.n === 0, 'the receiver\'s week: 1,000 received, place 0 (not under 0)');
+    await edit(P.tok, a => { old(a); a.st.games = 50 }); await playWith(P.tok, [G]);
+    q = await call('/api/gift/send', { to: G.id, n: 300 }, P.tok); assert(!q.err, 'he gifts 300 back');
+    const kp2 = (await acc(P.tok)).st.kw; assert(kp2.g === 300 && kp2.r === 1000 && kp2.n === 0, 'gave 300, received 1,000: still 0');
+    const ib2 = await call('/api/gift/inbox', null, G.tok, 'GET'); for (const g of ib2.list) await call('/api/gift/claim', { id: g.id }, G.tok);
+    const kg2 = (await acc(G.tok)).st.kw; assert(kg2.n === 700, 'gave 1,000, received 300: 700') }
   const log = await call('/api/gift/log', null, A.tok, 'GET'); assert(log.list.length === 5 && log.list.every(x => x.out), 'A\'s gift log shows all 5 gifts he sent');
   console.log(process.exitCode ? 'SOME FAILED' : 'ALL PASSED'); setTimeout(() => process.exit(), 300);
 })().catch(e => { console.error(e); process.exit(1) });
