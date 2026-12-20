@@ -6123,7 +6123,7 @@ endGame=(function(prev){return function(){if(!ACCT.on||!S)return prev.apply(this
 // online: tell the room server who we are, and listen for our updated account
 if(typeof netConnect==='function'){const _nc=netConnect;netConnect=function(){return _nc.apply(this,arguments).then(()=>{if(ACCT.token)netSend('auth',{token:ACCT.token})})}}
 if(typeof on==='function')on('me',m=>applyMe(m));
-if(typeof on==='function')on('gfail',d=>{try{toast(L('Not enough rupees for the gift','روبياتك ما تكفي للهدية'))}catch(e){}});/* (19 Dec) the server refused a table gift */
+if(typeof on==='function')on('gfail',d=>{try{toast(d&&d.why==='acct'?L('Gifts need your account: check your connection and open the game again · code E-GIFT-ACCT','الهدايا تحتاج حسابك: تأكد من النت وافتح اللعبة مرة ثانية · رمز E-GIFT-ACCT'):L('Not enough rupees for the gift','روبياتك ما تكفي للهدية'))}catch(e){}});/* (19 Dec) the server refused a table gift */
 function acctLost(){ACCT.on=false;ACCT.token=null;acctSave();acctStart()}
 // start: make an account the first time (bringing this phone's rupees, items and stats), otherwise load it
 async function acctStart(){if(typeof ONLINE_BASE==='undefined'||!ONLINE_BASE)return;
@@ -6657,7 +6657,7 @@ try{
 (function(){const r50=v=>Math.round(v/50)*50;
   const up=(arr,k)=>{(arr||[]).forEach(t=>{if(t&&t.cost>0)t.cost=Math.max(50,r50(t.cost*k))})};
   try{up(THEMES,4.5);up(BACKS,4);up(FACES_STYLES,4);up(JOKERS,4);up(EFX,4);up(FRAMES,3.5);up(SFX,3.5);up(Object.values(ASND),3)}catch(e){console.error(e)}
-  try{GIFTS.forEach(g=>{g.cost=Math.max(20,Math.round(g.cost*2/5)*5)})}catch(e){}
+  try{GIFTS.forEach(g=>{g.cost=Math.max(20,Math.round(g.cost*2/5)*5)})}catch(e){}/* (20 Dec, game channel G1) not the prices shown: a later round replaces the whole list with the 50 gifts of gift_prices.json (checked in the running page: the same 50 prices as the server's and the iPhone's) */
   try{SLAM_PACKS.splice(0,SLAM_PACKS.length,[5,100],[15,250],[40,600])}catch(e){}
 })();
 }catch(e){try{console.error('extras60.js',e)}catch(_){}}

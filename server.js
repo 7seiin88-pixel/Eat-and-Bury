@@ -248,7 +248,7 @@ function onMessage2(c, { type, data = {}, rid }, past) {
       }
       // (19 Dec, owner: «السيرفر يخصم») a new phone (srv:1) leaves the price to the server: it is taken first, and a gift he cannot pay is not shown. An old phone still pays on itself
       // (20 Dec, team review 3) every table gift is paid on the server now, an old phone's too (it used to pay only on itself): no price, no gift
-      if (data && data.a === 'gift') { const price = GIFT_PRICE[String(data.id || '')]; if (!m.atoken || !(price > 0) || Date.now() - (m.lastGift || 0) < 100) return; m.lastGift = Date.now();
+      if (data && data.a === 'gift') { const price = GIFT_PRICE[String(data.id || '')]; if (!m.atoken) { send(clients.get(m.sid), 'gfail', { id: String(data.id), why: 'acct' }); return } /* (20 Dec) no account: told so */ if (!(price > 0) || Date.now() - (m.lastGift || 0) < 100) return; m.lastGift = Date.now();
         return ACC.withToken(m.atoken, a => a && ACC.spend(a, price)).then(me => { const cc = clients.get(m.sid); if (!me) { send(cc, 'gfail', { id: String(data.id), why: 'money' }); return }
           STATS.bump('gifts'); STATS.bump('spent', price); send(cc, 'me', me); ACC.kiramGift(m.atoken, String(data.id || '')).catch(e => console.error('kiram', e.message)); /* (16 Dec) «الكرام»: the giver's week */ if (r.game) r.game.act(m.seat, { a: 'gift', to: data.to, id: data.id }) }).catch(e => console.error('gift', e)) }
       return r.game.act(m.seat, data || {});

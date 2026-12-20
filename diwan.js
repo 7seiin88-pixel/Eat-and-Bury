@@ -176,6 +176,8 @@ function mine(a) { return myDw(a).map(id => { const d = all.get(id), r = (d.memb
 async function http(req, res, url, body, live) {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)) };
   await ready;
+  // (20 Dec, game channel G3) accepting a join request takes the ASKER's lock: it runs outside the moderator's own lock (two moderators accepting each other at once would wait on each other for ever)
+  if (url === '/api/dw/answer') { const a = await ACC.load(String(req.headers.authorization || '').replace(/^Bearer /, '')); if (!a) return send(401, { err: 'auth' }); seen.set(a.id, Date.now()); return send(200, await answer(a, String(body.id), String(body.who), !!body.yes)) }
   return ACC.withToken(String(req.headers.authorization || '').replace(/^Bearer /, ''), async a => { if (!a) return send(401, { err: 'auth' }); // (15 Dec) one change at a time per account (making a diwaniya costs rupees)
   const act = url.slice('/api/dw/'.length); seen.set(a.id, Date.now());
   // (18 Dec, owner: the red dots) ping also says, per diwaniya of mine, when someone else last wrote and how many ask to join
