@@ -94,7 +94,7 @@ class Game {
     const S = this.S; if (!S) return; const now = Date.now();
     if (S.war && S.war.deadline && now >= S.war.deadline + WAR_GRACE) { this.ctx.resolveWar(); return }   // (11 Dec) a cut pressed in time but still on its way is taken
     const key = S.moves + '|' + S.phase + '|' + S.turn;
-    if (key !== this.turnKey) { this.turnKey = key; this.sel = {}; const p = S.players[S.turn];
+    if (key !== this.turnKey) { this.turnKey = key; const p = S.players[S.turn];
       // (20 Dec, team review 8) a seat a person sat in and the computer now plays (he was put out, or left the cup): its turns are the computer's
       if (p && !p.human && this.had && this.had[S.turn] && (S.phase === 'choose' || S.phase === 'throw')) this.bot[S.turn] = (this.bot[S.turn] || 0) + 1;
       this.turnDeadline = (S.phase === 'choose' || S.phase === 'throw') && p && p.human ? now + TURN_MS : 0; this.changed() }
@@ -110,7 +110,7 @@ class Game {
   }
   /** (20 Dec) time ran out with a card picked: it is played as a double tap plays it (eat the ground's match, else throw it); false = the computer plays */
   selPlay(i) {
-    const S = this.S, id = this.sel && this.sel[i]; this.sel = {}; if (id == null || !S || S.war) return false;
+    const S = this.S, sl = this.sel && this.sel[i]; this.sel = {}; if (!sl || !S || S.war || sl.key !== S.moves + '|' + S.phase + '|' + S.turn) return false; const id = sl.id;
     const p = S.players[i], c = p && p.hand.find(x => x.id === id); if (!c) return false;
     const E = Object.assign(Object.create(this.ctx), this.ctx.__ctx());
     if (S.phase === 'throw') { if (E.canThrow(i) && E.throwable(i, c)) { E.throwCard(i, c); return true } return false }
@@ -153,7 +153,7 @@ class Game {
       case 'eat': { if (S.turn !== seat || S.phase !== 'choose') return; const c = card(a.card); if (!c) return; const r = String(a.r); if (!(c.r === r || c.r === 'JK')) return; if (!E.options(seat).some(o => o.r === r)) return;
         const incl = a.incl == null ? null : (a.incl + seat) % n; E.declareEat(seat, c, r, incl); break }
       case 'throw': { if (S.turn !== seat) return; const c = card(a.card); if (!c || !E.canThrow(seat) || !E.throwable(seat, c)) return; if (S.phase === 'choose' && E.mustNow(seat)) return; if (S.phase !== 'choose' && S.phase !== 'throw') return; E.throwCard(seat, c); break }
-      case 'sel': if (S.turn === seat && !S.war && (S.phase === 'choose' || S.phase === 'throw')) this.sel[seat] = a.card == null || !card(+a.card) ? null : +a.card; break;   // (20 Dec) the card he lifted, kept for a timeout
+      case 'sel': if (S.turn === seat && !S.war && (S.phase === 'choose' || S.phase === 'throw')) this.sel[seat] = a.card == null || !card(+a.card) ? null : { id: +a.card, key: S.moves + '|' + S.phase + '|' + S.turn }; break;   /* kept with the turn it was lifted in (an 'up' can reach him before the clock has seen the new turn) */   // (20 Dec) the card he lifted, kept for a timeout
       case 'pass': if (S.turn === seat && S.phase === 'choose' && !E.mustNow(seat) && !E.canThrow(seat)) { S.lone ? E.passTurn(seat) : E.endTurn(seat) } break;
       case 'cut': { const c = card(a.card); if (c && S.war && E.canIntercept(seat).includes(c)) E.intercept(seat, c, false); break } // fire only comes from the paid 'slam' act, never from a cut
       case 'gift': { const to = ((+a.to || 0) + seat) % n; if (to !== seat && /^[a-z0-9]{1,16}$/.test(String(a.id))) { this.push({ t: 'gift', f: seat, to, id: String(a.id) }); const st = this.statOf(seat); if (st) st.gifts = Math.min(60, (st.gifts || 0) + 1) } break }

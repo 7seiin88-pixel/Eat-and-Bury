@@ -27,7 +27,7 @@ function client() { return new Promise(res => { const ws = new WebSocket('ws://l
     const mv = v.moves; let gone = false; const t1 = Date.now();
     while (Date.now() - t1 < 16000) { await new Promise(r => setTimeout(r, 250)); const w = cb.last; if (w && (w.moves !== mv || w.turn !== 0)) { gone = !w.players[0].hand.some(x => x.id === want); break } }
     if (gone) ok++; else bad++;
-    console.log('try', tries, c.r + c.s, gone ? 'played' : 'NOT played');
+    console.log('try', tries, c.r + c.s, gone ? 'played' : 'NOT played', 'phase', v.phase, 'hand', h.map(x => x.r).join(''), 'ground', gr.join(''), 'draw', v.drawN, 'lone', v.lone);
     await new Promise(r => setTimeout(r, 1500));
   }
   console.log(tries && !bad ? 'ok - the lifted card was played at every timeout (' + ok + ')' : 'FAIL - ok ' + ok + ' bad ' + bad + ' tries ' + tries);
