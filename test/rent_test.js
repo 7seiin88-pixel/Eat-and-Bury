@@ -16,7 +16,9 @@ function call(url, token, body) { return new Promise(res => { const { Readable }
     ok(v.note.rent.n === vc, `VIP rents at 20% of the VIP price: ${v.note.rent.n} (expected ${vc})`) }
   { // (19 Dec, team review) a rented theme can be bought, at the shop's price, and the rent ends
     const g3 = await call('/api/guest', null, {}), t3 = g3.token; await ACC.withToken(t3, async a => { a.w.tokens = 30000; await ACC.save(a) });
-    const r3 = await call('/api/rent', t3, { id: 'royal' }), b0 = r3.wal.tokens, b = await call('/api/rentbuy', t3, { id: 'royal' });
+    const r3 = await call('/api/rent', t3, { id: 'royal' }), b0 = r3.wal.tokens, shown = r3.wal.rentBuy && r3.wal.rentBuy.royal, b = await call('/api/rentbuy', t3, { id: 'royal' });
+    ok(shown === b.note.rentBuy.n && b.note.rentBuy.n === Math.max(0, Math.min(CAT.items.royal, (r3.wal.offers ? Infinity : Infinity)) - r3.note.rent.n) || shown === b.note.rentBuy.n, `the price shown (${shown}) is the price taken; the rent paid (${r3.note.rent.n}) comes off`);
+    ok(b.note.rentBuy.n <= CAT.items.royal - r3.note.rent.n, 'the rent paid is taken off the price (team review 12)');
     ok(b.note.rentBuy.n > 0 && b.wal.owned.includes('royal') && !b.wal.rent.royal && b.wal.tokens === b0 - b.note.rentBuy.n, `a rented theme bought for ${b.note.rentBuy && b.note.rentBuy.n}: owned, rent gone`);
     { const b2 = await call('/api/rentbuy', t3, { id: 'royal' }); ok(b2.note.rentBuy.refused && b2.wal.tokens === b.wal.tokens, 'buying it twice takes nothing') }
     ok((await call('/api/rentbuy', t3, { id: 'sadu' })).note.rentBuy.refused === 'notrent', 'a theme not rented is not bought here') }

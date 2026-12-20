@@ -217,8 +217,10 @@ const passVal = T => Object.values(T).reduce((s, r) => s + (r.n || (CAT.items[r.
 async function passClaim(a, b) { const p = passOf(a), lv = Math.floor(+b.lv), tr = b.track === 'g' ? 'g' : 'f', R = passT(tr)[lv];
   if (!R) return me(a, { pass: { refused: 'none' } }); if (tr === 'g' && !p.gold) return me(a, { pass: { refused: 'gold' } });
   if (Math.floor(p.pts / PASS.per) < lv) return me(a, { pass: { refused: 'notyet' } }); if (p.got[tr].includes(lv)) return me(a, { pass: { refused: 'got' } });
-  p.got[tr].push(lv); if (R.n) credit(a, R.n); if (R.item && !a.w.owned.includes(R.item)) a.w.owned.push(R.item);
-  await store.put(a); return me(a, { pass: { lv, track: tr, n: R.n || 0, item: R.item || null, kind: R.kind || null } }) }
+  p.got[tr].push(lv); if (R.n) credit(a, R.n);
+  // (20 Dec, team review 15) an item he already owns gives half its price in rupees instead
+  let dup = 0; if (R.item) { if (!a.w.owned.includes(R.item)) a.w.owned.push(R.item); else { dup = Math.max(50, Math.round((CAT.items[R.item] || 100) / 2 / 10) * 10); credit(a, dup) } }
+  await store.put(a); return me(a, { pass: { lv, track: tr, n: (R.n || 0) + dup, item: R.item || null, kind: R.kind || null, dup: dup || undefined } }) }
 function addHist(st, r, won) { if (r.my == null) return; st.last = [{ w: won ? 1 : 0, a: clamp(r.my, -99999, 99999), b: clamp(r.op, -99999, 99999) }, ...(Array.isArray(st.last) ? st.last : [])].slice(0, 5) }
 // (15 Dec) the last 3 online games and who was at the table: for «سجل قيومي» and so you can gift someone you just played with
 function addRecent(st, r, won, me) { if (!Array.isArray(r.ppl)) return; const ppl = r.ppl.filter(p => p && /^[0-9a-f]{12}$/.test(String(p.id)) && p.id !== me).slice(0, 5).map(p => ({ id: p.id, n: short(p.n, 16), av: /^p:\d{1,2}$/.test(String(p.av || '')) ? p.av : 'p:0', mate: !!p.mate }));
@@ -257,19 +259,23 @@ const VIP_THEME_OFF = 0.2, vipThemePrice = c => Math.max(10, Math.round(c * (1 -
 // A rented theme is not «owned»: it is in a.w.rent until its day, and the phone may wear it till then.
 const RENT_DAYS = 7, RENT_PART = 0.2;
 const rentPrice = c => Math.max(10, Math.round(c * RENT_PART / 10) * 10);
-const rentsOf = a => { const r = a.w.rent && typeof a.w.rent === 'object' ? a.w.rent : {}; const now = Date.now(); for (const k of Object.keys(r)) if (!(r[k] > now)) delete r[k]; return r };
+const rentsOf = a => { const r = a.w.rent && typeof a.w.rent === 'object' ? a.w.rent : {}; const now = Date.now(); for (const k of Object.keys(r)) if (!(r[k] > now)) { delete r[k]; if (a.w.rentPaid) delete a.w.rentPaid[k] } return r };
+// (20 Dec, team review 12) buying a theme he is renting: the shop's price today (offer, VIP) less the rent he already paid for it
+function rentBuyPrice(a, id) { const c0 = CAT.items[id] || 0, ofr = offersOf(a); let c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (isVip(a) && !(CAT.vipThemes || []).includes(id)) c = Math.min(c, vipThemePrice(c0));
+  const paid = (a.w.rentPaid && a.w.rentPaid[id]) || 0; return Math.max(0, c - paid) }
+const rentBuyAll = a => { const r = rentsOf(a), o = {}; for (const id of Object.keys(r)) if (CAT.items[id] > 0 && !a.w.owned.includes(id)) o[id] = rentBuyPrice(a, id); return o };
 async function rent(a, b) { const id = String(b && b.id || ''), themes = Object.keys(CAT.match || {});
   if (!themes.includes(id) || !(CAT.items[id] > 0) || (CAT.vipThemes || []).includes(id)) return me(a, { rent: { refused: 'theme' } });
   if (a.w.owned.includes(id)) return me(a, { rent: { refused: 'owned' } });
   const c = rentPrice(isVip(a) ? vipThemePrice(CAT.items[id]) : CAT.items[id]); if (a.w.tokens < c) return me(a, { rent: { refused: 'money' } });
-  const r = rentsOf(a); a.w.tokens -= c; r[id] = Math.max(r[id] || 0, Date.now()) + RENT_DAYS * 864e5; a.w.rent = r; try { require('./stats').bump('spent', c) } catch (e) {}
+  const r = rentsOf(a); a.w.tokens -= c; r[id] = Math.max(r[id] || 0, Date.now()) + RENT_DAYS * 864e5; a.w.rent = r; a.w.rentPaid = { ...(a.w.rentPaid || {}), [id]: ((a.w.rentPaid || {})[id] || 0) + c }; try { require('./stats').bump('spent', c) } catch (e) {}
   await store.put(a); return me(a, { rent: { id, n: c, until: r[id] } }) }
 // (19 Dec, team review) a theme he is renting can still be bought: the same price as the shop (today's offer, VIP 20%), and the rent ends
 async function rentBuy(a, b) { const id = String(b && b.id || ''), r = rentsOf(a);
   if (!r[id] || !(CAT.items[id] > 0)) return me(a, { rentBuy: { refused: 'notrent' } }); if (a.w.owned.includes(id)) { delete r[id]; a.w.rent = r; await store.put(a); return me(a, { rentBuy: { id, n: 0 } }) }
-  const c0 = CAT.items[id], ofr = offersOf(a); let c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (isVip(a) && !(CAT.vipThemes || []).includes(id)) c = Math.min(c, vipThemePrice(c0));
+  const c = rentBuyPrice(a, id);
   if (a.w.tokens < c) return me(a, { rentBuy: { refused: 'money', n: c } });
-  a.w.tokens -= c; a.w.owned.push(id); delete r[id]; a.w.rent = r; try { require('./stats').bought(id); require('./stats').bump('spent', c) } catch (e) {}
+  a.w.tokens -= c; a.w.owned.push(id); delete r[id]; a.w.rent = r; if (a.w.rentPaid) delete a.w.rentPaid[id]; try { require('./stats').bought(id); require('./stats').bump('spent', c) } catch (e) {}
   await store.put(a); return me(a, { rentBuy: { id, n: c } }) }
 // (16 Dec, owner + marketing) «مقترح لك»: four things a day the player does not own (not today's offers), at their price
 function suggestOf(a) { try { const d = kwDay(); if (a.w.sgDay !== d || !Array.isArray(a.w.sg)) { offersOf(a); const ofr = (a.w.of || []), vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
@@ -311,7 +317,7 @@ function daily(a) { const d = kwDay(); if (a.w.day === d) return 0; const y = ne
 const daily7 = a => ({ days: DAILY7.map(n => n * (isVip(a) ? 2 : 1)), step: a.w.dstep || 0, today: a.w.day === kwDay() })
 // what the phone gets
 const maskMail = m => { m = String(m || ''); const k = m.indexOf('@'); return k < 1 ? '' : m[0] + '***' + m.slice(k) };
-function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0, rent: rentsOf(a) }, sugg: suggestOf(a), rentDays: RENT_DAYS, rentPart: RENT_PART, daily7: daily7(a), tasks: dtasks(a), pass: passView(a), offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
+function me(a, note) { return { google: a.gid ? (maskMail(a.gmail) || (String(a.gid).startsWith('apple:') ? 'apple' : 'google')) : '', apple: String(a.gid || '').startsWith('apple:'), verified: !!a.verified, title: titleOf(a), season: a.st.season || '', seasons: a.st.seasons || [], shield: !!a.st.shield, id: a.id, prof: a.prof, st: { ...a.st, level: levelOf(a.st.xp), daily: a.st.daily && a.st.daily.d === kwDay() ? a.st.daily : { d: kwDay() } }, wal: { tokens: a.w.tokens, owned: a.w.owned, slams: a.w.slams, boost: a.w.boost || 0, cr: a.w.cr || 0, rent: rentsOf(a), rentBuy: rentBuyAll(a) }, sugg: suggestOf(a), rentDays: RENT_DAYS, rentPart: RENT_PART, daily7: daily7(a), tasks: dtasks(a), pass: passView(a), offers: offersOf(a), cashier: cashierOf(a), terms: a.terms || 0, ban: a.ban && a.ban > Date.now() ? a.ban : 0, boostCost: BOOST_COST, boostGames: BOOST_GAMES, note: note || null, test: TEST_MODE, vip: isVip(a) ? a.vip : 0, vipPrice: '$4.99', vipTest: TEST_MODE ? VIP_TEST_PRICE : 0 } }
 function pub(a) { return { cup: (a.cupUntil || 0) > Date.now() /* (15 Dec) «بطل الأسبوع» this week */, kiram: (a.kiramUntil || 0) > Date.now() /* (16 Dec) «كريم الأسبوع» */, id: a.id, soc: a.prof.soc || {}, name: a.prof.name, av: a.prof.av, flag: a.prof.flag, frame: (a.cupUntil || 0) > Date.now() ? 'cup' : a.prof.frame /* (15 Dec) the champions of the week wear «بطل الأسبوع» */, efx: a.prof.efx, sfx: a.prof.sfx || 'plain', bub: a.prof.bub || 'plain', hit: a.prof.hit || 'classic', kit: { theme: (a.prof.prefs || {}).theme || '', back: (a.prof.prefs || {}).back || '', face: (a.prof.prefs || {}).face || '', joker: (a.prof.prefs || {}).joker || '' }, auto: a.prof.auto, level: levelOf(a.st.xp), games: a.st.games, wins: a.st.wins, wars: a.st.wars, rp: a.st.rp, streak: a.st.streak, tauf: a.st.tauf, bestStreak: a.st.bestStreak || 0, last: a.st.last || [], fav: favOf(a.st), bd: (a.w.owned || []).filter(x => /^bd-/.test(x)).map(x => x.slice(3)).slice(0, 80), vip: isVip(a), verified: !!a.verified, title: titleOf(a) } }
 
 // ---------- what a phone may ask ----------

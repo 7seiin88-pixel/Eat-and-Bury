@@ -16,6 +16,11 @@ const guest = () => new Promise(res => { const { Readable } = require('stream');
   const before = (await ACC.load(tok)).w.tokens; const r1 = await call('/api/pass/claim', tok, { lv: 3, track: 'f' });
   ok(r1.note.pass.n === 50 && (await ACC.load(tok)).w.tokens - before === 50, 'free level 3: +50');
   ok((await call('/api/pass/claim', tok, { lv: 3, track: 'f' })).note.pass.refused === 'got', 'taken once');
+  { // (20 Dec, team review 15) an item he already owns: half its price in rupees
+    let pts0 = 0; await ACC.withToken(tok, async a => { pts0 = a.pass.pts; a.pass.pts = 400 * 10; if (!a.w.owned.includes('hit-coin')) a.w.owned.push('hit-coin'); await ACC.save(a) });
+    const b0 = (await ACC.load(tok)).w.tokens, rd = await call('/api/pass/claim', tok, { lv: 10, track: 'f' }), b1 = (await ACC.load(tok)).w.tokens;
+    ok(rd.note.pass.dup > 0 && b1 - b0 === rd.note.pass.n, 'an item he has: +' + rd.note.pass.dup + ' rupees instead (' + (b1 - b0) + ' in all)');
+    await ACC.withToken(tok, async a => { a.pass.pts = pts0; a.pass.got.f = a.pass.got.f.filter(l => l !== 10); await ACC.save(a) }) }
   ok((await call('/api/pass/claim', tok, { lv: 1, track: 'g' })).note.pass.refused === 'gold', 'gold level 1 without gold: refused');
   ok((await call('/api/pass/claim', tok, { lv: 9, track: 'f' })).note.pass.refused === 'notyet', 'level 9 not reached: refused');
   const gb = await call('/api/pass/test', tok, {}); ok(gb.pass.gold === true, 'gold opened (test)');
