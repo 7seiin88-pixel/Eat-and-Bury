@@ -11,8 +11,9 @@ function call(url, body, hdr = {}) { return new Promise(res => { const { Readabl
   r = await call('/api/admin/comp', { id, ref: 'a', lost: 500 }, K); assert(r.n === 600, '500 lost → 600');
   r = await call('/api/admin/comp', { id, ref: 'a', lost: 500 }, K); assert(r.err === 'dup', 'same ref pays once');
   r = await call('/api/admin/comp', { id, ref: 'b', lost: 30 }, K); assert(r.n === 100, 'small loss → at least 100');
-  r = await call('/api/admin/comp', { id, ref: 'c', item: 'th-test' }, K); assert(r.n === 200 && r.item === 'th-test', 'an item back +200');
-  const a = await ACC.load(g.token); assert(a.w.tokens === b0 + 900 && a.w.owned.includes('th-test'), 'balance +900 and the item is owned');
+  r = await call('/api/admin/comp', { id, ref: 'z', item: 'th-test' }, K); assert(r.err === 'item', 'an item the catalog does not have is refused');
+  r = await call('/api/admin/comp', { id, ref: 'c', item: 'night' }, K); assert(r.n === 200 && r.item === 'night', 'an item back +200');
+  const a = await ACC.load(g.token); assert(a.w.tokens === b0 + 900 && a.w.owned.includes('night'), 'balance +900 and the item is owned');
   const S = require('../social'); assert(typeof S.counts().reports === 'number', 'stats get report and feedback counts');
   console.log(process.exitCode ? 'SOME FAILED' : 'ALL PASSED'); setTimeout(() => process.exit(), 300);
 })().catch(e => { console.error(e); process.exit(1) });

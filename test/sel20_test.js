@@ -31,5 +31,5 @@ function client() { return new Promise(res => { const ws = new WebSocket('ws://l
     await new Promise(r => setTimeout(r, 1500));
   }
   console.log(tries && !bad ? 'ok - the lifted card was played at every timeout (' + ok + ')' : 'FAIL - ok ' + ok + ' bad ' + bad + ' tries ' + tries);
-  process.exit(0);
+  process.exit(tries && !bad ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1) });

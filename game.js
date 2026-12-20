@@ -81,7 +81,7 @@ class Game {
     const taken = new Set(ms.map(m => m.name)), spare = ['فيصل', 'يوسف', 'خالد', 'مريم', 'سالم', 'ناصر', 'عبدالله', 'دانة'].filter(n => !taken.has(n));
     S.players.forEach((p, i) => {
       const m = ms.find(x => x.seat === i);
-      if (m) { p.name = m.name; p.f = false; p.human = true; p.remote = false }
+      if (m) { p.name = m.name; p.f = false; p.human = true; p.remote = false; this.had = this.had || {}; this.had[i] = true }
       else { if (taken.has(p.name) || (first && i === 0)) { p.name = spare.shift() || p.name; p.f = ['مريم', 'دانة'].includes(p.name) } const was = p.human; p.human = false; p.remote = false;
         if ((was || first) && S.turn === i && (S.phase === 'choose' || S.phase === 'throw')) this.ctx.later(() => { if (S.turn === i) S.phase === 'choose' ? this.ctx.aiChoose(i) : this.ctx.aiThrow(i) }, 600) }
     });
@@ -95,6 +95,8 @@ class Game {
     if (S.war && S.war.deadline && now >= S.war.deadline + WAR_GRACE) { this.ctx.resolveWar(); return }   // (11 Dec) a cut pressed in time but still on its way is taken
     const key = S.moves + '|' + S.phase + '|' + S.turn;
     if (key !== this.turnKey) { this.turnKey = key; this.sel = {}; const p = S.players[S.turn];
+      // (20 Dec, team review 8) a seat a person sat in and the computer now plays (he was put out, or left the cup): its turns are the computer's
+      if (p && !p.human && this.had && this.had[S.turn] && (S.phase === 'choose' || S.phase === 'throw')) this.bot[S.turn] = (this.bot[S.turn] || 0) + 1;
       this.turnDeadline = (S.phase === 'choose' || S.phase === 'throw') && p && p.human ? now + TURN_MS : 0; this.changed() }
     if (this.turnDeadline) { const m = this.member(S.turn), gone = !!(m && (m.away || m.bg)), lim = gone ? Math.min(this.turnDeadline, this.turnKeyAt(now)) : this.turnDeadline + NET_GRACE;
       if (now >= lim) { this.turnDeadline = 0; const i = S.turn; S.sel = null;
@@ -138,9 +140,11 @@ class Game {
     /* (18 Dec, owner) playing no longer wipes the count. A move on his own turn: in the last 2 seconds, once his three chances are used, puts him out;
        two moves in a row made in time give him his three chances back */
     if (['eat', 'throw', 'pass'].includes(a.a) && S.turn === seat && this.turnDeadline) { const left = this.turnDeadline - Date.now();
-      this.own[seat] = (this.own[seat] || 0) + 1;
-      if (left < LATE_MS - NET_GRACE) { if ((this.idle[seat] || 0) >= IDLE_KICK) { const r = this.act0(seat, a); this.kick(seat); return r } this.good[seat] = 0 }
-      else if ((this.idle[seat] || 0) > 0 && (this.good[seat] = (this.good[seat] || 0) + 1) >= 2) { this.idle[seat] = 0; this.good[seat] = 0; this.push({ t: 'idle', s: seat, n: 0, max: IDLE_KICK, left: IDLE_KICK, back: 1 }) } }
+      // (20 Dec, team review 7) a turn of his own counts only when the move was really made (the rules took it)
+      const m0 = S.moves, ph0 = S.phase, played = () => { if (S.moves !== m0 || S.phase !== ph0 || S.turn !== seat) this.own[seat] = (this.own[seat] || 0) + 1 };
+      if (left < LATE_MS - NET_GRACE) { if ((this.idle[seat] || 0) >= IDLE_KICK) { const r = this.act0(seat, a); played(); this.kick(seat); return r } this.good[seat] = 0 }
+      else if ((this.idle[seat] || 0) > 0 && (this.good[seat] = (this.good[seat] || 0) + 1) >= 2) { this.idle[seat] = 0; this.good[seat] = 0; this.push({ t: 'idle', s: seat, n: 0, max: IDLE_KICK, left: IDLE_KICK, back: 1 }) }
+      const r = this.act0(seat, a); played(); return r }
     return this.act0(seat, a) }
   act0(seat, a) {
     const S = this.S, E = Object.assign(Object.create(this.ctx), this.ctx.__ctx()); if (!S || S.phase === 'over') return; const p = S.players[seat]; if (!p || !p.human) return;

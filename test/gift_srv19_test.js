@@ -18,5 +18,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = 
   ca.say('act', { a: 'gift', to: 1, id: 'rose', srv: 1 }); await wait(800);
   const me = [...ca.q].reverse().find(m => m.type === 'me');
   ok((await ACC.load(tok)).w.tokens === 100 - PR.rose && giftsSeen() === g0 + 1 && me && me.data.wal.tokens === 100 - PR.rose, `rose (${PR.rose}) taken by the server, the balance sent back, the others see it`);
+  // (20 Dec, team review 3) an old phone (no srv) is charged by the server too
+  ca.say('act', { a: 'gift', to: 1, id: 'rose' }); await wait(800);
+  ok((await ACC.load(tok)).w.tokens === 100 - 2 * PR.rose && giftsSeen() === g0 + 2, 'old phone (no srv): the server takes the price as well');
+  ca.say('act', { a: 'gift', to: 1, id: 'crown' }); await wait(800);
+  ok(giftsSeen() === g0 + 2 && (await ACC.load(tok)).w.tokens === 100 - 2 * PR.rose, 'old phone without the rupees: no free gift');
+  ok(PR.goat === 50, 'the goat has its price (team review 6)');
   console.log(bad ? 'SOME FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });

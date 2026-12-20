@@ -520,6 +520,8 @@ async function byIdRaw(id) { return store.byId(id) }
 /** gives what the transaction bought; -> the rupees given, 0 for a membership, null when nothing holds any more */
 function iapGive(a, tx) { const k = tx.prod.kind, now = Date.now();
   if (k === 'cash') { const got = cashGives(a, tx.prod.n); a.w.topped = (a.w.topped || 0) + 1; credit(a, Math.max(0, Math.min(1000000, a.w.tokens + got) - a.w.tokens)); a.w.paid = [...(a.w.paid || []).filter(p => now - p.at < GIFT.holdMs), { n: got, at: now }]; a.w.spent = +((a.w.spent || 0) + tx.prod.usd).toFixed(2); return got }
+  // (20 Dec, team review 1) the starter pack is once: a second one paid for (two phones at once) gives what the $1.99 pack gives, not the 3,000 again
+  if (k === 'starter' && a.w.starter) { const got = cashGives(a, 1200); a.w.topped = (a.w.topped || 0) + 1; credit(a, Math.max(0, Math.min(1000000, a.w.tokens + got) - a.w.tokens)); a.w.paid = [...(a.w.paid || []).filter(p => now - p.at < GIFT.holdMs), { n: got, at: now }]; a.w.spent = +((a.w.spent || 0) + tx.prod.usd).toFixed(2); console.log('IAP STARTER AGAIN', a.id, tx.id); return got }
   if (k === 'starter') { a.w.starter = a.w.starter || now; credit(a, STARTER.n); a.w.paid = [...(a.w.paid || []).filter(p => now - p.at < GIFT.holdMs), { n: STARTER.n, at: now }]; a.w.spent = +((a.w.spent || 0) + tx.prod.usd).toFixed(2); return STARTER.n }
   if (k === 'vip') { const until = tx.expires || (tx.bought + VIP_DAYS * 864e5); if (until <= now) return null; if (!isVip(a)) a.vipStart = now; a.vip = Math.max(a.vip || 0, until); a.vipSub = tx.orig; return 0 }
   if (k === 'pass') { if (tx.bought < PASS.start || tx.bought >= PASS.end) return null; passOf(a).gold = true; return 0 }
@@ -531,10 +533,13 @@ async function iapTakeBack(a, tx) { const row = await store.iapGet(tx.id); if (r
   else if (k === 'vip') a.vip = Math.min(a.vip || 0, Date.now()); else if (k === 'pass') passOf(a).gold = false;
   await store.put(a);
   // (19 Dec, team review: buy, wait out the 48 hours, gift it, then ask Apple for the money back) what is missing is followed into the gifts sent since the purchase
-  if (short > 0 && tx.bought) { try { short -= await store.giftVoidOpen(a.id, tx.bought, short);
-      for (const g of short > 0 ? await store.giftsGotSince(a.id, tx.bought) : []) { if (short <= 0) break;
-        await lockId(g.dst, async () => { const t = await store.byId(g.dst); if (!t) return; const n = Math.min(t.w.tokens, g.n, short); if (n <= 0) return; t.w.tokens -= n; short -= n; await store.put(t); console.log('IAP REFUND CHASE', tx.id, a.id, '->', t.id, n) }) }
-    } catch (e) { console.error('refund chase', e) } if (short > 0) console.log('IAP REFUND SHORT', tx.id, a.id, short) } }
+  // (20 Dec, team review 4) the gifts are only found here; the chase runs after the buyer's lock is let go (refundChase)
+  return short > 0 && tx.bought ? { id: a.id, tx: tx.id, since: tx.bought, short } : null }
+async function refundChase(c) { let short = c.short;
+  try { short -= await store.giftVoidOpen(c.id, c.since, short);
+    for (const g of short > 0 ? await store.giftsGotSince(c.id, c.since) : []) { if (short <= 0) break;
+      await lockId(g.dst, async () => { const t = await store.byId(g.dst); if (!t) return; const n = Math.min(t.w.tokens, g.n, short); if (n <= 0) return; t.w.tokens -= n; short -= n; await store.put(t); console.log('IAP REFUND CHASE', c.tx, c.id, '->', t.id, n) }) }
+  } catch (e) { console.error('refund chase', e) } if (short > 0) console.log('IAP REFUND SHORT', c.tx, c.id, short) }
 async function http(req, res, url) {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)) };
   const body = await new Promise(r => { let b = ''; req.on('data', d => { b += d; if (b.length > (url.startsWith('/api/iap/') ? 2000000 : 120000)) req.destroy() }); req.on('end', () => { try { r(b ? JSON.parse(b) : {}) } catch (e) { r({}) } }) });
@@ -542,10 +547,13 @@ async function http(req, res, url) {
   try {
     // ---------- (17 Dec) Apple's own news about a purchase: a renewal, an expiry, a refund (App Store Server Notifications v2) ----------
     if (url === '/api/iap/notify' && req.method === 'POST') { let n; try { n = IAP.notification(body) } catch (e) { console.warn('iap notify refused', e.message); return send(400, { err: 'iap' }) }
-      const tx = n.tx; if (!tx || !tx.acct) return send(200, { ok: true });
+      const tx = n.tx; if (!tx) return send(200, { ok: true });
+      // (20 Dec, team review 2) a purchase Apple sends back without our account mark (appAccountToken) is found by its own row
+      if (!tx.acct) { const row = (await store.iapGet(tx.id)) || (tx.orig && tx.orig !== tx.id ? await store.iapGet(tx.orig) : null); if (!row || !row.acct) { console.warn('iap notify: no account for', tx.id); return send(200, { ok: true }) } tx.acct = row.acct }
       // (19 Dec, team review) the account is changed under its own lock, as every other write is
-      await lockId(tx.acct, async () => { const a = await byIdRaw(tx.acct); if (!a) return;
-        if (n.type === 'REFUND' || n.type === 'REVOKE' || tx.revoked) await iapTakeBack(a, tx); else if (tx.prod.kind === 'vip') { iapGive(a, tx); await store.put(a) } });
+      let chase = null; await lockId(tx.acct, async () => { const a = await byIdRaw(tx.acct); if (!a) return;
+        if (n.type === 'REFUND' || n.type === 'REVOKE' || tx.revoked) chase = await iapTakeBack(a, tx); else if (tx.prod.kind === 'vip') { iapGive(a, tx); await store.put(a) } });
+      if (chase) await refundChase(chase);   // (20 Dec, team review 4) outside the buyer's lock: never one account's lock inside another's
       return send(200, { ok: true }) }
     if (url === '/api/guest' && req.method === 'POST') { const { token, a } = await create(body.local); return send(200, { token, me: me(a, { welcome: true }) }) }
     // ---------- round 348, for the App Store ----------
@@ -560,7 +568,7 @@ async function http(req, res, url) {
     if (url === '/api/admin/gifts' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' }); return send(200, { list: await store.giftsOf(String(body.id || '')) }) } // support: every gift a player sent or got
     // (19 Dec, team review) make it up to a player after a fault: the rupees lost +20% (at least 100); a lost item comes back with +200. ADMIN_KEY only; ref stops the same fault paying twice
     if (url === '/api/admin/comp' && req.method === 'POST') { if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
-      const id = String(body.id || ''), ref = short(body.ref, 40), lost = Math.max(0, Math.floor(+body.lost || 0)), item = short(body.item, 40); if (!/^[0-9a-f]{12}$/.test(id) || !ref || (!lost && !item)) return send(400, { err: 'bad' });
+      const id = String(body.id || ''), ref = short(body.ref, 40), lost = Math.max(0, Math.floor(+body.lost || 0)), item = short(body.item, 40); if (!/^[0-9a-f]{12}$/.test(id) || !ref || (!lost && !item)) return send(400, { err: 'bad' }); if (item && !(item in CAT.items)) return send(400, { err: 'item' }); /* (20 Dec, team review 10) only a real item */
       return lockId(id, async () => { const t = await store.byId(id); if (!t) return send(404, { err: 'nf' }); t.comp = t.comp || [];
         if (t.comp.some(c => c.ref === ref)) return send(200, { err: 'dup' });
         let n = lost ? Math.max(100, Math.ceil(lost * 1.2)) : 0, gaveItem = false; if (item) { t.w.owned = t.w.owned || []; if (!t.w.owned.includes(item)) { t.w.owned.push(item); gaveItem = true } n += 200 }

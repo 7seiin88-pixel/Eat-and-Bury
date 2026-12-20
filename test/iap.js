@@ -60,6 +60,16 @@ ok(IAP.accountOfToken(IAP.tokenOf('a1b2c3d4e5f6')) === 'a1b2c3d4e5f6', 'the acco
   const after = await call('/api/me', {}, tok); const tk = m => (m.wal ? m.wal.tokens : m.tokens);
   ok(tk(before) - tk(after) === 2400, 'the refunded rupees go back: ' + tk(before) + ' → ' + tk(after));
   const r8 = await call('/api/iap/notify', { signedPayload: 'x.y.z' }); ok(r8.err === 'iap', 'a made-up note: refused');
+  // (20 Dec, team review 1) the starter pack twice: the second gives the $1.99 pack, not 3,000 again
+  const g3 = await call('/api/guest', {}), t3 = g3.token, id3 = g3.me.id || (await call('/api/me', {}, t3)).id;
+  const s1 = await call('/api/iap/apple', { jws: jws(tx({ id: 7001, productId: 'com.eatandbury.app.starter', appAccountToken: IAP.tokenOf(id3) })) }, t3);
+  const s2 = await call('/api/iap/apple', { jws: jws(tx({ id: 7002, productId: 'com.eatandbury.app.starter', appAccountToken: IAP.tokenOf(id3) })) }, t3);
+  ok(N(s1).iap.got === 3000 && N(s2).iap.got > 0 && N(s2).iap.got < 3000, 'starter twice: 3,000 then the small pack (' + N(s1).iap.got + ', ' + N(s2).iap.got + ')');
+  // (20 Dec, team review 2) a refund note without our account mark still finds the buyer by its own row
+  const b2 = await call('/api/me', {}, t3);
+  const r9 = await call('/api/iap/notify', { signedPayload: jws({ notificationType: 'REFUND', data: { bundleId: 'com.eatandbury.app', signedTransactionInfo: jws(tx({ id: 7001, productId: 'com.eatandbury.app.starter', revocationDate: Date.now() })) } }) });
+  const a2 = await call('/api/me', {}, t3);
+  ok(r9.ok && tk(b2) - tk(a2) === 3000, 'a refund without the account mark is taken back: ' + tk(b2) + ' → ' + tk(a2));
   try { fs.rmSync(D, { recursive: true, force: true }) } catch (e) {}
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0)
 })().catch(e => { console.error(e); process.exit(1) });
