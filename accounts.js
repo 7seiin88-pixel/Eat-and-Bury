@@ -40,6 +40,7 @@ class FileStore {
   // (15 Dec, gold notes) the gift ledger: every rupee gift between players, kept for support. A gift is taken from the sender and written here in one step, and added to the receiver only when he opens it.
   gfile() { return path.join(path.dirname(this.file), 'gifts.json') }
   gload() { if (this.gifts) return this.gifts; try { this.gifts = JSON.parse(fs.readFileSync(this.gfile(), 'utf8')) } catch (e) { this.gifts = [] } this.gseq = this.gifts.reduce((m, g) => Math.max(m, g.id), 0); return this.gifts }
+  async giftAnon(id) { const L = this.gload(); let n = 0; for (const g of L) if (g.src === id && g.sname !== 'لاعب') { g.sname = 'لاعب'; n++ } if (n) this.gsave(); return n } // (20 Dec, team review 47) a deleted player's name leaves his gifts
   gsave() { try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.gfile(), JSON.stringify(this.gifts)) } catch (e) { console.error('gifts save', e) } }
   async giftSend(a, g) { const L = this.gload(); const row = { ...g, id: ++this.gseq, at: Date.now(), got: 0 }; L.push(row); this.gsave(); await this.put(a); return { ...row } }
   async giftClaim(a, id) { const g = this.gload().find(x => x.id === id && x.dst === a.id && !x.got); if (!g) return null; g.got = Date.now(); credit(a, g.n); this.gsave(); await this.put(a); return { ...g } }
@@ -82,6 +83,7 @@ class PgStore {
   async byGid(g) { const r = await this.pool.query("SELECT data FROM accounts WHERE data->>'gid'=$1 LIMIT 1", [g]); return r.rows[0] ? r.rows[0].data : null } // only ever called by the Google sign-in
   async byId(id) { const r = await this.pool.query('SELECT data FROM accounts WHERE id=$1', [id]); return r.rows[0] ? r.rows[0].data : null }
   async del(id) { await this.pool.query('DELETE FROM accounts WHERE id=$1', [id]) }
+  async giftAnon(id) { try { await this.pool.query("UPDATE gifts SET sname='لاعب' WHERE src=$1", [id]) } catch (e) { console.error('giftAnon', e.message) } }
   async top(n) { const r = await this.pool.query("SELECT data FROM accounts ORDER BY COALESCE((data->'st'->>'rp')::int,0) DESC LIMIT $1", [n]); return r.rows.map(x => x.data) }
   async kiramTop(n, w) { const r = await this.pool.query("SELECT data FROM accounts WHERE data->'st'->'kw'->>'w'=$1 AND COALESCE((data->'st'->'kw'->>'n')::int,0) > 0 ORDER BY (data->'st'->'kw'->>'n')::int DESC LIMIT $2", [w, n]); return r.rows.map(x => x.data) }
   async kiramAbove(v, w) { const r = await this.pool.query("SELECT count(*)::int AS n FROM accounts WHERE data->'st'->'kw'->>'w'=$1 AND COALESCE((data->'st'->'kw'->>'n')::int,0) > $2", [w, v]); return r.rows[0].n }
@@ -565,7 +567,7 @@ async function http(req, res, url) {
     // ---------- round 348, for the App Store ----------
     // the player deletes his own account: everything the server keeps about him goes (the account, his friends list, his private messages, his place in other players' lists)
     if (url === '/api/delete' && req.method === 'POST') { const a = await load(tok); if (!a) return send(401, { err: 'auth' }); if (body.sure !== 'DELETE') return send(400, { err: 'sure' });
-      try { require('./social').forget(a.id) } catch (e) { console.error('forget', e.message) } await store.del(a.id); console.log('ACCOUNT DELETED', a.id); return send(200, { ok: true }) }
+      try { require('./social').forget(a.id) } catch (e) { console.error('forget', e.message) } try { await store.giftAnon(a.id) } catch (e) {} await store.del(a.id); console.log('ACCOUNT DELETED', a.id); return send(200, { ok: true }) }
     // the player agreed to the terms of use (no abuse in chat, voice and names)
     if (url === '/api/terms' && req.method === 'POST') { const a0 = await load(tok); if (!a0) return send(401, { err: 'auth' }); return await lockId(a0.id, async () => { const a = await store.byId(a0.id); a.terms = Date.now(); await store.put(a); return send(200, me(a)) }) }
     // the owner removes an abusive player: no rooms, chat or voice until the date (days: 0 lifts it, 3650 is for good). ADMIN_KEY only.
