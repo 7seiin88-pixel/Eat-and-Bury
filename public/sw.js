@@ -1,7 +1,7 @@
 // حفر ودفن: lets the game be installed as an app, and play against the computer without internet.
 // Online, every file is fetched fresh from the server (so an update shows at once) and a copy is kept on the phone.
 // Without internet, the kept copy is used. Online play, accounts and rooms always go to the server and are never kept.
-const CACHE = 'eb-offline-2'; // round 359: a new name, so a phone still holding an old copy of the game throws it away
+const CACHE = 'eb-offline-3'; /* (23 Dec, batch 106) the phrases grew to 224 */ // round 359: a new name, so a phone still holding an old copy of the game throws it away
 const CORE = ['/', '/shots.js', '/sounds.js', '/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/privacy.html'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => fetch(u, { cache: 'no-cache' }).then(r => { if (r.ok) return c.put(u, r) }).catch(() => {}))))) });
 // round 360: phones stayed on an old game for days. When this helper replaces an older one, every open page of the game is asked "are you a current page?".

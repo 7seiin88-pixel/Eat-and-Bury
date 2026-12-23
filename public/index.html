@@ -5794,14 +5794,14 @@ setTimeout(()=>{if(checkAch().length)toast(L('New badges in your profile!','عن
 EMOTES.push(['No drawing!','لا يسحب'],['I\'ve got your back','حاميك'],['Deny it','اجحدها'],['Learn, just learn','تعلم بس تعلم'],['Don\'t worry','لا تحاتي'],['I had to, my friend','مجبور يا صاحبي']);
 
 // ---------- Choose which phrases sit in the chat bar ----------
-const qpList=()=>Array.isArray(MYPROF.qp)?MYPROF.qp.filter(k=>EMOTES[k]):EMOTES.map((_,k)=>k);
+const qpList=()=>Array.isArray(MYPROF.qp)?MYPROF.qp.filter(k=>EMOTES[k]):EMOTES.map((_,k)=>k).filter(k=>k<114); /* the new ones join the bar only when the player ticks them */
 chatChips=function(){const bar=$('chatBar');if(!bar)return;let c=bar.querySelector('.qchips');if(!c){c=document.createElement('div');c.className='qchips';bar.prepend(c)}
   c.dir=LANG==='ar'?'rtl':'ltr';c.innerHTML=`<button type="button" class="qpedit" data-qpedit>✎ ${L('My phrases','عباراتي')}</button>`+qpList().map(k=>`<button type="button" data-qp="${k}">${esc(L(...EMOTES[k]))}</button>`).join('')};
 (function(){const d=document.createElement('div');d.id='qpSheet';d.className='overlay';d.hidden=true;d.innerHTML='<div class="sheet" id="qpBox"></div>';document.body.appendChild(d)})();
 function renderQp(){const b=$('qpBox');b.dir=LANG==='ar'?'rtl':'ltr';const on=new Set(qpList());
   b.innerHTML=`<h2>${L('My phrases','عباراتي')}</h2><p class="note">${L('Pick the phrases you want in the chat bar.','اختار العبارات اللي تبيها تطلع بشريط الرسايل.')}</p>
     <div class="qpall"><button type="button" class="pill" data-qpall="1">${L('All','الكل')}</button><button type="button" class="pill" data-qpall="0">${L('None','ولا وحدة')}</button></div>
-    <div class="qpgrid">${EMOTES.map((e,k)=>`<label class="qpi ${on.has(k)?'on':''}"><input type="checkbox" data-qpk="${k}" ${on.has(k)?'checked':''}><span>${esc(L(e[0],e[1]))}</span></label>`).join('')}</div>
+    <div class="qpgrid">${(window.__order157?__order157():EMOTES.map((_,k)=>k)).map(k=>`<label class="qpi ${on.has(k)?'on':''}"><input type="checkbox" data-qpk="${k}" ${on.has(k)?'checked':''}><span>${esc(L(EMOTES[k][0],EMOTES[k][1]))}</span></label>`).join('')}</div>
     <button type="button" id="qpDone">${L('Done','تم')}</button>`}
 window.addEventListener('click',e=>{if(e.target.closest('[data-qpedit]')){e.stopImmediatePropagation();e.preventDefault();renderQp();$('qpSheet').hidden=false;return}
   const a=e.target.closest('[data-qpall]');if(a){MYPROF.qp=a.dataset.qpall==='1'?EMOTES.map((_,k)=>k):[];saveProf();renderQp();return}
@@ -14872,6 +14872,17 @@ const st=document.createElement('style');st.textContent=`
 .chips157 button{min-height:38px;padding:4px 12px;border-radius:14px;border:0;background:#2a1a10;color:#f4e6cf;font:700 13.5px Cairo,Tahoma,sans-serif;cursor:pointer}
 .chips157 button.on{box-shadow:inset 0 0 0 2px #49c97c;background:#17301f}
 .sh157 button:focus-visible,.how157:focus-visible,.rep157b:focus-visible{outline:3px solid #49c97c;outline-offset:2px}
+/* «ردودي»: maroon and gold like the other sheets, the seven moments in view, a gold heading per part */
+#rep157 .sh157{background:repeating-linear-gradient(60deg,rgba(255,220,150,.022) 0 1px,transparent 1px 13px),repeating-linear-gradient(-60deg,rgba(255,220,150,.022) 0 1px,transparent 1px 13px),radial-gradient(95% 80% at 50% 16%,#4a141c 0%,#220a0d 52%,#060303 100%)}
+#rep157 .tabs157{flex-wrap:wrap;overflow:visible}
+#rep157 .tabs157 button{padding:0 11px}
+#rep157 .hd157{display:flex;align-items:center;gap:10px;margin:12px 0 8px;font-size:15px;font-weight:900;color:#ffe08a}
+#rep157 .hd157::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(242,210,122,.05),rgba(242,210,122,.5))}
+#rep157 .sb157{margin:9px 2px 5px;font-size:12.5px;font-weight:800;color:#d9c9ae}
+#rep157 .slots157 button,#rep157 .chips157 button{background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(232,196,106,.38)}
+#rep157 .slots157 button:not(.e){box-shadow:inset 0 0 0 1.5px #f2d27a}
+#rep157 .slots157 button.e{background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px rgba(232,196,106,.2)}
+#rep157 .chips157 button.on{background:linear-gradient(180deg,#f8e3a0,#c9a04a);color:#2a1606;box-shadow:none}
 .me-top .me-ring{position:relative;cursor:pointer}
 .cam157{position:absolute;inset-inline-end:-2px;bottom:-2px;width:34px;height:34px;border-radius:50%;background:#f2d27a;color:#2a1a05;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none}
 .cam157 svg{width:18px;height:18px}
@@ -14905,8 +14916,21 @@ pick.addEventListener('change',async()=>{const f=pick.files&&pick.files[0];pick.
 const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill="currentColor"/></svg>';
 
 // ---------- 2) "My replies": its own page. Tabs for the seven moments, three slots, and every phrase as a chip sorted into groups ----------
-const CAT={play:[0,7,11,15,16,18,19,20,21,22,23,24,28,32,33,93,104,105,106],dare:[4,9,10,12,13,14,17,25,26,35,41,42,52,53,54,55,59,62,63,64,65,66,67,68,69,79,80,83,84,85,87,91,92,94,95,101],
- fun:[3,8,29,40,58,60,70,81,82,90,96,97,98,99,107],nice:[2,30,31,37,38,43,44,46,47,56,57,72,73,74,75,76,77,78,89,100,103],hi:[1,5,6,27,34,36,39,45,48,49,50,51,61,71,86,88,102]};
+// order of the page (not the numbers): HOME157 = the phrases that fit each moment, in small groups, strongest first; CAT = every phrase once, in its group
+const HOME157={lost:[['قهر','Ouch',[182,119,60,114,217,187,70,120,189,188,8,82,6,58,61]],['طنازة','Teasing',[174,118,56,117,175,121,68,67,57,93]],['تحدي','Dare',[170,115,55,190,116,35,83,69]]],
+ def:[['طنازة','Teasing',[215,181,192,64,194,171,193,59,17,65,12]],['تحدي','Dare',[216,123,186,53,218,127,125,9,178,124,91,129,94,42,87]],['ضحك','Fun',[122,191,62,128,126,54,95,10]]],
+ save:[['مدح','Praise',[195,2,130,31,196,30,135,197,29,198,134,44,100]],['شكر','Thanks',[219,132,136,37,131,137,38,133,78,43]]],
+ took:[['عتاب','Really?',[199,172,220,180,143,201,173,142,202,200,45]],['بالطيب','Kindly',[138,179,71,144,139,27,141,145,140,18,28,86]]],
+ win:[['طنازة','Teasing',[176,205,4,177,221,204,147,203,149,5,206,26,81,90,39,101]],['فخر','Showing off',[151,41,148,40,150,85,146,110,108,111,113,109]],['ضحك','Fun',[152,3,79,153,89,80,97]]],
+ winbig:[['فخر','Showing off',[155,47,159,154,160,107,158,161,46,92,34,96]],['ضحك','Fun',[222,208,157,207,156,209,210,99]]],
+ tauf:[['ضحك','Fun',[211,163,214,66,212,13,167,164,88]],['تحدي','Dare',[162,63,223,52,213,84,169,165,168,166,112]]]};
+const homeOf157={};for(const ev in HOME157)HOME157[ev].forEach(g=>g[2].forEach(k=>homeOf157[k]=ev));
+const CAT={play:[11,0,19,184,22,7,15,104,183,32,21,106,185,33,24,20,105,23,16,25,98],
+ dare:[121,68,67,170,115,55,190,116,35,83,69,64,171,59,17,65,12,216,123,186,53,218,127,125,9,178,124,91,129,94,42,87,122,62,54,95,10,4,177,221,147,203,26,101,41,148,85,108,111,113,79,155,92,66,88,162,63,223,52,213,84,169,165,168,166,112],
+ fun:[1,36,102,182,119,60,114,217,187,70,120,189,188,8,82,6,58,174,118,56,117,175,57,93,215,181,192,194,193,191,128,126,29,199,172,220,180,143,201,173,142,202,200,141,176,205,204,149,206,81,90,151,40,150,146,110,109,152,3,153,89,80,97,159,154,160,158,161,96,222,208,157,207,156,209,210,99,211,163,214,212,13,167,164],
+ nice:[103,72,73,74,75,76,77,195,2,130,31,196,30,135,197,198,134,44,100,219,132,136,37,131,137,38,133,78,43,47,107,46],
+ hi:[48,49,50,51,61,45,138,179,71,144,139,27,145,140,18,28,86,5,39,34]};
+const live157=k=>EMOTES[k]&&!EMOTES[k].hidden,all157=()=>{const o=['play','dare','fun','nice','hi'].flatMap(c=>CAT[c]);return o.concat(EMOTES.map((e,k)=>k).filter(k=>!o.includes(k)))};window.__order157=all157;
 const CATS=[['all','All','الكل'],['play','Play','لعب'],['dare','Dare','تحدي'],['fun','Fun','ضحك'],['nice','Praise','مدح'],['hi','Kind','سلام']];
 const EVS={lost:['Took from me','أكلوا مني'],def:['I defended','ردعت هجوم'],save:['Partner saved me','صاحبي فزع لي'],took:['Partner cut me','صاحبي قطع علي'],win:['Won a war','فزت بحرب'],winbig:['Big war','حرب كبيرة'],tauf:['Skipped a turn','طوّفت']};
 let rEv='win',rCat='all';
@@ -14915,14 +14939,17 @@ const autoNow=()=>Object.assign({},MYPROF.auto||{});
 const keys=ev=>[ev,ev+'2',ev+'3'];
 function drawRep(){try{const a=autoNow(),evs=(typeof AUTO_EV!=='undefined'?AUTO_EV:[]).filter(x=>EVS[x[0]]);if(!evs.find(x=>x[0]===rEv))rEv=evs[0]?evs[0][0]:'win';
   const cur=keys(rEv).map(k=>a[k]==null?-1:+a[k]),full=evs.find(x=>x[0]===rEv)||['', '', ''];
-  const list=EMOTES.map((e,k)=>k).filter(k=>rCat==='all'||(CAT[rCat]||[]).includes(k));
+  const chip157=k=>`<button type="button" data-ph="${k}" class="${cur.includes(k)?'on':''}">${esc(T(EMOTES[k][0],EMOTES[k][1]))}</button>`,grp157=(t,l)=>l.length?`<div class="sb157">${t}</div><div class="chips157">${l.map(chip157).join('')}</div>`:'';
+  const home=(HOME157[rEv]||[]).map(g=>grp157(T(g[1],g[0]),g[2].filter(live157))).join(''),left=c=>(c==='all'?all157():CAT[c]||[]).filter(k=>live157(k)&&homeOf157[k]!==rEv);
+  const inCat=CATS.slice(1).flatMap(c=>CAT[c[0]]),more=rCat==='all'?CATS.slice(1).map(c=>grp157(T(c[1],c[2]),left(c[0]))).join('')+grp157(T('New','يديدة'),left('all').filter(k=>!inCat.includes(k))):grp157(T('General','عامة'),left(rCat).filter(k=>!homeOf157[k]))+evs.map(x=>grp157(T(EVS[x[0]][0],EVS[x[0]][1]),left(rCat).filter(k=>homeOf157[k]===x[0]))).join('');
   rep.innerHTML=`<div class="sh157" dir="${AR()?'rtl':'ltr'}" role="dialog" aria-label="${T('My replies','ردودي')}"><header><b>${T('My replies','ردودي')}</b><button type="button" class="x157" data-r="x" aria-label="${T('Close','سَكِر')}">✕</button></header>
    <p>${T('Pick up to three phrases for each moment. One of them shows every time.','اختار لين ثلاث عبارات لكل حالة، وكل مرة تطلع وحدة منهم فوق اسمك.')}</p>
    <div class="tabs157">${evs.map(x=>{const n=keys(x[0]).filter(k=>a[k]!=null&&+a[k]>=0).length;return `<button type="button" data-ev="${x[0]}" class="${x[0]===rEv?'on':''}">${T(EVS[x[0]][0],EVS[x[0]][1])}${n?`<i>${n}</i>`:''}</button>`}).join('')}</div>
    <div class="ev157">${esc(T(full[1],full[2]))}</div>
    <div class="slots157">${cur.map((v,i)=>v>=0&&EMOTES[v]?`<button type="button" data-rm="${i}"><span>${esc(T(EMOTES[v][0],EMOTES[v][1]))}</span><span aria-hidden="true">✕</span></button>`:`<button type="button" class="e" disabled>${T('Empty','فاضي')}</button>`).join('')}</div>
+   <div class="hd157">${T('Fits this moment','تناسب هالحالة')}</div><div id="fit157">${home}</div><div class="hd157">${T('More phrases','باقي العبارات')}</div>
    <div class="tabs157">${CATS.map(c=>`<button type="button" data-cat="${c[0]}" class="${c[0]===rCat?'on':''}">${T(c[1],c[2])}</button>`).join('')}</div>
-   <div class="chips157">${list.map(k=>`<button type="button" data-ph="${k}" class="${cur.includes(k)?'on':''}">${esc(T(EMOTES[k][0],EMOTES[k][1]))}</button>`).join('')}</div></div>`}catch(e){}}
+   <div id="more157">${more}</div></div>`}catch(e){}}
 function setAuto(ch){try{MYPROF.auto=Object.assign({},MYPROF.auto||{},ch);try{if(typeof profEdit!=='undefined'&&profEdit)profEdit.auto=Object.assign({},profEdit.auto||{},ch)}catch(e){}saveProf()}catch(e){}}
 function openRep(){try{const ps=document.getElementById('profSheet');if(ps)ps.hidden=true}catch(e){}drawRep();rep.hidden=false}
 window.__openRep157=openRep;
@@ -24672,4 +24699,122 @@ hide();let k='';setInterval(()=>{const n=typeof WAL!=='undefined'&&WAL.owned?Str
 /* the VIP price of the tables is worked out again from the new prices */try{if(typeof ACCT!=='undefined'&&ACCT.me&&ACCT.me.vip>Date.now()){const T=G('THEMES');T&&T.forEach(x=>{if(x.base!=null&&!x.vip&&x.base>0)x.cost=Math.max(10,Math.round(x.base*.8/10)*10)})}}catch(e){}
 }catch(e){try{console.error('pr23',e)}catch(_){}}})();
 </script>
+
+<script id="ph23">/* (23 Dec) 110 new phrases, numbers 114-223. Numbers are saved in players' accounts: never move or delete one, only add at the end. */
+(function(){try{if(typeof EMOTES==='undefined')return;
+  const FIX={"22":["ترا هو على كرت، انتبه!","ترى هو على كرت، انتبه!"],"62":["موو لانك طفايه !!","موو لأنك طفاية!!"],"68":["ابي اشوف شنو بتسوي فيه؟","أبي أشوف شنو بتسوي فيه؟"],"69":["ابي اشوف شلون بتدفنهم","أبي أشوف شلون بتدفنهم"],"83":["ما راح تقدر تدفنهم !!","ما راح تقدر تدفنهم!"],"105":["خله على كرت واحنه ناكل","خله على كرت وإحنا ناكل"]},EN={"36":["Lucky!","Lucky you"],"66":["Just pour some coffee","Just pour some tea"],"75":["Your gift is on my head","I treasure your gift"],"89":["Thanks for the gift","Thanks for the hospitality"]};
+  for(const k in FIX)if(EMOTES[k]&&EMOTES[k][1]===FIX[k][0])EMOTES[k][1]=FIX[k][1];
+  for(const k in EN)if(EMOTES[k]&&EMOTES[k][0]===EN[k][0])EMOTES[k][0]=EN[k][1];
+  if(EMOTES.length!==114){console.error('ph23: expected 114 phrases, found '+EMOTES.length);return}
+  EMOTES.push(['You broke my back!','كسرت ظهري!'],
+   ['Give me back what\'s mine!','ردّوا حلالي!'],
+   ['I\'ll pay you back','كله سلف ودين'],
+   ['What\'s all this about?','وش هالدعوة؟'],
+   ['Why is it always me?','شو بلاكم عليّ؟'],
+   ['I\'m ruined!','يا خراب بيتي!'],
+   ['There goes my life\'s work!','شقى عمري راح!'],
+   ['So that\'s how it is?','بقى كده؟'],
+   ['We\'re closed today','مسكّرين اليوم'],
+   ['Hands off what\'s mine','حلالي ما ينلمس'],
+   ['You\'ve got a long way to go!','يبيلك وايد!'],
+   ['That won\'t work on me','ما تمشي عليّ'],
+   ['Road closed','الدرب مسدود'],
+   ['Go play somewhere else!','العب بعيد!'],
+   ['Come back tomorrow','فوت علينا بكرة'],
+   ['That one\'s not for you','دي مش ليك'],
+   ['What a partner!','ذيب يا صاحبي!'],
+   ['You did me proud','بيّض الله وجهك'],
+   ['You never let me down','ما تقصّر'],
+   ['I owe you for that one','فزعتك على راسي'],
+   ['Nobody does it better','ما عليك زود'],
+   ['Good on you, partner!','جدع يا صاحبي!'],
+   ['Love it, big man','حبيبي يا كبير'],
+   ['Right on time','جيت في وقتك'],
+   ['What\'s mine is yours','حلالك حلالي'],
+   ['Take it, it\'s all yours','خذها، فالك طيب'],
+   ['Better my partner than a stranger','صاحبي ولا الغريب'],
+   ['From one pocket to the other','من جيب لجيب'],
+   ['That\'s the last time!','هذي آخر مرة!'],
+   ['Hey, I\'m your partner!','ده أنا صاحبك!'],
+   ['Fine, just for you','ماشي، عشان خاطرك'],
+   ['As you like, boss','براحتك يا معلم'],
+   ['Bon appétit to me','بالعافية عليّ'],
+   ['Are you serious?','من صجكم؟'],
+   ['There\'s more where that came from','أبشروا بالزود'],
+   ['How are you all now?','شحالكم الحين؟'],
+   ['That worked out nicely!','ضبطت معاي!'],
+   ['How sweet is that!','إيه الحلاوة دي!'],
+   ['Anytime!','أي خدمة!'],
+   ['Nice and easy','على رواق'],
+   ['What a catch!','يا زين هالصيدة!'],
+   ['The captain is here!','النوخذة وصل!'],
+   ['Dinner\'s on me tonight','العشا عليّ اليوم'],
+   ['Can someone help me carry this?','أحد يشيل معاي؟'],
+   ['Exactly how I like it!','على كيف كيفي!'],
+   ['Tonight\'s my night!','الليلة ليلتي!'],
+   ['Now we\'re talking!','أيوه بقى!'],
+   ['It\'s on fire, everyone!','ولّعت يا جماعة!'],
+   ['There goes your turn!','دورك طار!'],
+   ['Come sit on the bench','حياك على الدجة'],
+   ['A warrior\'s rest','استراحة محارب'],
+   ['We went on without you','مشينا عنك'],
+   ['Wait a little','تريّا شوي'],
+   ['You missed it, prince!','فاتتك يا برنس!'],
+   ['Wait your turn','استنى دورك'],
+   ['Just watch','اتفرج وبس'],
+   ['You\'re about to see days only God knows','إنت حتشوف أيام ما يعلم فيها إلا ربنا'],
+   ['What have you got?','إيه اللي عندك؟'],
+   ['Why me, though!','شمعنى يعني!'],
+   ['Oh, I\'m so proud of you!','يا فرحتي فيك!'],
+   ['Enjoying yourself?','مبسوط؟'],
+   ['Having a good time?','مكيف؟'],
+   ['How am I doing, bro?','شلوني وياك يالخوي؟'],
+   ['Not on my level','ماكو مستوى'],
+   ['Oh, go away!','يا شيخة غوري!'],
+   ['After you, pasha!','تفضل يا باشا!'],
+   ['Am I just a shovel here?','كورك أنا هنا؟'],
+   ['What are you up to, chief?','بتعمل إيه يا هندسة؟'],
+   ['Oh, mama!','يا أمي!'],
+   ['Why go after him!','بتروحلو ليه!'],
+   ['Draw!','اسحب!'],
+   ['You\'ll make me draw!','راح تسحبني!'],
+   ['Come here, come here!','تعاله تعاله!'],
+   ['You\'ll be the end of me!','مرارتي يا جماعة!'],
+   ['What is this, what is this!','إيه ده إيه ده!'],
+   ['My heart dropped!','طاح قلبي!'],
+   ['I\'ll remember your face','تراني حافظ شكلك'],
+   ['You\'re trying that on me?','الكلام ده على بابا؟'],
+   ['Excuse me, brother?','نعم يا خويا؟'],
+   ['You look lost','شكلك ضايع'],
+   ['Serious, or joking?','صج ولا تتغشمر؟'],
+   ['Way to go, beast!','عاش يا وحش!'],
+   ['That\'s what I\'m talking about!','أهو ده الكلام!'],
+   ['You\'re no joke!','طلعت مو هين!'],
+   ['The hero has arrived!','بطل الفيلم وصل!'],
+   ['Are you with us or them?','إنت معانا ولا معاهم؟'],
+   ['I wish I understood you!','نفسي أفهمك!'],
+   ['What did I do to you?','شفيك عليّ؟'],
+   ['Didn\'t you recognise me?','ما عرفتني ولا شنو؟'],
+   ['Get back to work!','قوم شوف شغلك!'],
+   ['Why so quiet?','مالك ساكت كده؟'],
+   ['Did you feel that?','حسّيت بشي؟'],
+   ['Don\'t look at me like that','لا تطالعني جذي'],
+   ['Somebody film me!','حد يصوّرني!'],
+   ['Bring the tow truck!','هاتوا الونش!'],
+   ['Where do I put them all?','وين أحطهم كلهم؟'],
+   ['Sleep well tonight','ناموا زين الليلة'],
+   ['Pull over!','اركن على جنب!'],
+   ['Thanks for coming, bye now','نوّرت، مع السلامة'],
+   ['We hopped right over you!','نطّيناك!'],
+   ['Take a lap and come back','خذ لك لفة وتعال'],
+   ['Where are you off to?','رايح فين؟'],
+   ['Show me your best','هات آخرك'],
+   ['Somebody save me!','حد يلحقني!'],
+   ['Dream on!','تحلم إنت!'],
+   ['Where have you been all this time?','كنت فين من زمان؟'],
+   ['Couldn\'t find anyone else?','يعني ما لقيت غيري؟'],
+   ['Where\'s all that talk now?','وين هرجك الحين؟'],
+   ['That wasn\'t a war, it was a feast!','دي مش حرب، دي وليمة!'],
+   ['As if you\'re not even here','ولا كأنك موجود']);
+}catch(e){console.error('ph23',e)}})();</script>
 </body></html>

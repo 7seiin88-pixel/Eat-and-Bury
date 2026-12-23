@@ -116,7 +116,7 @@ function cleanProf(p, own, wear) {
   const sf = String(p.sfx || 'plain'); o.sfx = own('sfx-' + sf) || CAT.items['sfx-' + sf] === 0 ? sf : 'plain';
   const ai = v => clamp(v, -1, CAT.emotes + 50);
   { const src = p.auto && typeof p.auto === 'object' ? p.auto : {}; o.auto = { snd: '' }; for (const e of ['def', 'save', 'took', 'win', 'lost', 'winbig', 'tauf']) { o.auto[e] = src[e] == null ? -1 : ai(src[e]); o.auto[e + '2'] = src[e + '2'] == null ? -1 : ai(src[e + '2']); o.auto[e + '3'] = src[e + '3'] == null ? -1 : ai(src[e + '3']) } }
-  o.qp = Array.isArray(p.qp) ? p.qp.map(v => clamp(v, 0, CAT.emotes + 50)).slice(0, 80) : null;
+  o.qp = Array.isArray(p.qp) ? p.qp.map(v => clamp(v, 0, CAT.emotes + 50)).slice(0, 300) : null; /* (23 Dec, batch 106) 224 phrases now: a player may tick more than 80 quick phrases */
   o.prefs = {}; if (p.prefs && typeof p.prefs === 'object') for (const k of ['theme', 'back', 'face', 'joker', 'lang']) if (p.prefs[k] != null) { const v = short(p.prefs[k], 24); if (k === 'lang' || !wear || wear(v)) o.prefs[k] = v } // (23 Dec, team batch 11) a table, back, face or joker that costs rupees is kept only when it is his (owned, rented, or a VIP table while he is VIP), like the frame; otherwise the default
   return o;
 }
