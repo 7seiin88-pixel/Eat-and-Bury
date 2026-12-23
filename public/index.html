@@ -19502,7 +19502,7 @@ function draw(){try{const sh=document.getElementById('shop');if(!sh)return;const
     return '<button type="button" class="oc'+(got?' got':'')+'" data-o337="'+esc(id)+'"><span class="pc">'+T('20% off','خصم 20%')+'</span><div class="pv">'+x.pv+'</div><strong>'+esc(x.name)+'</strong><small>'+x.kind+'</small>'+(got?'<span class="np">✓ '+T('Yours','عندك')+'</span>':'<s>'+num(o.was[id])+'</s><span class="np"><i class="cn"></i> '+num(o.prices[id])+'</span>')+'</button>'}).join('')+'</div>';
   if(!b){b=document.createElement('div');b.className='of337';b.dir=typeof LANG!=='undefined'&&LANG==='en'?'ltr':'rtl'}
   const anchor=sh.querySelector(':scope>.rail300')||sh.querySelector(':scope>.head');if(anchor){if(anchor.nextElementSibling!==b)anchor.after(b)}else if(b.parentElement!==sh)sh.prepend(b);
-  const key=html.replace(/⏱ [\d:]+/,'');if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=html}}catch(e){try{console.error('of337',e)}catch(_){}}}
+  const key=html.replace(/⏱ [\d:]+/,'').replace(/<svg[\s\S]*?<\/svg>/g,''); /* (23 Dec) drawings left out of the comparison: the new counters' drawings differ in their text each time they are made */if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=html}}catch(e){try{console.error('of337',e)}catch(_){}}}
 try{if(typeof renderShop==='function')renderShop=(function(p){return function(){const r=p.apply(this,arguments);draw();return r}})(renderShop)}catch(e){}
 window.__of337=draw; window.__info337=info; // (16 Dec) the badges' shop draws the offers too; «مقترح لك» uses the same names and pictures
 setInterval(()=>{try{const t=document.querySelector('#shop .of337 .tm');if(!t||!t.offsetWidth)return;const e=+t.dataset.e337;if(e<=Date.now()){draw();return}const s='⏱ '+left(e);if(t.textContent!==s)t.textContent=s}catch(x){}},1000);
@@ -19550,7 +19550,7 @@ function draw(){try{const sh=document.getElementById('shop');if(!sh)return;const
   const html='<div class="nh"><b>✨ '+T('Just arrived','وصل حديثاً')+'</b><span>'+T('from every stall','من كل الدكاكين')+'</span></div><div class="nr">'+f.map(id=>{const x=window.__info337(id);return '<button type="button" class="ni" data-n339="'+esc(id)+'"><div class="pv">'+x.pv+'</div><strong>'+esc(x.name)+'</strong><small>'+x.kind+'</small></button>'}).join('')+'</div>';
   if(!b){b=document.createElement('div');b.className='nw339';b.dir=typeof LANG!=='undefined'&&LANG==='en'?'ltr':'rtl'}
   const anchor=sh.querySelector(':scope>.of337')||sh.querySelector(':scope>.rail300')||sh.querySelector(':scope>.head');if(anchor){if(anchor.nextElementSibling!==b)anchor.after(b)}else if(b.parentElement!==sh)sh.prepend(b);
-  if(b.dataset.k!==html){const sl=(b.querySelector('.nr')||{}).scrollLeft||0;b.dataset.k=html;b.innerHTML=html;if(sl)b.querySelector('.nr').scrollLeft=sl}
+  const k23=html.replace(/<svg[\s\S]*?<\/svg>/g,'');if(b.dataset.k!==k23){const sl=(b.querySelector('.nr')||{}).scrollLeft||0;b.dataset.k=k23;b.innerHTML=html;if(sl)b.querySelector('.nr').scrollLeft=sl}
   if(sh.getBoundingClientRect().height>0)f.forEach(id=>shown.add(id));dots()}catch(e){try{console.error('nw339',e)}catch(_){}}}
 function leave(){try{if(!shown.size)return;const s=seen();shown.forEach(id=>{if(!s.includes(id))s.push(id)});shown=new Set();try{localStorage.setItem(KEY,JSON.stringify(s.slice(-400)))}catch(e){}dots()}catch(e){}}
 try{if(typeof renderShop==='function')renderShop=(function(p){return function(){const r=p.apply(this,arguments);draw();return r}})(renderShop)}catch(e){}
@@ -19611,7 +19611,7 @@ function draw(){try{const sh=document.getElementById('shop');if(!sh)return;const
   const html=c.first?'<div><b>🎁 '+T('First top-up is doubled','أول شحنة دبل ×2')+'</b><small>'+T('Packs up to $9.99 give twice the rupees, once.','الباقات لين $9.99 تعطيك ضعف الروبيات، مرة وحدة.')+'</small></div>'
     :'<div><b>🔥 '+T('Exchange offer: +20% rupees','عرض الصرّاف: +20% روبيات')+'</b><small>'+T('Extra on every pack, this weekend only.','زياده على كل الباقات، هالويكند بس.')+'</small></div><span class="tm" data-e340="'+c.ends+'">⏱ '+left(c.ends)+'</span>';
   if(!b){b=document.createElement('div');b.className='cs340';b.dir=typeof LANG!=='undefined'&&LANG==='en'?'ltr':'rtl'}
-  if(grid.previousElementSibling!==b)grid.before(b);const key=html.replace(/⏱ [\d:]+/,'');if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=html}}catch(e){try{console.error('cs340',e)}catch(_){}}}
+  if(grid.previousElementSibling!==b)grid.before(b);const key=html.replace(/⏱ [\d:]+/,'').replace(/<svg[\s\S]*?<\/svg>/g,''); /* (23 Dec) drawings left out of the comparison: the new counters' drawings differ in their text each time they are made */if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=html}}catch(e){try{console.error('cs340',e)}catch(_){}}}
 try{if(typeof renderShop==='function')renderShop=(function(p){return function(){const r=p.apply(this,arguments);draw();return r}})(renderShop)}catch(e){}
 setInterval(()=>{try{const t=document.querySelector('#shop .cs340 .tm');if(!t||!t.offsetWidth)return;const e=+t.dataset.e340;if(e<=Date.now()){draw();return}const s='⏱ '+left(e);if(t.textContent!==s)t.textContent=s}catch(x){}},1000);
 window.__draw340=draw;
@@ -22512,8 +22512,10 @@ let SG=null;
 function sugg(){try{const sh=document.getElementById('shop');if(!sh)return;const of=sh.querySelector(':scope>.of337:not(.sg16)');let b=sh.querySelector(':scope>.sg16'); /* (18 Dec) the «for you» row is itself an .of337: never take it for the offers row, or it moves itself after itself forever and the page freezes */
   const info=window.__info337;const ids=(SG&&SG.ids||[]).filter(id=>!(WAL.owned||[]).includes(id));if(!of||!info||!ids.length||sh.querySelector(':scope>.bd196')){if(b)b.remove();return}
   const price=id=>{const x=THEMES.find(z=>z.id===id);return x?x.cost:(SG.prices[id]||0)};
+  /* (23 Dec) the row is redrawn only when what it shows changes (the ids, their prices, the language): a picture can differ in its text every time it is made (the new counters number their own colours), and comparing the row by its whole text then redrew it on every change of the page, which is itself a change of the page: the shop froze whenever a new counter was among the four */
+  const key=LANG+'|'+ids.map(id=>id+':'+price(id)).join(',');if(b&&b.dataset.k23===key&&b.firstChild){if(of.nextElementSibling!==b)of.after(b);return}
   const h='<div class="oh"><b>✨ '+LL('For you','مقترح لك')+'<small class="rn16">'+LL('4 new ones every day','4 أغراض جديدة كل يوم')+'</small></b></div><div class="o4">'+ids.map(id=>{const x=info(id);if(!x)return'';return '<button type="button" class="oc sgc" data-sg16="'+id+'"><div class="pv">'+x.pv+'</div><strong>'+x.name+'</strong><small>'+x.kind+'</small><span class="np"><i class="cn"></i> '+N(price(id))+'</span></button>'}).join('')+'</div>';
-  if(!b){b=document.createElement('div');b.className='sg16 of337';b.dir=LANG==='ar'?'rtl':'ltr'}if(of!==b&&of.nextElementSibling!==b)of.after(b);if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}catch(e){}}
+  if(!b){b=document.createElement('div');b.className='sg16 of337';b.dir=LANG==='ar'?'rtl':'ltr'}if(of!==b&&of.nextElementSibling!==b)of.after(b);b.dataset.k23=key;b.innerHTML=h}catch(e){}}
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-sg16]');if(!t)return;e.stopPropagation();const id=t.dataset.sg16,info=window.__info337,x=info&&info(id);if(!x)return;
   const th=THEMES.find(z=>z.id===id),cost=th?th.cost:(SG.prices[id]||0);if(!(await window.__ask16(x.name,cost)))return;
   WAL.tokens-=cost;WAL.owned.push(id);try{saveWal()}catch(err){}toast(LL('Bought: ','اشتريت: ')+x.name);try{renderShop()}catch(err){}sugg()},true);
