@@ -24468,6 +24468,8 @@ html body .g16-hd h3::before,html body #gc17 .rb::before,html body .t16-sh h3::b
 html body .g16-hd h3::after,html body #gc17 .rb::after,html body .t16-sh h3::after,html body .c16-hero h3::after{content:'';position:absolute;top:24%;bottom:-12%;left:-22px;right:-22px;z-index:-2;background:linear-gradient(180deg,#b88a32,#765218);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%,7px 50%)}
 html body #d19 .rib{font-size:22px}</style>
 
+<style id="tb23">/* (23 Dec, owner «موافق ومتأكد», batch 25) the fire button's touch area on phones: 44 across at least (the button is drawn 36 by 38). Its look does not change: this is a clear layer round it */
+@media (max-width:520px){html body #slamBtn::before{content:'';position:absolute;inset:-4px;border-radius:inherit;background:transparent}}</style>
 <script id="scr94">/* (23 Dec, team batch 94) two small helps: a locked badge tells what earns it when tapped; and the first tap on «العب أونلاين» by someone who has not seen the lesson asks once whether he wants it */
 (function(){try{
 document.addEventListener('click',e=>{try{const a=e.target.closest&&e.target.closest('#h2Page .me-ach [data-ach94]');if(!a||!a.classList.contains('lock'))return;const x=(typeof ACH!=='undefined'?ACH:[]).find(z=>z.id===a.dataset.ach94);if(!x)return;toast('🔒 '+L(x.en,x.ar)+(x.r?' · '+L('reward ','جايزته ')+(+x.r).toLocaleString('en')+' '+L('rupees','روبية'):''))}catch(x){}});
