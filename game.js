@@ -143,7 +143,11 @@ class Game {
       // (20 Dec, team review 7) a turn of his own counts only when the move was really made (the rules took it)
       const m0 = S.moves, ph0 = S.phase, played = () => { if (S.moves !== m0 || S.phase !== ph0 || S.turn !== seat) this.own[seat] = (this.own[seat] || 0) + 1 };
       if (left < LATE_MS - NET_GRACE) { if ((this.idle[seat] || 0) >= IDLE_KICK) { const r = this.act0(seat, a); played(); this.kick(seat); return r } this.good[seat] = 0 }
-      else if ((this.idle[seat] || 0) > 0 && (this.good[seat] = (this.good[seat] || 0) + 1) >= 2) { this.idle[seat] = 0; this.good[seat] = 0; this.push({ t: 'idle', s: seat, n: 0, max: IDLE_KICK, left: IDLE_KICK, back: 1 }) }
+      else if ((this.idle[seat] || 0) > 0) {
+        // (23 Dec, owner «موافق ومتأكد», batch 17) only a move the rules really took counts as one of the «two moves in time»: a card that is refused no longer gives the chances back
+        const r = this.act0(seat, a); played();
+        if ((S.moves !== m0 || S.phase !== ph0 || S.turn !== seat) && (this.good[seat] = (this.good[seat] || 0) + 1) >= 2) { this.idle[seat] = 0; this.good[seat] = 0; this.push({ t: 'idle', s: seat, n: 0, max: IDLE_KICK, left: IDLE_KICK, back: 1 }) }
+        return r }
       const r = this.act0(seat, a); played(); return r }
     return this.act0(seat, a) }
   act0(seat, a) {
