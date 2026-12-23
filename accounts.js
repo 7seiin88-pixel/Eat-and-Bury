@@ -104,7 +104,7 @@ const store = process.env.DATABASE_URL ? new PgStore(process.env.DATABASE_URL) :
 const ready = store.init().then(() => console.log('accounts:', process.env.DATABASE_URL ? 'PostgreSQL' : 'file store')).catch(e => console.error('accounts store', e));
 
 // ---------- the account ----------
-function cleanProf(p, own) {
+function cleanProf(p, own, wear) {
   p = p || {}; const o = {};
   const av = String(p.av || ''); o.av = (/^p:\d{1,2}$/.test(av) || (av.startsWith('data:image/jpeg;base64,') && av.length < 40000)) ? av : 'p:0';
   { const sc = p.soc && typeof p.soc === 'object' ? p.soc : {}; o.soc = {}; for (const k of ['tt', 'ig', 'sc', 'yt']) { const v = String(sc[k] || '').replace(/^@/, '').trim(); if (/^[A-Za-z0-9._-]{1,30}$/.test(v)) o.soc[k] = v } } // (10 Dec) «حساباتي»: the accounts a player chose to show on his card (TikTok, Instagram, Snapchat, YouTube): handles only, never links
@@ -117,9 +117,11 @@ function cleanProf(p, own) {
   const ai = v => clamp(v, -1, CAT.emotes + 50);
   { const src = p.auto && typeof p.auto === 'object' ? p.auto : {}; o.auto = { snd: '' }; for (const e of ['def', 'save', 'took', 'win', 'lost', 'winbig', 'tauf']) { o.auto[e] = src[e] == null ? -1 : ai(src[e]); o.auto[e + '2'] = src[e + '2'] == null ? -1 : ai(src[e + '2']); o.auto[e + '3'] = src[e + '3'] == null ? -1 : ai(src[e + '3']) } }
   o.qp = Array.isArray(p.qp) ? p.qp.map(v => clamp(v, 0, CAT.emotes + 50)).slice(0, 80) : null;
-  o.prefs = {}; if (p.prefs && typeof p.prefs === 'object') for (const k of ['theme', 'back', 'face', 'joker', 'lang']) if (p.prefs[k] != null) o.prefs[k] = short(p.prefs[k], 24);
+  o.prefs = {}; if (p.prefs && typeof p.prefs === 'object') for (const k of ['theme', 'back', 'face', 'joker', 'lang']) if (p.prefs[k] != null) { const v = short(p.prefs[k], 24); if (k === 'lang' || !wear || wear(v)) o.prefs[k] = v } // (23 Dec, team batch 11) a table, back, face or joker that costs rupees is kept only when it is his (owned, rented, or a VIP table while he is VIP), like the frame; otherwise the default
   return o;
 }
+// what a player may wear: anything free or unknown to the price list (the defaults), what he owns, a table he is renting, a VIP table while he is VIP
+const wearOf = a => id => (CAT.vipThemes || []).includes(id) ? isVip(a) : (!(CAT.items[id] > 0) || a.w.owned.includes(id) || !!(a.w.rent && a.w.rent[id] > Date.now()));
 function fresh(local) {
   local = local || {}; const lw = local.wal || {}, lp = local.prof || {};
   const a = { id: crypto.randomBytes(6).toString('hex'), token: '', created: Date.now(),
@@ -129,7 +131,9 @@ function fresh(local) {
   if (Array.isArray(lw.owned)) a.w.owned = [...new Set(lw.owned.filter(id => typeof id === 'string' && CAT.items[id] != null))];
   if (lp.ach && typeof lp.ach === 'object') for (const k of Object.keys(lp.ach)) if (ACH.some(x => x.id === k)) a.st.ach[k] = 1;
   const own = id => a.w.owned.includes(id) || CAT.items[id] === 0;
-  a.prof = cleanProf(lp, own);
+  // (23 Dec, team batch 68) at launch (TEST_MODE off) a new account takes only the name and the picture from the phone: a made-up guest could start with every item and the top rank. Accounts that already exist are not touched.
+  if (!TEST_MODE) { a.st = { xp: 0, games: 0, wins: 0, wars: 0, best: 0, tauf: 0, rp: 0, streak: 0, bestStreak: 0, ach: {} }; a.w.owned = []; a.prof = cleanProf({ name: lp.name, av: lp.av }, own, wearOf(a)); return a }
+  a.prof = cleanProf(lp, own, wearOf(a));
   return a;
 }
 // military ranks (rank points from ranked games: the quick game)
@@ -256,6 +260,8 @@ function checkAch(a) { const got = []; for (const x of ACH) if (!a.st.ach[x.id] 
 // Picked by the server and remembered on the account for the day, so the price the phone shows is the price the server charges.
 const OFFER_OFF = 0.2, OFFER_N = 3;
 const offerPrice = id => Math.max(10, Math.round((CAT.items[id] || 0) * (1 - OFFER_OFF) / 10) * 10);
+// (23 Dec, team batch 60/62) every table theme that is sold is in catalog.json «themes»; the match list alone left 21 themes without the VIP price and without rent
+const themeIds = () => Array.isArray(CAT.themes) ? CAT.themes : Object.keys(CAT.match || {});
 const VIP_THEME_OFF = 0.2, vipThemePrice = c => Math.max(10, Math.round(c * (1 - VIP_THEME_OFF) / 10) * 10);
 // (16 Dec, owner «اي ابنيهم» + marketing) «أجّره»: a table theme for 7 days at 20% of its price (VIP-only themes are not rented).
 // A rented theme is not «owned»: it is in a.w.rent until its day, and the phone may wear it till then.
@@ -263,10 +269,10 @@ const RENT_DAYS = 7, RENT_PART = 0.2;
 const rentPrice = c => Math.max(10, Math.round(c * RENT_PART / 10) * 10);
 const rentsOf = a => { const r = a.w.rent && typeof a.w.rent === 'object' ? a.w.rent : {}; const now = Date.now(); for (const k of Object.keys(r)) if (!(r[k] > now)) { delete r[k]; if (a.w.rentPaid) delete a.w.rentPaid[k] } return r };
 // (20 Dec, team review 12) buying a theme he is renting: the shop's price today (offer, VIP) less the rent he already paid for it
-function rentBuyPrice(a, id) { const c0 = CAT.items[id] || 0, ofr = offersOf(a); let c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (isVip(a) && !(CAT.vipThemes || []).includes(id)) c = Math.min(c, vipThemePrice(c0));
+function rentBuyPrice(a, id) { const c0 = CAT.items[id] || 0, ofr = offersOf(a); let c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (isVip(a) && themeIds().includes(id) && !(CAT.vipThemes || []).includes(id)) c = Math.min(c, vipThemePrice(c0));
   const paid = (a.w.rentPaid && a.w.rentPaid[id]) || 0; return Math.max(0, c - paid) }
 const rentBuyAll = a => { const r = rentsOf(a), o = {}; for (const id of Object.keys(r)) if (CAT.items[id] > 0 && !a.w.owned.includes(id)) o[id] = rentBuyPrice(a, id); return o };
-async function rent(a, b) { const id = String(b && b.id || ''), themes = Object.keys(CAT.match || {});
+async function rent(a, b) { const id = String(b && b.id || ''), themes = themeIds();
   if (!themes.includes(id) || !(CAT.items[id] > 0) || (CAT.vipThemes || []).includes(id) || (CAT.passOnly || []).includes(id)) return me(a, { rent: { refused: 'theme' } });
   if (a.w.owned.includes(id)) return me(a, { rent: { refused: 'owned' } });
   const c = rentPrice(isVip(a) ? vipThemePrice(CAT.items[id]) : CAT.items[id]); if (a.w.tokens < c) return me(a, { rent: { refused: 'money' } });
@@ -280,7 +286,7 @@ async function rentBuy(a, b) { const id = String(b && b.id || ''), r = rentsOf(a
   a.w.tokens -= c; a.w.owned.push(id); delete r[id]; a.w.rent = r; if (a.w.rentPaid) delete a.w.rentPaid[id]; try { require('./stats').bought(id); require('./stats').bump('spent', c) } catch (e) {}
   await store.put(a); return me(a, { rentBuy: { id, n: c } }) }
 // (16 Dec, owner + marketing) «مقترح لك»: four things a day the player does not own (not today's offers), at their price
-function suggestOf(a) { try { const d = kwDay(); if (a.w.sgDay !== d || !Array.isArray(a.w.sg)) { offersOf(a); const ofr = (a.w.of || []), vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
+function suggestOf(a) { try { const d = kwDay(); if (a.w.sgDay !== d || !Array.isArray(a.w.sg)) { offersOf(a); const ofr = (a.w.of || []), vip = CAT.vipThemes || [], themes = themeIds();
     const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !(CAT.passOnly || []).includes(id) && !a.w.owned.includes(id) && !ofr.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
     const key = id => crypto.createHash('sha1').update('sg|' + a.id + '|' + d + '|' + id).digest('hex'); a.w.sg = pool.map(id => [key(id), id]).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(0, 4).map(x => x[1]); a.w.sgDay = d }
   return { all: a.w.sg.slice(), ids: a.w.sg.filter(id => !a.w.owned.includes(id)), prices: Object.fromEntries(a.w.sg.map(id => [id, CAT.items[id]])), ends: Date.parse(d + 'T00:00:00+03:00') + 864e5 } } catch (e) { return null } }
@@ -288,7 +294,7 @@ function offersOf(a) {
   try {
     const d = kwDay(); // (16 Dec, marketing) new offers at midnight in Kuwait
     if (a.w.ofDay !== d || !Array.isArray(a.w.of)) {
-      const vip = CAT.vipThemes || [], themes = Object.keys(CAT.match || {});
+      const vip = CAT.vipThemes || [], themes = themeIds();
       const pool = Object.keys(CAT.items).filter(id => CAT.items[id] > 0 && !(CAT.passOnly || []).includes(id) && !a.w.owned.includes(id) && !vip.includes(id) && (/^(efx|sfx|hit)-/.test(id) || themes.includes(id)));
       const key = id => crypto.createHash('sha1').update(a.id + '|' + d + '|' + id).digest('hex');
       a.w.of = pool.map(id => [key(id), id]).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(0, OFFER_N).map(x => x[1]); a.w.ofDay = d;
@@ -334,7 +340,7 @@ async function sync(a, body) {
   // cards and jokers that match a theme the player owns cost less (same rule as the shop)
   const ofr = offersOf(a);
   const priceOf = id => { const c0 = CAT.items[id]; /* today's offer: 20% off, and never dearer than the theme-match price */ let c = ofr.ids.includes(id) ? Math.min(c0, ofr.prices[id]) : c0; if (!c || !CAT.match) return c;
-    /* (15 Dec, owner + marketing) VIP: 20% off every table theme that is not one of the VIP-only ones */ if (isVip(a) && Object.keys(CAT.match).includes(id) && !(CAT.vipThemes || []).includes(id)) c = Math.min(c, vipThemePrice(c0));
+    /* (15 Dec, owner + marketing) VIP: 20% off every table theme that is not one of the VIP-only ones */ if (isVip(a) && themeIds().includes(id) && !(CAT.vipThemes || []).includes(id)) c = Math.min(c, vipThemePrice(c0));
     for (const [th, m] of Object.entries(CAT.match)) { if (!m.includes(id)) continue; const vipT = (CAT.vipThemes || []).includes(th);
       if (vipT ? isVip(a) : (CAT.items[th] > 0 && a.w.owned.includes(th))) return Math.round(c * (1 - (CAT.off || 0)) / 10) * 10 }
     return c };
@@ -347,10 +353,12 @@ async function sync(a, body) {
   // other spending (gifts sent to the computer, etc.): accept only a decrease
   // the phone's balance can only lower the server's. A phone that sends cr (what it last saw of the server's credits) gets the credits it has not seen yet added back first, so a gift that arrived meanwhile is never wiped
   const claimed = clamp(wal.tokens, 0, 1e9), unseen = wal.cr != null ? Math.max(0, (a.w.cr || 0) - clamp(wal.cr, 0, a.w.cr || 0)) : 0;
-  if (wal.tokens != null && claimed + unseen < tokens) tokens = claimed + unseen;
+  // (23 Dec, team batch 61) the phone takes the price off before it asks; when a buy in this sync was refused, its balance is short by a price nothing was given for, so the server's balance stands and goes back to the phone
+  const refusedBuy = notes.some(n => n.startsWith('cant:'));
+  if (wal.tokens != null && !refusedBuy && claimed + unseen < tokens) tokens = claimed + unseen;
   try { const sp = a.w.tokens - tokens; if (sp > 0) require('./stats').bump('spent', sp) } catch (e) {}
   a.w.tokens = tokens;
-  if (body.prof) { const own = id => a.w.owned.includes(id) || CAT.items[id] === 0; const n = cleanProf({ ...a.prof, ...body.prof, prefs: { ...a.prof.prefs, ...(body.prof.prefs || {}) } }, own); a.prof = n }
+  if (body.prof) { const own = id => a.w.owned.includes(id) || CAT.items[id] === 0; const n = cleanProf({ ...a.prof, ...body.prof, prefs: { ...a.prof.prefs, ...(body.prof.prefs || {}) } }, own, wearOf(a)); a.prof = n }
   await store.put(a); return me(a, notes.length ? { refused: notes } : null);
 }
 // a game against the computer (results come from the phone, so the reward is small and capped each day)
@@ -589,7 +597,7 @@ async function http(req, res, url) {
       const id = String(body.id || ''), ref = short(body.ref, 40), lost = Math.max(0, Math.floor(+body.lost || 0)), item = short(body.item, 40); if (!/^[0-9a-f]{12}$/.test(id) || !ref || (!lost && !item)) return send(400, { err: 'bad' }); if (item && !Object.hasOwn(CAT.items, item)) return send(400, { err: 'item' }); /* (20 Dec, team review 10) only a real item */
       return lockId(id, async () => { const t = await store.byId(id); if (!t) return send(404, { err: 'nf' }); t.comp = t.comp || [];
         if (t.comp.some(c => c.ref === ref)) return send(200, { err: 'dup' });
-        let n = lost ? Math.max(100, Math.ceil(lost * 1.2)) : 0, gaveItem = false; if (item) { t.w.owned = t.w.owned || []; if (!t.w.owned.includes(item)) { t.w.owned.push(item); gaveItem = true } n += 200 }
+        let n = lost ? lost + Math.max(100, Math.ceil(lost * .2)) : 0 /* (23 Dec, team batch 77) what he lost and 20% on top, the extra never less than 100 */, gaveItem = false; if (item) { t.w.owned = t.w.owned || []; if (!t.w.owned.includes(item)) { t.w.owned.push(item); gaveItem = true } n += 200 }
         credit(t, n); t.comp.push({ ref, n, item: gaveItem ? item : '', at: Date.now(), why: short(body.why, 80) }); t.comp = t.comp.slice(-30); await store.put(t);
         try { require('./push').to(id, { kind: 'comp', title: '🎁 تعويض', body: `وصلك ${n.toLocaleString('en')} روبية تعويض${gaveItem ? ' ورجع لك غرضك' : ''}. السموحة على اللي صار` }) } catch (e) {}
         return send(200, { ok: true, n, item: gaveItem ? item : '', tokens: t.w.tokens }) }) }
