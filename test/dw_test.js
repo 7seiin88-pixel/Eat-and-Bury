@@ -7,7 +7,7 @@ const post=(u,b,t)=>fetch('http://localhost:3992'+u,{method:'POST',headers:t?{au
 const get=(u,t)=>fetch('http://localhost:3992'+u,{headers:{authorization:'Bearer '+t}}).then(r=>r.json());
 const old=(g)=>ACC.withToken(g.token,async x=>{x.created=Date.now()-10*864e5;x.st.games=20;x.w.tokens=50000;x.w.hold=[];await ACC.save(x)});
 // (23 Dec) the code sends a request now; the owner accepts it
-const joinBy=async(code,X,O,id)=>{const r=await post('/api/dw/join',{code},X.token);if(r.err!=='asked')return r;return post('/api/dw/answer',{id:r.id,who:X.me.id,yes:true},O.token)};
+const joinBy=async(code,X,O,id)=>{const r=await post('/api/dw/join',{code},X.token);if(r.err!=='asked')return r;return post('/api/dw/answer',{id:r.dw,who:X.me.id,yes:true},O.token)};
 (async()=>{await new Promise(r=>setTimeout(r,1500));const A=await post('/api/guest'),B=await post('/api/guest'),C=await post('/api/guest');
 await old(A);await old(B);await old(C);
 const d=await post('/api/dw/create',{name:'ديوانية',icon:0,color:0},A.token);const mine=await post('/api/dw/mine',{},A.token);const code=mine.list[0].code;

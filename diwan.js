@@ -56,7 +56,7 @@ async function create(a, b) {
 async function join(a, code) {
   const d = all.get(byCode.get(short(code, 8).toUpperCase())); if (!d) return { err: 'notfound' };
   if (d.members[a.id]) return { ok: true, id: d.id };
-  const r = await request(a, d.id); if (r.err) return r; return { err: 'asked', id: d.id, name: d.name };
+  const r = await request(a, d.id); if (r.err) return r; return { err: 'asked', dw: d.id, name: d.name } /* not «id»: the iPhone app before this change opens whatever answer carries an id */;
 }
 // really entering: only for the one invited by the host or a deputy (invAnswer); a request that is accepted goes through answer()
 async function enter(a, d) {
@@ -158,7 +158,7 @@ async function invAnswer(a, id, yes) {
   const v = d.inv[a.id]; delete d.inv[a.id]; d.ver++; await persist(d); if (!yes) return { ok: true };
   // (23 Dec, team) the host's or a deputy's invitation lets him in at once; an ordinary member's invitation becomes a request
   const by = d.members[v.by]; if (by && (by.role === 'owner' || by.role === 'mod')) return enter(a, d);
-  if (d.members[a.id]) return { ok: true, id: d.id }; const r = await request(a, d.id); if (r.err) return r; return { err: 'asked', id: d.id, name: d.name };
+  if (d.members[a.id]) return { ok: true, id: d.id }; const r = await request(a, d.id); if (r.err) return r; return { err: 'asked', dw: d.id, name: d.name } /* not «id»: the iPhone app before this change opens whatever answer carries an id */;
 }
 // ---------- the diwaniya ranking: games played at its tables, this week and this month (Kuwait time, the week starts on Sunday) ----------
 const KW = 3 * 3600e3;

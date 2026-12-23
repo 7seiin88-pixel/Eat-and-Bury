@@ -13,7 +13,7 @@ const members=id=>Object.keys(DW._all.get(id).members);
   const id=cr.id,code=(await post('/api/dw/mine',{},A.token)).list[0].code;
   // the code
   let r=await post('/api/dw/join',{code:'DZZZZZ'},B.token);ok(r.err==='notfound','a wrong code: notfound');
-  r=await post('/api/dw/join',{code},B.token);ok(r.err==='asked'&&r.id===id&&!r.ok,'the right code answers «asked», not ok ('+JSON.stringify(r).slice(0,60)+')');
+  r=await post('/api/dw/join',{code},B.token);ok(r.err==='asked'&&r.dw===id&&!('id' in r)&&!r.ok,'the right code answers «asked», not ok ('+JSON.stringify(r).slice(0,60)+')');
   ok(!members(id).includes(B.me.id),'he is not a member yet');
   const mb=await post('/api/dw/mine',{},B.token);ok(!(mb.list||[]).some(x=>x.id===id),'and the diwaniya is not in his list');
   let v=await post('/api/dw/view',{id},B.token);ok(v.err||!v.chat,'he cannot open it ('+(v.err||'opened')+')');
