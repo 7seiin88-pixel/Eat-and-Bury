@@ -24452,6 +24452,23 @@ html body #d19 .rib{font-size:22px}</style>
 
 <style id="tb23">/* (23 Dec, owner «موافق ومتأكد», batch 25) the fire button's touch area on phones: 44 across at least (the button is drawn 36 by 38). Its look does not change: this is a clear layer round it */
 @media (max-width:520px){html body #slamBtn::before{content:'';position:absolute;inset:-4px;border-radius:inherit;background:transparent}}</style>
+<script id="pz100">/* (23 Dec, owner «موافق ومتأكد», batch 100) against the computer only: the turn's time and the war's time stand still while the log or the «…» menu is open, and go on from the same second when it closes. Rooms and online games are never touched (the server keeps their time). The lesson keeps its own way of holding the game (tut18). */
+(function(){try{
+let held=false,tL=null,wL=null;
+const vis=id=>{const e=document.getElementById(id);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2};
+function tick(){try{
+  const game=typeof S!=='undefined'&&S&&S.players&&S.phase!=='over'&&!window.NET_ON&&document.documentElement.classList.contains('ingame');
+  const open=game&&!document.getElementById('t18')&&(vis('gameMenu')||vis('logSheet'));
+  const now=performance.now();
+  if(open&&!held){held=true;tL=turnDeadline?Math.max(0,turnDeadline-now):null;wL=S.war&&S.war.deadline?Math.max(0,S.war.deadline-now):null}
+  if(!open){held=false;return}
+  if(tL!=null&&turnDeadline)turnDeadline=now+tL;else if(turnDeadline&&tL==null)tL=Math.max(0,turnDeadline-now);/* a turn that began while it was open is held from its start */
+  if(S.war&&S.war.deadline){if(wL==null)wL=Math.max(0,S.war.deadline-now);S.war.deadline=now+wL}else wL=null;
+}catch(e){}}
+setInterval(tick,60);document.addEventListener('click',()=>setTimeout(tick,0),true);
+window.__pz100=()=>({held,tL,wL});
+}catch(e){try{console.error('pz100',e)}catch(_){}}})();
+</script>
 <script id="scr94">/* (23 Dec, team batch 94) two small helps: a locked badge tells what earns it when tapped; and the first tap on «العب أونلاين» by someone who has not seen the lesson asks once whether he wants it */
 (function(){try{
 document.addEventListener('click',e=>{try{const a=e.target.closest&&e.target.closest('#h2Page .me-ach [data-ach94]');if(!a||!a.classList.contains('lock'))return;const x=(typeof ACH!=='undefined'?ACH:[]).find(z=>z.id===a.dataset.ach94);if(!x)return;toast('🔒 '+L(x.en,x.ar)+(x.r?' · '+L('reward ','جايزته ')+(+x.r).toLocaleString('en')+' '+L('rupees','روبية'):''))}catch(x){}});
