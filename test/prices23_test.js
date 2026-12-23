@@ -14,7 +14,10 @@ const csv = t => t.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean).map(l =
   ok(rows.length === 178, `the price file has 178 rows (${rows.length})`);
   const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8'), m = page.match(/<script id="pr23">[\s\S]*?\nconst P=(\{.*?\});\n/);
   ok(!!m, 'the web has its last price step (pr23)'); const P = m ? JSON.parse(m[1]) : {};
-  ok(page.lastIndexOf('<script') === page.indexOf('<script id="pr23">'), 'and it is the last script of the page');
+  { // (23 Dec, batch 106) the phrases' script (ph23) comes after it: it adds phrases only and never reads or writes a price
+    const after = page.slice(page.indexOf('<script id="pr23">') + 10).match(/<script[^>]*>/g) || [];
+    ok(after.length <= 1 && after.every(t => t === '<script id="ph23">'), 'and it is the last script of the page that deals with prices (after it: ' + (after.join(' ') || 'nothing') + ')');
+    const ph = page.slice(page.indexOf('<script id="ph23">')); ok(!/\.cost\b|HITNUMS|THEMES|WAL\./.test(ph.slice(0, ph.indexOf('</script>'))), 'ph23 touches no price and no wallet') }
   let nc = 0, nw = 0; const wrongC = [], wrongW = [];
   for (const r of rows) { const id = r[0], nw_ = r[4]; if (id === 'ما له id') continue; if (nw_ === '') { ok(id === 'ramadan', 'the only row without a new price is ramadan'); continue }
     if (CAT.items[id] === +nw_) nc++; else wrongC.push([id, CAT.items[id], +nw_]); if (P[id] && P[id][0] === +nw_) nw++; else wrongW.push([id, P[id], +nw_]) }
