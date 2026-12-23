@@ -4,7 +4,7 @@ const post=(u,b,t)=>fetch('http://localhost:3993'+u,{method:'POST',headers:t?{au
 (async()=>{await new Promise(r=>setTimeout(r,1500));let bad=0;const ok=(c,m)=>{console.log((c?'ok - ':'FAIL - ')+m);if(!c)bad++};
 const A=await post('/api/guest'),B=await post('/api/guest');
 const d=await post('/api/dw/create',{name:'ديوانية',icon:0,color:0},A.token);const mine=await post('/api/dw/mine',{},A.token);const id=mine.list[0].id,code=mine.list[0].code;
-await post('/api/dw/join',{code},B.token);
+{const r=await post('/api/dw/join',{code},B.token);ok(r.err==='asked','(23 Dec) the code sends a request');const pr=await post('/api/dw/ping',{},A.token);ok(pr.list[0].req===1,'the owner sees one asking');await post('/api/dw/answer',{id,who:B.me.id,yes:true},A.token)}
 let p=await post('/api/dw/ping',{},A.token);ok(Array.isArray(p.list)&&p.list.length===1&&p.list[0].id===id,'ping lists my diwaniya');ok(Array.isArray(p.inv),'ping still gives invitations');
 const before=p.list[0].last;
 await post('/api/dw/chat',{id,text:'هلا'},B.token);

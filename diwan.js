@@ -51,12 +51,19 @@ async function create(a, b) {
   d.members[a.id] = { ...snap(a), role: 'owner', joined: Date.now(), seen: Date.now() };
   add(d); await persist(d); a.dw = [...myDw(a), d.id]; await ACC.save(a); return { ok: true, id: d.id };
 }
+// (23 Dec, team) the code no longer lets one in at once: it sends a request, which the host or a deputy answers.
+// The answer is { err: 'asked' } so that a client that does not know the new way never thinks it is inside.
 async function join(a, code) {
   const d = all.get(byCode.get(short(code, 8).toUpperCase())); if (!d) return { err: 'notfound' };
   if (d.members[a.id]) return { ok: true, id: d.id };
+  const r = await request(a, d.id); if (r.err) return r; return { err: 'asked', id: d.id, name: d.name };
+}
+// really entering: only for the one invited by the host or a deputy (invAnswer); a request that is accepted goes through answer()
+async function enter(a, d) {
+  if (d.members[a.id]) return { ok: true, id: d.id };
   if (myDw(a).length >= maxFor(a)) return { err: 'limit' };
   if (Object.keys(d.members).length >= MEMBERS_MAX) return { err: 'full' };
-  d.members[a.id] = { ...snap(a), role: '', joined: Date.now(), seen: Date.now() }; d.ver++; if (d.inv) delete d.inv[a.id];
+  d.members[a.id] = { ...snap(a), role: '', joined: Date.now(), seen: Date.now() }; d.ver++; if (d.inv) delete d.inv[a.id]; if (d.req) delete d.req[a.id];
   sys(d, (a.prof.name || 'لاعب') + ' دخل الديوانية'); await persist(d); a.dw = [...myDw(a), d.id]; await ACC.save(a); return { ok: true, id: d.id };
 }
 async function leave(a, id) {
@@ -148,7 +155,10 @@ async function invite(a, id, who, live) {
 const pend = a => { const out = []; for (const d of all.values()) { const v = d.inv && d.inv[a.id]; if (v && !d.members[a.id]) out.push({ id: d.id, name: d.name, icon: d.icon, by: v.n, ts: v.ts }) } return out };
 async function invAnswer(a, id, yes) {
   const d = all.get(id); if (!d || !d.inv || !d.inv[a.id]) return { err: 'notfound' };
-  delete d.inv[a.id]; d.ver++; await persist(d); if (!yes) return { ok: true }; return join(a, d.code);
+  const v = d.inv[a.id]; delete d.inv[a.id]; d.ver++; await persist(d); if (!yes) return { ok: true };
+  // (23 Dec, team) the host's or a deputy's invitation lets him in at once; an ordinary member's invitation becomes a request
+  const by = d.members[v.by]; if (by && (by.role === 'owner' || by.role === 'mod')) return enter(a, d);
+  if (d.members[a.id]) return { ok: true, id: d.id }; const r = await request(a, d.id); if (r.err) return r; return { err: 'asked', id: d.id, name: d.name };
 }
 // ---------- the diwaniya ranking: games played at its tables, this week and this month (Kuwait time, the week starts on Sunday) ----------
 const KW = 3 * 3600e3;
