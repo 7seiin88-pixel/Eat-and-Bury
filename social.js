@@ -118,12 +118,13 @@ async function http(req, res, url, body, live) {
       feedback.push({ ts: now, by: a.id, name: a.prof.name || '', kind, text: t, contact: c, ver: short(body.ver, 16), ua: short(req.headers['user-agent'], 120) }); if (feedback.length > 2000) feedback.splice(0, feedback.length - 2000);
       touch('feedback'); return send(200, { ok: true }) }
     if (act === 'report') { const id = String(body.id || ''); if (!isId(id) || id === a.id) return send(200, { err: 'nf' }); const why = REASONS.includes(body.reason) ? body.reason : 'other';
+      // (23 Dec, support, team batch 51) «احظره بعد» works on a second report inside the hour too: the block is done before the repeat is answered
+      if (body.block) { me.blocked[id] = now; delete me.friends[id]; delete R(id).friends[a.id]; touch('u:' + a.id); touch('u:' + id) }
       const recent = reports.filter(x => x.by === a.id && x.who === id && now - x.ts < 3600e3); if (recent.length) return send(200, { ok: true, dup: true });
       const ctx = { room: short(body.room, 8), where: short(body.where, 12) };
       const d = dms.get(pairKey(a.id, id)); if (d) ctx.dm = d.slice(-10).map(m => ({ from: m.f === a.id ? 'reporter' : 'reported', t: m.t, ts: m.ts }));
-      if (Array.isArray(body.chat)) ctx.chat = body.chat.slice(-10).map(x => short(x, 80));
+      if (Array.isArray(body.chat)) ctx.chat = body.chat.slice(-10).map(x => short(x, 150)); // (23 Dec, batch 50) the offender's own words: «name: line», up to 150 each
       reports.push({ by: a.id, who: id, reason: why, note: short(body.note, 300), ts: now, ctx }); if (reports.length > REPORTS_KEEP) reports.splice(0, reports.length - REPORTS_KEEP); touch('reports');
-      if (body.block) { me.blocked[id] = now; delete me.friends[id]; delete R(id).friends[a.id]; touch('u:' + a.id); touch('u:' + id) }
       console.log('REPORT', why, a.id, '->', id); return send(200, { ok: true }) }
     return send(404, { err: 'nf' });
   } catch (e) { console.error('so', e); return send(500, { err: 'server' }) }
@@ -143,6 +144,7 @@ function forget(id) { try { rec.delete(id); touch('u:' + id); for (const k of [.
   for (const [k, v] of rec) { let ch = false; for (const f of Object.keys(v || {})) { const o = v[f]; if (o && typeof o === 'object' && !Array.isArray(o) && id in o) { delete o[id]; ch = true } else if (Array.isArray(o)) { const n = o.filter(x => x !== id && !(x && (x.id === id || x.from === id))); if (n.length !== o.length) { v[f] = n; ch = true } } } if (ch) touch('u:' + k) } } catch (e) { console.error('forget', e.message) } }
 // (15 Dec) for gold notes: a player's friends, and whether either of two players blocked the other
 const friendsOf = id => Object.keys(R(id).friends || {});
+const blockedOf = id => { const r = rec.get(id); return r ? Object.keys(r.blocked || {}) : [] }; // (23 Dec, batch 52) the players he blocked: sent with /api/me so every chat on every phone hides them
 const blockedEither = (x, y) => !!(R(x).blocked[y] || R(y).blocked[x]);
 function counts() { const day = Date.now() - 864e5, wk = Date.now() - 7 * 864e5; return { feedback: feedback.length, feedback24h: feedback.filter(x => x.ts > day).length, bugs7d: feedback.filter(x => x.kind === 'bug' && x.ts > wk).length, reports: reports.length, reports24h: reports.filter(x => x.ts > day).length } }
-module.exports = { counts, friendsOf, blockedEither, forget, http, seenNow, ready, canWatch, isFriend, notify };
+module.exports = { counts, friendsOf, blockedOf, blockedEither, forget, http, seenNow, ready, canWatch, isFriend, notify };

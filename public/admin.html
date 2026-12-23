@@ -10,7 +10,7 @@ button{background:#e2bd5c;color:#2a1606;font-weight:bold}.tabs{display:flex;gap:
 <div class="tabs" id="tabs" hidden><button type="button" data-t="stats" class="on">📊 الإحصائيات</button><button type="button" data-t="feedbacks">الاقتراحات والتواصل</button><button type="button" data-t="reports">البلاغات</button><button type="button" data-t="support">🛠 تعويض وهدايا</button></div><div id="out"></div></main>
 <script>
 var key='',tab='stats',stT=0;var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
-var KIND={idea:'💡 اقتراح',bug:'🛠 مشكلة',contact:'✉️ تواصل'},WHY={cheat:'غش',abuse:'إساءة',spam:'إزعاج',name:'اسم غير لائق',other:'أخرى'};
+var KIND={idea:'💡 اقتراح',bug:'🛠 مشكلة',contact:'✉️ تواصل'},WHY={cheat:'غش',abuse:'إساءة',spam:'إزعاج',name:'اسم غير لائق',harass:'تحرش أو مضايقة',quit:'يطلع متعمد',other:'أخرى'};
 function when(t){return new Date(t).toLocaleString('ar')}
 // (20 Dec, team review 20) support: pay a player back (/api/admin/comp) and see a player's gold-note gifts (/api/admin/gifts)
 function support(){var out=document.getElementById('out');document.getElementById('tabs').hidden=false;

@@ -231,7 +231,11 @@ function onMessage2(c, { type, data = {}, rid }, past) {
       if (!r || r.quick || !r.over || !r.game) return; const m = r.members.find(x => x.sid === c.id && !x.watch && !x.away); if (!m) return;
       r.again = r.again || {}; r.again[m.sid] = 1; toRoom(r, 'room', pub(r));
       const people = r.members.filter(x => !x.watch && !x.away);
-      if (people.length && people.every(x => r.again[x.sid])) { r.again = null; if (r.game) { r.game.stop(); r.game = null; } r.started = false; r.over = 0; toRoom(r, 'room', pub(r)); startGame(r, r.lastCfg || {}); }
+      if (people.length && people.every(x => r.again[x.sid])) { r.again = null;
+        // (23 Dec, game channel, team batch 72) the watchers see each move 30 seconds late: the frames of the finished game they have not seen yet go on to the new game's queue, so they watch its end and then the new game, instead of losing the last 30 seconds
+        const og = r.game, carry = og && og.wq ? og.wq.slice() : [], last = og && og.wLast;
+        if (r.game) { r.game.stop(); r.game = null; } r.started = false; r.over = 0; r.members.forEach(x => { if (!(x.watch && carry.length)) send(clients.get(x.sid), 'room', pub(r)) }); startGame(r, r.lastCfg || {});
+        if (r.game) { if (carry.length) r.game.wq = carry.concat(r.game.wq || []); if (last && !r.game.wLast) r.game.wLast = last } }
       return; }
     case 'reopen': if (!r || r.host !== c.id) return; if (r.game) { r.game.stop(); r.game = null; } r.started = false; r.over = 0; r.again = null; return toRoom(r, 'room', pub(r));
     case 'ping': return reply({ ok: 1 }); // round 188: the game measures how long a message takes to go and come back

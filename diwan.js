@@ -206,4 +206,6 @@ async function http(req, res, url, body, live) {
 const ownedMembers = aid => { const out = new Set(); for (const d of all.values()) if (d.owner === aid) for (const id in d.members) if (id !== aid) out.add(id); return [...out] };
 // (16 Dec, the leaders' «ديوانيتي») everyone in any diwaniya I am in (me too)
 const mates = aid => { const out = new Set(); for (const d of all.values()) if (d.members[aid]) for (const id in d.members) out.add(id); return [...out] };
-module.exports = { mates, ownedMembers, http, isMember, opened, played, recent: aid => Date.now() - (seen.get(aid) || 0) < 45000, name: id => (all.get(id) || {}).name || '' };
+// (23 Dec, owner, team batch 95) the members who have been in one diwaniya with me for `ms` at least, counted from when the later of us two joined
+const matesSince = (aid, ms) => { const out = new Set(), now = Date.now(); for (const d of all.values()) { const me = d.members[aid]; if (!me) continue; for (const id in d.members) if (id !== aid && now - Math.max(me.joined || now, d.members[id].joined || now) >= ms) out.add(id) } return [...out] };
+module.exports = { matesSince, _all: all /* for the tests */, mates, ownedMembers, http, isMember, opened, played, recent: aid => Date.now() - (seen.get(aid) || 0) < 45000, name: id => (all.get(id) || {}).name || '' };

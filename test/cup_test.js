@@ -46,5 +46,12 @@ const guest = () => call('/api/guest', null, {});
   // 9 people → 5 teams (one with a computer) → a tree of 8
   CUP._t.C().all = []; T.now = t('18:00'); const W = []; for (let i = 0; i < 9; i++) W.push(await guest()); for (const g of W) await call('/api/cup/join', g.token, {}, CUP);
   T.now = t('20:46'); CUP.tick(H); const c9 = CUP._t.current(); ok(c9.size === 8 && c9.teams.length === 5 && c9.teams.some(x => x.ids.includes('cpu')), '9 people: 5 teams, the odd one with a computer, a tree of 8');
+  // (23 Dec, game channel, team batch 73) the server came back after a cut: the table is gone (H.exists says no), so it is opened again and its three minutes start from the new opening
+  T.now = t('21:30') + 1000; /* a tree of 8 starts at 21:30 */ CUP.tick(H); const m9 = CUP._t.current().bracket[0].find(m => m.room && m.win == null), old9 = m9.room;
+  H.exists = c => rooms.has(c) && !rooms.get(c).lost; rooms.get(old9).lost = true; T.now = t('21:32'); CUP.tick(H);
+  ok(m9.room && m9.room !== old9 && m9.reopened === 1 && m9.opened === T.now && rooms.has(m9.room), 'the server is back and the table is gone: it is opened again (a new table, counted as re-opened)');
+  T.now = t('21:34'); CUP.tick(H); ok(m9.win == null, 'two minutes after the re-opening nobody has lost (the three minutes count from it, not from 21:30)');
+  T.now = t('21:35') + 2000; CUP.tick(H); ok(m9.win != null, 'three minutes after the re-opening with nobody there: the match is decided');
+  delete H.exists;
   console.log(bad ? 'SOME FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
 })();
