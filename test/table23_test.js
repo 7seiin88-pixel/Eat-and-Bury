@@ -27,6 +27,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok(mix.g.idle[0] === 0, '17: a refused move between two real ones does not break the count either') }
   // ---- 19: a real cup table ----
   await wait(6000);
+  // ---- 104: the server counts the games finished against the computer ----
+  { const g = await post('/api/guest', {}); let m = await post('/api/offline', { won: true, wars: 1, best: 10, tauf: 0, guide: 1 }, g.token); ok(!(m.st.cpu > 0), '104: the guided game is not counted');
+    for (let i = 0; i < 3; i++) m = await post('/api/offline', { won: i % 2 === 0, wars: 1, best: 10, tauf: 0 }, g.token); ok(m.st.cpu === 3 && m.st.games === 4, '104: three games against the computer: cpu = 3 (the account has 4 games with the guided one)'); }
   const T = CUP._t.TEST, day = CUP.weekOf(Date.now()), t = hm => Date.parse(day + 'T' + hm + ':00+03:00');
   CUP._t.C().all = []; T.now = t('19:00');
   const P = []; for (let i = 0; i < 8; i++) { const g = await post('/api/guest', {}); await post('/api/cup/join', {}, g.token); P.push(g) }
