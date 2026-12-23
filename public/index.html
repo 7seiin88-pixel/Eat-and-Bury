@@ -20541,6 +20541,7 @@ html.cut429 body #war{translate:calc((var(--bk,1) - 1) * 50% + var(--wlx273,0px)
 @media (prefers-reduced-motion:reduce){#cut429 .m429:active{transform:none}}`;document.head.appendChild(st);
   const box=document.createElement('div');box.id='cut429';document.body.appendChild(box);
   const R=e=>e.getBoundingClientRect(),online=()=>typeof NET!=='undefined'&&NET.on,cost=()=>window.SLAM_COST||50;
+  const SHV22='<svg viewBox="0 0 24 24" class="shv22" aria-hidden="true"><rect x="8.6" y="1.6" width="6.8" height="3.4" rx="1.3" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M12 5v8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M7.2 11.5h9.6v4.2c0 2.6-2.2 4.6-4.8 6.3-2.6-1.700-4.8-3.700-4.8-6.3z" fill="#fff"/><path d="M12 13.5v5" stroke="#d23a2e" stroke-width="1.3" stroke-linecap="round"/></svg>'; /* (23 Dec, owner «موافق ومتأكد», batch 22) the cut button: a shovel on navy; its glow widens with each press; after two presses it is «نار!» in red */
   let held=null; /* after a press: {until, fire} — the buttons stay for that second whatever the game redraws */
   const lab=c=>c.r==='JK'?'':(AR_RANK[c.r]||c.r);
   function fire(){if(!held||held.fire)return;
@@ -20573,8 +20574,8 @@ html.cut429 body #war{translate:calc((var(--bk,1) - 1) * 50% + var(--wlx273,0px)
     const on=held||mine.length;
     de.classList.toggle('cut429',!!on);if(!on){box.innerHTML='';return}
     let h='';
-    if(held){h=held.fire?`<div class="m429 b429 f429">${FLAME}<b>${L('Fire!','نار!')}</b></div>`:`<div class="m429 b429" data-a="f">${SW}<b>${L('Cut','اقطع')}</b></div><div class="p429" data-a="f">${FLAME}${L('Press again = fire','اضغط ثاني = نار')}<i>${cost()}</i></div>`}
-    else{const big=nat||jk;h=`<div class="m429 b429 o17" data-c="${big.id}">${FLAME}<b>${L('Cut','اقطع')}</b><small>${big.r==='JK'?L('joker','بالجوكر'):L('with ','بالـ')+lab(big)}</small></div><div class="h17">${L('2 taps','ضغطتين')} 🔥</div>`+(nat&&jk?`<div class="m429 j429" data-c="${jk.id}"><span class="mc">${cardHTML(jk,'mini')}</span><b>${L('Joker','جوكر')}</b></div>`:'')}
+    if(held){h=held.fire?`<div class="m429 b429 f429">${FLAME}<b>${L('Fire!','نار!')}</b></div>`:`<div class="m429 b429 n22${held.jk?' jk22':''}" data-a="f">${SHV22}<b>${L('Cut','اقطع')}</b></div><div class="p429" data-a="f">${FLAME}${L('Press again = fire','اضغط ثاني = نار')}<i>${cost()}</i></div>`}
+    else{const big=nat||jk;h=`<div class="m429 b429 o17" data-c="${big.id}">${SHV22}<b>${L('Cut','اقطع')}</b><small>${big.r==='JK'?L('joker','بالجوكر'):L('with ','بالـ')+lab(big)}</small></div><div class="h17">${L('2 taps','ضغطتين')} 🔥</div>`+(nat&&jk?`<div class="m429 j429" data-c="${jk.id}"><span class="mc">${cardHTML(jk,'mini')}</span><b>${L('Joker','جوكر')}</b></div>`:'')}
     if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}place()}catch(e){try{console.error('r429',e)}catch(_){}}}
   const act=e=>{const t=e.target.closest('#cut429 [data-c],#cut429 [data-a],#cut429 [data-lj]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
     if(t.dataset.lj){const pl=document.querySelector('#actions button.pill[data-int="'+t.dataset.lj+'"]');if(pl)pl.click();return}
@@ -24510,6 +24511,25 @@ window.__kick20=function(kind){close();const out=kind==='out',d=document.createE
     close();if(k==='again')setTimeout(()=>{try{const g=document.querySelector('#home .hub145 .go');g&&g.click()}catch(x){}},150)});
   document.body.appendChild(d);if(!out)setTimeout(()=>{if(d.isConnected&&!d.classList.contains('out'))d.remove()},9000)};
 }catch(e){try{console.error('kick20',e)}catch(_){}}})();
+</script>
+<style id="cut22">/* (23 Dec, owner «موافق ومتأكد», batch 22, picture cut-button-shovel-navy) the cut button is navy with a shovel. One press: the navy glow widens. Two presses: «نار!» and a red glow that widens. The joker button beside it widens its own navy glow when pressed. Sizes and places are not changed. */
+#cut429 .b429.o17,#cut429 .b429.n22{background:radial-gradient(circle at 50% 32%,#3a5cb0 0,#1f3f8c 42%,#12285e 76%,#0a1638 100%)!important;color:#fff!important;box-shadow:0 0 0 2.5px #f2d27a,0 0 0 4px #0a1638,0 0 14px 4px rgba(46,98,235,.5),inset 0 2px 3px rgba(255,255,255,.28)!important}
+#cut429 .b429 .shv22{width:22px!important;height:22px!important;margin:0 0 1px!important}
+#cut429 .b429.n22{animation:cutN22 .45s ease-out forwards}
+#cut429 .b429.o17:active{box-shadow:0 0 0 2.5px #f2d27a,0 0 0 4px #0a1638,0 0 30px 16px rgba(46,98,235,.85),inset 0 2px 3px rgba(255,255,255,.28)!important}
+#cut429 .j429:active{box-shadow:0 0 0 2px #c9a44c,0 0 0 3px #5c3d08,0 0 30px 14px rgba(18,70,215,.95),0 0 46px 20px rgba(12,48,170,.55),inset 0 2px 3px rgba(255,255,255,.2)!important}
+#cut429 .b429.f429{animation:cutF22 .5s ease-out forwards}
+@keyframes cutN22{from{box-shadow:0 0 0 2.5px #f2d27a,0 0 0 4px #0a1638,0 0 14px 4px rgba(46,98,235,.5),inset 0 2px 3px rgba(255,255,255,.28)}to{box-shadow:0 0 0 2.5px #f2d27a,0 0 0 4px #0a1638,0 0 34px 18px rgba(46,98,235,.9),inset 0 2px 3px rgba(255,255,255,.28)}}
+@keyframes cutF22{from{box-shadow:0 0 0 2.5px #ffd35a,0 0 0 4px #7a2a08,0 0 14px 4px rgba(255,90,25,.55),inset 0 2px 3px rgba(255,255,255,.3)}to{box-shadow:0 0 0 2.5px #ffd35a,0 0 0 4px #7a2a08,0 0 40px 22px rgba(255,80,20,.9),inset 0 2px 3px rgba(255,255,255,.3)}}
+@media (prefers-reduced-motion:reduce){#cut429 .b429.n22{animation:none;box-shadow:0 0 0 2.5px #f2d27a,0 0 0 4px #0a1638,0 0 34px 18px rgba(46,98,235,.9)!important}#cut429 .b429.f429{animation:none}}
+/* sideways, where the game's own round button is used */
+html body #actions button.fire[data-int]{background:radial-gradient(circle at 50% 32%,#3a5cb0 0,#1f3f8c 42%,#12285e 76%,#0a1638 100%)!important;box-shadow:0 0 0 2.5px #f2d27a,0 0 0 4px #0a1638,0 0 14px 4px rgba(46,98,235,.5),inset 0 2px 3px rgba(255,255,255,.28)!important}
+html body #actions button.fire[data-int]:active{box-shadow:0 0 0 2.5px #f2d27a,0 0 0 4px #0a1638,0 0 30px 16px rgba(46,98,235,.85)!important}
+</style>
+<script id="cut22js">/* (batch 22) the game's own cut button (used sideways) takes the shovel too */
+(function(){try{if(typeof render!=='function')return;const SH='<rect x="8.6" y="1.6" width="6.8" height="3.4" rx="1.3" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M12 5v8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M7.2 11.5h9.6v4.2c0 2.6-2.2 4.6-4.8 6.3-2.6-1.7-4.8-3.7-4.8-6.3z" fill="#fff"/><path d="M12 13.5v5" stroke="#d23a2e" stroke-width="1.3" stroke-linecap="round"/>';
+render=(function(p){return function(){const r=p.apply(this,arguments);try{if(S&&S.war)document.querySelectorAll('#actions button.fire[data-int]').forEach(b=>{const sv=b.querySelector(':scope>svg');if(sv&&!sv.classList.contains('shv22')){sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('fill','none');sv.classList.add('shv22');sv.innerHTML=SH}})}catch(e){}return r}})(render);
+}catch(e){try{console.error('cut22js',e)}catch(_){}}})();
 </script>
 <script id="scr94">/* (23 Dec, team batch 94) two small helps: a locked badge tells what earns it when tapped; and the first tap on «العب أونلاين» by someone who has not seen the lesson asks once whether he wants it */
 (function(){try{
