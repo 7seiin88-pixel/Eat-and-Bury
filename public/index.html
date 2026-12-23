@@ -1249,7 +1249,7 @@ function renderSetup(){
   f.innerHTML=`<div class="hello">${L('Welcome','حيّاكم')}</div><h2>Eat &amp; Bury</h2>
     <p>${L('Win wars for 10s, faces, aces and jokers, then bury them under low cards so nobody takes them back.','اربح الحروب على العشره والولد والبنت والشايب والأكه والجوكر، وادفنها تحت الأوراق الصغيرة عشان محد ياخذها منك.')}</p>
     <div class="fieldset"><div class="label">${window.EBI?EBI.lab('globe'):''}${L('Language','اللغة')}</div>${seg('lang',[['ar','العربية','العربية'],['en','English','English']],LANG)}</div>
-    <div class="fieldset"><div class="label">${L('Players','اللاعبين')}</div>${seg('mode',[['2v2','2 vs 2','2 ضد 2'],['3v3','3 vs 3','3 ضد 3'],['solo','Everyone alone (4)','كل واحد بروحه (4)'],['1v1','1 vs 1','1 ضد 1']],c.mode)}</div>
+    <div class="fieldset"><div class="label">${L('Players','اللاعبين')}</div>${seg('mode',[['2v2','2 vs 2','2 ضد 2'],['3v3','3 vs 3','3 ضد 3'],['solo','Everyone alone (4)','كل واحد بروحه (4)']].concat(window.NET_ON?[['1v1','1 vs 1','1 ضد 1']]:[])/* (23 Dec, owner «موافق ومتأكد», batch 101) «1 ضد 1» is not offered against the computer; a room of two still starts 1v1 (its form is never shown) */,c.mode==='1v1'&&!window.NET_ON?'2v2':c.mode)}</div>
     <div class="fieldset"><div class="label">${L('Decks','عدد الجناجف')}</div>${seg('decks',[[2,'2','2'],[3,'3','3'],[4,'4 (quick)','4 (سريعة)'],[8,'8','8'],[10,'10','10'],[12,'12 (full)','12 (كاملة)']],[2,3,4,8,10,12].includes(+c.decks)?c.decks:4)}</div>
     <div class="fieldset"><div class="label">${L('Computer players','مستوى الكمبيوتر')}</div>${seg('level',[['easy','Easy','سهل'],['normal','Normal','عادي'],['hard','Hard','صعب'],['pro','Pro','محترف'],['legend','Legendary','أسطوري']],c.level||'normal')}</div>
     <div class="fieldset"><div class="label">${L('Intercept timer','وقت القطع')}</div>${seg('timer',[[2,'2 s','2 ث'],[3,'3 s','3 ث'],[5,'5 s','5 ث'],[8,'8 s','8 ث']],c.timer||2)}</div>
@@ -1594,7 +1594,7 @@ function netAsk(type,data){return new Promise(res=>{const rid=++NET.rid;NET.wait
   if(ws&&ws.readyState===0){ws.addEventListener('open',go,{once:true});ws.addEventListener('close',fail,{once:true});setTimeout(fail,10000);return}
   fail()})}
 const on=(t,f)=>NET.handlers[t]=f;
-function netReset(){sessClear();NET.on=false;NET.host=false;NET.room=null;NET.members=[];window.NET_ON=false;voiceStop();document.documentElement.classList.remove('online','online-guest');try{NET.ws&&NET.ws.close()}catch(e){}NET.ws=null}
+function netReset(){sessClear();window.__mode101=null;NET.on=false;NET.host=false;NET.room=null;NET.members=[];window.NET_ON=false;voiceStop();document.documentElement.classList.remove('online','online-guest');try{NET.ws&&NET.ws.close()}catch(e){}NET.ws=null}
 // ---------- Staying in the room when you leave the page for a moment ----------
 const SESS='eb-net';
 function sessSave(tk){try{const o=JSON.parse(localStorage.getItem(SESS)||'{}');localStorage.setItem(SESS,JSON.stringify({...o,code:NET.room,host:NET.host,t:Date.now(),...(tk?{token:tk}:{})}))}catch(e){}}
@@ -8644,7 +8644,7 @@ document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='setupForm')r
 })();
 // old saved settings (e.g. 6 decks or 3 decks, removed since) left no option ticked, so the game started with 0 decks and ended at once
 (function(){
-const fix=c=>{c=Object.assign({},c||{});if(![2,4,8,10,12].includes(+c.decks))c.decks=4;if(![2,3,5,8].includes(+c.timer))c.timer=3;if(!['solo','2v2','3v3','1v1'].includes(c.mode))c.mode='2v2';c.level='legend';/* (19 Dec, owner) every computer is the legend, no levels */return c};
+const fix=c=>{c=Object.assign({},c||{});if(![2,4,8,10,12].includes(+c.decks))c.decks=4;if(![2,3,5,8].includes(+c.timer))c.timer=3;if(!['solo','2v2','3v3','1v1'].includes(c.mode))c.mode='2v2';const net101=!!window.NET_ON;if(net101&&window.__mode101)c.mode=window.__mode101;/* the room's own size decides, not a button of the form */if(c.mode==='1v1'&&!net101)c.mode='2v2';/* (batch 101) against the computer 1v1 is gone: an old saved setting becomes 2v2 */c.level='legend';/* (19 Dec, owner) every computer is the legend, no levels */return c};
 newGame=(function(p){return function(cfg){return p.call(this,fix(cfg))}})(newGame);
 try{const raw=localStorage.getItem('eb-cfg');if(raw){const c=JSON.parse(raw),f=fix(c);if(JSON.stringify(c)!==JSON.stringify(f))localStorage.setItem('eb-cfg',JSON.stringify(f))}}catch(e){}
 const tick=()=>{const f=document.getElementById('setupForm');if(!f)return;['mode','decks','timer','level'].forEach(n=>{const r=[...f.querySelectorAll(`input[name="${n}"]`)];if(r.length&&!r.some(x=>x.checked))r[0].checked=true})};
@@ -15625,7 +15625,7 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
 let _startT=0;
 window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lbStart');if(!b)return;if(typeof NET==='undefined'||!NET.on||NET.quick||!(NET.host===true||NET.host===NET.me))return;e.preventDefault();e.stopPropagation();if(Date.now()-_startT<2500)return;_startT=Date.now();
   try{const G=gcfg167(),hum=NET.members.filter(m=>!m.watch).length,mode=NET.size===2?'1v1':(NET.size===6||hum>4)?'3v3':(G.solo==='on'?'solo':'2v2');const su=document.getElementById('setup');renderSetup();su.hidden=true;const f=document.getElementById('setupForm');
-    const pick=(n,v)=>{f.querySelectorAll('input[name="'+n+'"]').forEach(i=>{i.checked=i.value===String(v)})};pick('mode',mode);pick('decks',G.decks);pick('timer',G.timer);pick('hints',G.hints);pick('fx',G.fx);
+    const pick=(n,v)=>{f.querySelectorAll('input[name="'+n+'"]').forEach(i=>{i.checked=i.value===String(v)})};window.__mode101=mode;pick('mode',mode);pick('decks',G.decks);pick('timer',G.timer);pick('hints',G.hints);pick('fx',G.fx);
     b.textContent=T('Starting…','جاري البدء…');if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
     setTimeout(()=>{try{const su2=document.getElementById('setup');if(su2&&!su2.hidden&&NET.on&&!(typeof S!=='undefined'&&S)){su2.hidden=true;document.getElementById('lobby').hidden=false}}catch(x){}},400)}catch(x){console.error(x)}},true);
 window.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-kick167]');if(!b)return;e.preventDefault();e.stopPropagation();try{const ok=typeof ebAsk==='function'?await ebAsk(T('Remove '+b.dataset.nm+' from the room?','تطلّع '+b.dataset.nm+' من الغرفة؟'),T('Remove','طلّعه'),T('Cancel','لا')):confirm('?');if(ok)netSend('rkick',{sid:b.dataset.kick167})}catch(x){}},true);
