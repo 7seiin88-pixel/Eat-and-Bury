@@ -23413,7 +23413,8 @@ const foe=()=>{try{const me=S.players[0].team;for(let i=1;i<S.players.length;i++
 /* the game stands still: its timers wait, my clock does not run */
 let FZ=false,Q=[],tick=null;
 try{const L0=later;later=function(fn,ms){if(FZ){Q.push([fn,ms]);return}return L0.apply(this,arguments)}}catch(e){}
-function freeze(on){FZ=on;clearInterval(tick);if(on){tick=setInterval(()=>{try{if(typeof turnDeadline!=='undefined'&&turnDeadline)turnDeadline=performance.now()+TURN_MS;if(S&&S.war&&S.war.deadline)S.war.deadline=Date.now()+8000}catch(e){}},200)}else{const q=Q;Q=[];q.forEach(([f,ms])=>{try{later(f,ms)}catch(e){}})}}
+let WLEFT=null;
+function freeze(on){FZ=on;clearInterval(tick);if(on){tick=setInterval(()=>{try{if(typeof turnDeadline!=='undefined'&&turnDeadline)turnDeadline=performance.now()+TURN_MS;if(S&&S.war&&S.war.deadline)S.war.deadline=performance.now()+60000/* (23 Dec, batch 23) the war's clock reads performance.now, so this does too (it was Date.now) */}catch(e){}},200)}else{const q=Q;Q=[];q.forEach(([f,ms])=>{try{later(f,ms)}catch(e){}})}}
 /* the lesson's own table: real cards placed for each example (the game is dealt again when the lesson ends) */
 const CD=(id,r,s)=>({id,r,s});
 function setup(kind){try{if(!S||!S.players)return;const me=S.players[0],f=foe(),n=S.players.length,pt=(()=>{for(let i=1;i<n;i++)if(S.players[i].team===me.team)return i;return -1})();
@@ -23422,7 +23423,7 @@ function setup(kind){try{if(!S||!S.players)return;const me=S.players[0],f=foe(),
   S.ground=[CD(9201,'7','♦'),CD(9202,'3','♣'),CD(9203,'Q','♥')];
   S.players.forEach((p,i)=>{p.pile=i===0?[CD(9300,'8','♥')]:i===f?[CD(9301,'K','♠'),CD(9302,'2','♦'),CD(9303,'9','♣')]:i===pt?[CD(9311,'4','♦')]:[CD(9320+i,'2','♠')]});
   if(kind==='war'||kind==='warjk'){if(kind==='warjk')me.hand=me.hand.filter(c=>c.r!=='5');S.ground=[CD(9202,'3','♣'),CD(9203,'Q','♥')];
-    S.war={rank:'5',orig:f,leader:f,pot:[CD(9401,'5','♦')],targets:[CD(9402,'5','♠')],victims:[],fromGround:[CD(9402,'5','♠')],fromPiles:[],deadline:Date.now()+60000};S.phase='war'}
+    S.war={rank:'5',orig:f,leader:f,pot:[CD(9401,'5','♦')],targets:[CD(9402,'5','♠')],victims:[],fromGround:[CD(9402,'5','♠')],fromPiles:[],deadline:performance.now()+60000};S.phase='war'}
   else{S.war=null;S.phase='choose'}
   render()}catch(e){try{console.error('tut18 setup',e)}catch(_){}}}
 const cardOf=k=>{if(k[0]==='g')return one('#ground [data-r="'+k.slice(1)+'"]')||groundCards()[0];const id={h7:9101,h9:9102,h5:9104,hj:9105}[k];return one('.hand [data-card="'+id+'"]')||handCards()[0]};
@@ -23487,9 +23488,9 @@ function paint(s,ss){if(!root)return;
   play(s)}
 let SNAP=null;/* (19 Dec, tester r140) the lesson opened over a game in progress: that game is kept and comes back after it, not dealt again */
 function end(){clr();clearTimeout(autoT);if(root){root.remove();root=null}try{const m=document.getElementById('gameMenu');if(m)m.hidden=true}catch(e){}
-  if(SNAP){const sn=SNAP;SNAP=null;try{localStorage.setItem('eb-tut18','1');localStorage.setItem('eb-tut','1')}catch(e){}try{S=JSON.parse(sn)}catch(e){}freeze(false);try{render()}catch(e){}return}
+  if(SNAP){const sn=SNAP;SNAP=null;try{localStorage.setItem('eb-tut18','1');localStorage.setItem('eb-tut','1')}catch(e){}try{S=JSON.parse(sn)}catch(e){}freeze(false);try{if(S&&S.war&&WLEFT!=null&&!window.NET_ON)S.war.deadline=performance.now()+WLEFT;WLEFT=null}catch(e){}try{render()}catch(e){}return}
   freeze(false);try{localStorage.setItem('eb-tut18','1');localStorage.setItem('eb-tut','1')}catch(e){}/* (19 Dec) both keys: the old auto-open must not bring it back */ /* the practice table goes; a fresh game is dealt */try{if(typeof S!=='undefined'&&S&&S.cfg&&!window.NET_ON)newGame(Object.assign({},S.cfg))}catch(e){}}
-function start(){if(typeof S==='undefined'||!S||!S.players){return false}if(root&&root.isConnected)return true;/* (19 Dec, team review) never two lessons at once */SNAP=null;if(!window.__t18prac){try{SNAP=JSON.stringify(S)}catch(e){SNAP=null}}window.__t18prac=false;k=0;freeze(true);root=document.createElement('div');root.id='t18';document.body.appendChild(root);
+function start(){if(typeof S==='undefined'||!S||!S.players){return false}if(root&&root.isConnected)return true;/* (19 Dec, team review) never two lessons at once */SNAP=null;WLEFT=null;if(!window.__t18prac){try{/* (23 Dec, owner «موافق ومتأكد», batch 23) the lesson opened in the middle of a war: what is left of the war's time is kept, and given back when the lesson closes */if(S.war&&S.war.deadline&&!window.NET_ON)WLEFT=Math.max(0,S.war.deadline-performance.now());SNAP=JSON.stringify(S)}catch(e){SNAP=null}}window.__t18prac=false;k=0;freeze(true);root=document.createElement('div');root.id='t18';document.body.appendChild(root);
   root.addEventListener('click',e=>{const b=e.target.closest('[data-t18]');if(!b)return;e.stopPropagation();if(b.dataset.t18==='n'){k++;draw()}else if(b.dataset.t18==='b'){k=Math.max(0,k-1);draw()}else end()},true);draw();return true}
 addEventListener('resize',()=>{if(root)setTimeout(draw,200)});
 window.tut18={start,end,go:i=>{k=i;draw()},auto:ms=>{const n=()=>{if(!root)return;if(k>=STEPS().length-1){autoT=setTimeout(end,ms);return}k++;draw();autoT=setTimeout(n,ms)};autoT=setTimeout(n,ms)}};
@@ -23501,6 +23502,7 @@ function whenReady(fn,n){n=n||0;if(ready())return setTimeout(fn,500);if(n>60)ret
 const old=window.openTutorial;
 window.openTutorial=function(){try{if(window.NET_ON||(typeof NET!=='undefined'&&NET.on))return old&&old.apply(this,arguments);if(inGame()){whenReady(()=>window.tut18&&tut18.start());return}practice()}catch(e){old&&old.apply(this,arguments)}};
 function practice(){try{let cfg={mode:'2v2',decks:4,timer:3,level:'pro',hints:false};try{const c=JSON.parse(localStorage.getItem('eb-cfg')||'null');if(c&&c.mode)cfg=Object.assign(cfg,c,{mode:(c.mode==='3v3'?'3v3':'2v2')})}catch(e){}
+  cfg.level='legend';/* (23 Dec, owner «موافق ومتأكد», batch 21) the lesson's game plays against the legend computer, like every other computer game */
   const h=document.getElementById('home');if(h)h.hidden=true;const st=document.getElementById('setup');if(st)st.hidden=true;newGame(cfg);window.__t18prac=true;whenReady(()=>window.tut18&&tut18.start())}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#h2Page .how157');if(!b)return;e.preventDefault();e.stopImmediatePropagation();practice()},true);
 /* the score pill: its middle on the top buttons' middle (it sat 7 to 11px lower) */
