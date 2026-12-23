@@ -12202,7 +12202,7 @@ const LISTS=()=>{const g=n=>{try{return eval(n)}catch(e){return null}};return [g
 function costOf(id){try{for(const L0 of LISTS()){const x=L0.find(z=>z.id===id);if(x)return +x.cost||0}}catch(e){}return 1}
 function nm(id,pre){try{for(const L0 of LISTS()){const x=L0.find(z=>z.id===id);if(x)return (typeof L==='function'?L(x.en||x.id,x.ar||x.en||x.id):x.ar)||id}}catch(e){}return id}
 const kit=()=>{const P=typeof MYPROF!=='undefined'?MYPROF:{},it=[];const add=(pre,id)=>{if(id&&id!=='none'&&id!=='classic'&&id!=='plain'&&costOf(id)>0)it.push({id:pre+id,n:nm(id)})};
-  try{add('',WAL.theme);add('',WAL.back);add('',WAL.face);add('',WAL.joker);add('hit-',WAL.hit);add('efx-',P.efx);add('sfx-',P.sfx);add('bub-',P.bub)}catch(e){}return it};
+  try{/* (23 Dec, team) a challenge room is not a shop theme: only a theme of the THEMES list is counted */if(THEMES.some(z=>z.id===WAL.theme))add('',WAL.theme);add('',WAL.back);add('',WAL.face);add('',WAL.joker);add('hit-',WAL.hit);add('efx-',P.efx);add('sfx-',P.sfx);add('bub-',P.bub)}catch(e){}return it};
 let was=false;setInterval(()=>{try{const h=document.getElementById('home'),g=typeof S!=='undefined'&&!!S&&!!S.players&&S.phase!=='over'&&!(h&&!h.hidden);if(g&&!was)post({ev:'kit',items:kit()});was=g}catch(e){}},2000); // once each time a game begins
 if(typeof useSlam==='function')useSlam=(function(p){return function(){try{if(typeof slamArmed!=='undefined'&&slamArmed){const P=typeof MYPROF!=='undefined'?MYPROF:{};const id=P.sfx||'plain';post({ev:'fire',item:'sfx-'+id,n:nm(id)})}}catch(e){}return p.apply(this,arguments)}})(useSlam);
 })();
