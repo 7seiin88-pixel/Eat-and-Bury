@@ -20262,7 +20262,7 @@ window.__FELT='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQ
       const sv = n.querySelector('svg'); if (sv) { sv.setAttribute('viewBox', '0 0 24 24'); sv.innerHTML = icon }
       m.parentElement.appendChild(n); return n };
     const left = ['#exitBtn', '#soundBtn', '#musicBtn'].map(q => document.querySelector(q)), right = [m];
-    if (o.big) { left.push(mk('شرح', HELP, 'mk2')); right.push(mk('السجل', LOG, 'mk1')) }
+    if (o.big) { right.push(mk('السجل', LOG, 'mk1')) } /* (23 Dec, owner «موافق ومتأكد», batch 98) «شرح» is gone from the iPad table: «شلون ألعب؟» stays inside «…» */
     // the menu button's look comes from rules on its own id: the copies take it from its computed style (owner, 3 Dec: their colour differed)
     if (o.big) { const c = getComputedStyle(m); ['mk1', 'mk2'].forEach(id => { const n = document.getElementById(id); if (n) ['background-image', 'background-color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style', 'border-radius', 'box-shadow', 'color', 'opacity', 'filter'].forEach(k => set(n, k, c.getPropertyValue(k))) }) }
     left.forEach((e, i) => e && put(e, o.m + i * (o.w + o.g)));
@@ -24295,25 +24295,7 @@ const listOf=n=>{try{return n==='FACES_STYLES'?(typeof FACES_STYLES!=='undefined
 function join(){try{if(typeof WAL==='undefined'||!WAL.owned)return;for(const [own,list,item] of OWN){const L=listOf(list);if(L&&WAL.owned.includes(own)&&!L.some(x=>x.id===item.id))L.push(item)}}catch(e){}}
 if(typeof setInterval!=='undefined'){join();let jk='';setInterval(()=>{const k=typeof WAL!=='undefined'&&WAL.owned?String(WAL.owned.length):'';if(k&&k!==jk){jk=k;join()}},3000)}
 })();</script>
-<script id="tb19js">/* (19 Dec, owner: «طاولة الويب نفس التطبيق») the phone table's top bar as the app's: «?» (the lesson) after the music button, where there is room before the top player */
-(function(){const H=document.documentElement,R=e=>e.getBoundingClientRect();
-const st=document.createElement('style');st.textContent='#help19{position:fixed!important;margin:0!important;z-index:30;pointer-events:auto!important}#help19 svg{width:22px;height:22px}';document.head.appendChild(st);
-function tick(){try{const tb=document.querySelector('#app>.topbar'),mu=document.getElementById('musicBtn'),lg=document.getElementById('logBtn');
-  /* (20 Dec, team review 33) the «?» stands in the page itself (fixed), on the upright phone after the music button, sideways under the side column's buttons; an iPad upright has its own «?» (mk2) */
-  const land=H.classList.contains('land205'),own=document.getElementById('mk2'),hasOwn=!!own&&R(own).width>0;
-  const on=H.classList.contains('ingame')&&H.classList.contains('t379')&&!hasOwn&&mu&&R(mu).width>0;
-  let hb=document.getElementById('help19');
-  if(!on){if(hb)hb.style.display='none';key='';return}
-  const m=R(mu),l=lg&&R(lg).width>0?R(lg):null,av=document.querySelector('.seat[data-seat="2"] .avatar,.seat[data-seat="2"] .av,[data-seat="2"] .tilewrap'),a=av?R(av):null;
-  const k=[innerWidth,innerHeight,land,m.left|0,m.top|0,m.width|0,l?l.top|0:0,a?a.left|0:0].join();if(k===key&&hb&&hb.isConnected)return;key=k;   // (team review 34) nothing moved: nothing to measure
-  if(!hb){hb=document.createElement('button');hb.id='help19';hb.className='gbtn';hb.type='button';hb.setAttribute('aria-label','Help');hb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.3-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="#fff"/></svg>';document.body.appendChild(hb);hb.addEventListener('click',e=>{e.stopPropagation();try{window.openTutorial&&window.openTutorial()}catch(x){}})}
-  else if(hb.parentElement!==document.body)document.body.appendChild(hb);
-  const sz=m.width;let x,y,show=true;
-  if(land){const step=l?(l.top-m.top):sz*1.2;if(l&&step>sz*1.9){x=m.left;y=m.top+step/2}else{const last=l||m;x=last.left;y=last.top+(l?step:sz*1.2);show=y+sz<=innerHeight-4}}
-  else{x=m.right+4;y=m.top;const lim=a?a.left-4:(innerWidth/2-40);show=x+sz<=lim}
-  hb.style.display=show?'flex':'none';hb.style.left=x+'px';hb.style.top=y+'px';hb.style.width=sz+'px';hb.style.height=sz+'px';
- }catch(e){}}
-let key='';setInterval(tick,1500);addEventListener('resize',()=>{key='';tick()});window.__tb19=tick})();</script>
+<!-- (23 Dec, owner «موافق ومتأكد», batch 98) the «?» on the table (script tb19js, #help19) was taken out: the lesson opens from «…» only -->
 <script id="nd18js">/* (18 Dec, owner: «النقطه الحمرا … حق اي شي يديد يصير في كل قوايم الالعاب») a red dot on the bar's الديوانيات: new words in a diwaniya of mine, an invitation, someone asking to join. الأوائل (dot26), المتجر (dot339), the friends, the public chat, the table's and the room's chats keep their own */
 (function(){const st=document.createElement('style');st.id='nd18st';st.textContent='.h2-tabs button[data-tab],.h2-tabs button[data-hm=souq]{position:relative}.h2-tabs .nd18{position:absolute!important;top:6px!important;left:50%!important;right:auto!important;margin:0 0 0 7px!important;width:10px!important;height:10px!important;min-width:0!important;padding:0!important;border-radius:50%!important;background:#eb2930!important;box-shadow:0 0 0 2px #1b0f0c!important;pointer-events:none;font-size:0!important;transform:none!important}';document.head.appendChild(st);
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
