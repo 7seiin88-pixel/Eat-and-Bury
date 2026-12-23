@@ -39,6 +39,13 @@ const set = (g, f) => ACC.withToken(g.token, async x => { f(x); await ACC.save(x
   ok(r.note && r.note.rent && r.note.rent.n === vp, `62: VIP rents «goldpal» for ${vp}`);
   r = await call('/api/rent', q.token, { id: CAT.vipThemes[0] }); ok(r.note.rent.refused === 'theme', '62: a VIP-only theme is still not rented');
   r = await call('/api/rent', q.token, { id: 'frost30' }); ok(r.note.rent.refused === 'theme', '62: a season prize is still not rented');
+  // (23 Dec, team) every season table: never rented, never bought out of a rent, never bought through a sync
+  for (const id of ['kashta', 'summer', 'wasm']) { r = await call('/api/rent', q.token, { id }); ok(r.note.rent.refused === 'theme', `season table «${id}» is not rented`) }
+  await set(q, x => { x.w.rent = { ...(x.w.rent || {}), kashta: Date.now() + 86400000 }; x.w.tokens = 90000 }); r = await call('/api/rentbuy', q.token, { id: 'kashta' });
+  ok(r.note && r.note.rentBuy && r.note.rentBuy.refused === 'nosale' && !r.wal.owned.includes('kashta'), 'a season table is not bought out of a rent, even when a rent is on the account');
+  await set(q, x => { const t = { ...(x.w.rent || {}) }; delete t.kashta; x.w.rent = t });
+  r = await call('/api/sync', q.token, { wal: { owned: ['kashta', 'bks1winter'], tokens: 1 } }); ok(!r.wal.owned.includes('kashta') && !r.wal.owned.includes('bks1winter'), 'a season item is not bought through a sync');
+  ok(CAT.items.bks1winter === 1800 && CAT.items.bks2kashta === 1800 && CAT.items.bks3summer === 1800 && CAT.items.bks4autumn === 1800, 'the season backs are valued at 1,800');
   // 11: what is worn must be his
   const w = await guest(); await set(w, x => { x.w.tokens = 0 });
   r = await call('/api/sync', w.token, { wal: { owned: [] }, prof: { prefs: { theme: 'diamhall', back: 'bkpin', face: 'pkroyal', joker: 'jmedal', lang: 'en' } } });

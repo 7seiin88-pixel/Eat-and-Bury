@@ -68,12 +68,15 @@ function draw(c) {
   for (let r = 1; r < c.nRounds; r++) c.bracket.push([...Array(size / 2 ** (r + 1))].map((_, i) => ({ i, a: null, b: null, win: null, room: null, here: {}, why: '' })));
   c.state = 'drawn';
 }
+const NONE = -1; // (batch 103) «no team» in a slot of the tree or as a match's winner
 const teamOf = (c, aid) => c.teams.find(t => t.ids.includes(aid));
 function advance(c, r, m) {
   if (m.win == null) return;
   if (r + 1 < c.nRounds) { const nx = c.bracket[r + 1][m.i >> 1]; if (m.i % 2 === 0) nx.a = m.win; else nx.b = m.win; return }
   // the final
-  c.champ = m.win; c.second = m.win === m.a ? m.b : m.a; c.state = 'done'; c.doneAt = NOW();
+  // (batch 103) a final with no team: no champion, no second, no prizes; a final with one team: a champion and no second
+  const other = m.win === m.a ? m.b : m.a;
+  c.champ = m.win === NONE ? null : m.win; c.second = m.win === NONE || other === NONE ? null : other; c.state = 'done'; c.doneAt = NOW();
   const until = c.close + 7 * 864e5;
   for (const [team, place] of [[c.champ, 1], [c.second, 2]]) { const t = c.teams[team]; if (!t) continue; for (const id of t.ids) if (id !== 'cpu') prize(id, place, until) }
 }
@@ -90,6 +93,9 @@ function tick(hooks) {
     if (c.state === 'drawn') for (const t of c.teams) for (const id of t.ids) { const mate = t.ids.find(x => x !== id); tell([id], '🤝 شريكك بالبطولة', mate === 'cpu' ? 'تلعب مع الكمبيوتر. افتح البطولة وشوف مباراتك.' : 'انقرنت مع شريكك. افتح البطولة وشوف مباراتك.') }
     else if (c.state === 'off') tell(c.players.map(p => p.id), '🏆 كأس الأسبوع', 'ما كمل العدد هالأسبوع. نشوفك الخميس الجاي!') }
   if (c.state === 'drawn' || c.state === 'live') {
+    // (batch 103) «no team» slots are settled at once, whatever the hour: the team waiting for them goes on without waiting for the round
+    const settle = () => { for (let r = 1; r < c.nRounds && c.state !== 'done'; r++) for (const m of c.bracket[r]) { if (m.win != null || m.a == null || m.b == null || (m.a !== NONE && m.b !== NONE)) continue; if (m.a === NONE && m.b === NONE) { m.win = NONE; m.why = 'both' } else { m.win = m.a === NONE ? m.b : m.a; m.why = 'bye' } advance(c, r, m); ch = true } };
+    settle();
     for (let r = 0; r < c.nRounds; r++) {
       if (now >= c.rounds[r] - 5 * 60e3 && now < c.rounds[r]) for (const m of c.bracket[r]) if (!m.told5 && m.a != null && m.b != null && m.a >= 0 && m.b >= 0) { m.told5 = 1; ch = true; tell([...c.teams[m.a].ids, ...c.teams[m.b].ids], '⏰ مباراتك بعد 5 دقايق', 'جهّز نفسك وافتح البطولة.') }
       if (now < c.rounds[r]) break;
@@ -98,6 +104,8 @@ function tick(hooks) {
         // a bye: the other team goes on at once
         if (r === 0 && (m.a == null || m.b == null)) { m.win = m.a != null ? m.a : m.b; m.why = 'bye'; advance(c, r, m); ch = true; continue }
         if (m.a == null || m.b == null) continue; // still waiting for the round before
+        // (batch 103) a slot that holds «no team»: the other side goes on at once; two of them, and this match too has no team
+        if (m.a === NONE || m.b === NONE) { if (m.a === NONE && m.b === NONE) { m.win = NONE; m.why = 'both' } else { m.win = m.a === NONE ? m.b : m.a; m.why = 'bye' } advance(c, r, m); ch = true; continue }
         if (c.state === 'drawn') { c.state = 'live'; ch = true }
         const seats = [...c.teams[m.a].ids.map((id, k) => ({ aid: id, seat: k * 2 })), ...c.teams[m.b].ids.map((id, k) => ({ aid: id, seat: k * 2 + 1 }))];
         if (!m.room && H) { m.room = H.open({ cup: c.id, r, i: m.i }, seats); m.opened = now; ch = true; tell(seats.map(s => s.aid), '⚔️ مباراتك بدت!', 'عندك 3 دقايق تقعد. بعدها القيم يبدا، والفريق اللي ما حضر منه أحد يخسر.') }
@@ -108,13 +116,14 @@ function tick(hooks) {
           const here = H.present(m.room), aHere = c.teams[m.a].ids.some(id => here.has(id)), bHere = c.teams[m.b].ids.some(id => here.has(id));
           const all = seats.filter(s => s.aid !== 'cpu').every(s => here.has(s.aid));
           if (all) { H.start(m.room); ch = true }
-          else if (now - (m.reopened ? m.opened : c.rounds[r]) >= CHECKIN) {
+          else if (now - (m.opened || c.rounds[r]) >= CHECKIN) { // (23 Dec, owner «موافق ومتأكد», batch 18) the three minutes always count from the table's opening: a round that began late no longer finds its time already gone
             if (aHere && bHere) { H.start(m.room); ch = true }
-            else { m.win = aHere ? m.a : bHere ? m.b : (crypto.randomInt(2) ? m.a : m.b); m.why = aHere || bHere ? 'absent' : 'both'; H.forfeit(m.room); advance(c, r, m); ch = true }
+            else { m.win = aHere ? m.a : bHere ? m.b : NONE /* (23 Dec, owner «موافق ومتأكد», batch 103) both teams away: neither goes on (it used to be a draw between the two) */; m.why = aHere || bHere ? 'absent' : 'both'; H.forfeit(m.room); advance(c, r, m); ch = true }
           }
         }
       }
     }
+    settle(); // what this tick itself decided is carried on in the same tick
   }
   if (ch) saveC(c);
 }
@@ -129,7 +138,7 @@ const nameOf = async id => { if (id === 'cpu') return { id, n: 'الكمبيوت
 async function view(c, aid) {
   const names = {}; for (const t of c.teams) for (const id of t.ids) names[id] = names[id] || await nameOf(id);
   const team = aid ? teamOf(c, aid) : null; let mine = null;
-  if (team) for (let r = 0; r < (c.bracket || []).length; r++) for (const m of c.bracket[r]) if (m.a === team.t || m.b === team.t) { mine = { r, i: m.i, room: m.win == null ? m.room : null, at: c.rounds[r], vs: m.a === team.t ? m.b : m.a, win: m.win, here: m.room && H ? [...H.present(m.room)] : [] } }
+  if (team) for (let r = 0; r < (c.bracket || []).length; r++) for (const m of c.bracket[r]) if (m.a === team.t || m.b === team.t) { mine = { r, i: m.i, room: m.win == null ? m.room : null, at: c.rounds[r], vs: (v => v === NONE ? null : v)(m.a === team.t ? m.b : m.a), win: m.win, here: m.room && H ? [...H.present(m.room)] : [] } }
   const lc = last();
   return { id: c.id, state: c.state, close: c.close, rounds: c.rounds, nRounds: c.nRounds || 0, size: c.size || 0, count: c.players.length, max: MAX_TEAMS * 2,
     me: aid ? { in: c.players.some(p => p.id === aid), team: team ? team.t : null, out: (c.out || []).includes(aid), match: mine } : null,

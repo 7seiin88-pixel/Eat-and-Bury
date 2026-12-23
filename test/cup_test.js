@@ -4,7 +4,9 @@ process.env.TEST_MODE = 'on';
 const ACC = require('../accounts'), CUP = require('../cup');
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok - ' : 'FAIL - ') + m); if (!c) bad++ };
 function call(url, token, body, mod) { return new Promise(res => { const { Readable } = require('stream'); const req = Readable.from([body ? JSON.stringify(body) : '']); req.method = body ? 'POST' : 'GET'; req.headers = token ? { authorization: 'Bearer ' + token } : {}; req.socket = {}; (mod || ACC).http(req, { writeHead() {}, end: t => res(JSON.parse(t)) }, url, body || {}) }) }
-const guest = () => call('/api/guest', null, {});
+const TOK = new Map();
+const guest = async () => { const g = await call('/api/guest', null, {}); try { TOK.set(g.me.id, g.token) } catch (e) {} return g };
+const G0 = c => TOK.get(c.teams[0].ids.find(x => x !== 'cpu'));
 (async () => {
   await ACC.ready; await CUP.ready; CUP._t.C().all = []; const T = CUP._t.TEST;
   const day = CUP.weekOf(Date.now()), t = hm => Date.parse(day + 'T' + hm + ':00+03:00');
@@ -53,5 +55,24 @@ const guest = () => call('/api/guest', null, {});
   T.now = t('21:34'); CUP.tick(H); ok(m9.win == null, 'two minutes after the re-opening nobody has lost (the three minutes count from it, not from 21:30)');
   T.now = t('21:35') + 2000; CUP.tick(H); ok(m9.win != null, 'three minutes after the re-opening with nobody there: the match is decided');
   delete H.exists;
+  // ===== (23 Dec, owner «موافق ومتأكد») batch 18: the three minutes always count from the table's opening =====
+  const fresh = async n => { CUP._t.C().all = []; T.now = t('18:00'); const G = []; for (let i = 0; i < n; i++) G.push(await guest()); for (const g of G) await call('/api/cup/join', g.token, {}, CUP); T.now = t('20:46'); CUP.tick(H); return CUP._t.current() };
+  const sit = (c, m, which) => { const R = rooms.get(m.room); for (const tm of which) c.teams[tm].ids.forEach(id => R.here.add(id)); return R };
+  { const c = await fresh(16); ok(c.size === 8 && c.nRounds === 3, '16 people: a tree of 8, three rounds');
+    T.now = t('21:30') + 1000; CUP.tick(H); for (const m of c.bracket[0]) { const R = sit(c, m, [m.a, m.b]); CUP.tick(H) }
+    // the first round runs long: its last game ends at 22:02, after the second round's hour (22:00)
+    T.now = t('22:02'); for (const m of c.bracket[0]) CUP.over(rooms.get(m.room).tag, 0); CUP.tick(H);
+    const s0 = c.bracket[1][0]; ok(s0.room && s0.opened === T.now, 'the next table opens when its teams are known (22:02), after the round\'s hour');
+    T.now = t('22:04'); CUP.tick(H); ok(s0.win == null, '18: two minutes after the opening nobody has lost, though the round\'s hour was four minutes ago');
+    sit(c, s0, [s0.a]); T.now = t('22:05') + 2000; CUP.tick(H); ok(s0.win === s0.a && s0.why === 'absent', '18: three minutes after the opening the team that came wins');
+    // ===== batch 103: both teams away =====
+    const s1 = c.bracket[1][1]; ok(s1.win === -1 && s1.why === 'both', '103: both teams away: neither goes on, no draw');
+    const f = c.bracket[2][0]; ok(f.win === s0.a && f.why === 'bye' && c.state === 'done' && c.champ === s0.a && c.second == null, '103: the team waiting for them goes on at once; a final with one team: a champion, no second');
+    const v = await call('/api/cup', G0(c), null, CUP); ok(v.champ === s0.a && v.second == null, '103: the phone is told a champion and no second') }
+  { const c = await fresh(16); T.now = t('21:30') + 1000; CUP.tick(H); T.now = t('21:33') + 2000; CUP.tick(H);
+    ok(c.bracket[0].every(m => m.win === -1 && m.why === 'both'), '103: a first round where nobody came: four matches with no team');
+    ok(c.bracket[1].every(m => m.win === -1) && c.bracket[2][0].win === -1, '103: two empty slots in a row: the next match has no team either, up to the final');
+    await new Promise(r => setTimeout(r, 200));
+    const any = await ACC.byId(c.teams[0].ids[0]); ok(c.state === 'done' && c.champ == null && c.second == null && c.doneAt > 0 && !(any.cupUntil > Date.now()) && !(any.st.cups > 0), '103: an empty final: the cup closes with no champion, no second and no prize') }
   console.log(bad ? 'SOME FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
 })();

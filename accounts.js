@@ -296,7 +296,7 @@ async function rent(a, b) { const id = String(b && b.id || ''), themes = themeId
   await store.put(a); return me(a, { rent: { id, n: c, until: r[id] } }) }
 // (19 Dec, team review) a theme he is renting can still be bought: the same price as the shop (today's offer, VIP 20%), and the rent ends
 async function rentBuy(a, b) { const id = String(b && b.id || ''), r = rentsOf(a);
-  if (!r[id] || !(CAT.items[id] > 0)) return me(a, { rentBuy: { refused: 'notrent' } }); if (noSale(id)) return me(a, { rentBuy: { refused: 'nosale' } }); if (a.w.owned.includes(id)) { delete r[id]; a.w.rent = r; await store.put(a); return me(a, { rentBuy: { id, n: 0 } }) }
+  if (!r[id] || !(CAT.items[id] > 0)) return me(a, { rentBuy: { refused: 'notrent' } }); if (noSale(id)) return me(a, { rentBuy: { refused: 'nosale' } }); if ((CAT.passOnly || []).includes(id)) return me(a, { rentBuy: { refused: 'nosale' } }); /* (23 Dec, team) a season's own item is never bought out of a rent */ if (a.w.owned.includes(id)) { delete r[id]; a.w.rent = r; await store.put(a); return me(a, { rentBuy: { id, n: 0 } }) }
   const c = rentBuyPrice(a, id);
   if (a.w.tokens < c) return me(a, { rentBuy: { refused: 'money', n: c } });
   a.w.tokens -= c; a.w.owned.push(id); delete r[id]; a.w.rent = r; if (a.w.rentPaid) delete a.w.rentPaid[id]; try { require('./stats').bought(id); require('./stats').bump('spent', c) } catch (e) {}
