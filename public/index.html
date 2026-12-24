@@ -6312,7 +6312,7 @@ renderShop=(function(prev){return function(){prev.apply(this,arguments);if(shopT
 function fxIcon(id){const m={none:'✦',gold:'✨',blue:'💠',purple:'🔮',green:'🟢',pink:'🌸',fire:'🔥',smoke:'💨',bolt:'⚡',stars:'⭐',hearts:'💗',money:'💵',frost:'❄️',galaxy:'🌌',blaze:'🔥',inferno:'🌋',thunder:'🌩️',ice:'🧊',meteor:'☄️',royal:'👑'};return `<b>${m[id]||'✦'}</b>`}
 let fx2Try=null;
 window.addEventListener('click',async e=>{const b=e.target.closest('#shop [data-fx2]');if(!b)return;e.stopImmediatePropagation();const [kind,id]=b.dataset.fx2.split(':'),list=kind==='e'?EFX:SFX,x=list.find(z=>z.id===id);if(!x)return;
-  const box=$('efDemo');if(box){const r=box.getBoundingClientRect();runEfx(id==='none'?null:id,box,{x:r.width/2,y:r.height/2},kind==='s'?3:2);const cd=box.querySelector('.efcard');cd&&cd.animate([{transform:'translate(-50%,-50%) scale(1.6) rotate(-24deg)'},{transform:'translate(-50%,-50%) scale(1) rotate(-6deg)'}],{duration:kind==='s'?320:240,easing:'cubic-bezier(.55,0,.9,.45)'});SND.init&&SND.init();SND.ok()&&SND.slap(kind==='s'?3:2)}
+  const box=$('efDemo');if(box){const r=box.getBoundingClientRect();runEfx(id==='none'?null:id,box,{x:r.width/2,y:r.height/2},kind==='s'?3:2);const cd=box.querySelector('.efcard');cd&&cd.animate([{transform:'translate(-50%,-50%) scale(1.6) rotate(-24deg)'},{transform:'translate(-50%,-50%) scale(1) rotate(-6deg)'}],{duration:kind==='s'?320:240,easing:'cubic-bezier(.55,0,.9,.45)'});SND.init&&SND.init();/* (24 Dec, owner: «في صوت عند النقر عل ازرار التاثيرات مايشبه الكلك») the press is the click every button has; the slap that came with it is gone, the effect's own sound follows */SND.ok()&&!window.__s24&&SND.slap(kind==='s'?3:2)}
   const pid=(kind==='e'?'efx-':'sfx-')+id,own=x.cost===0||WAL.owned.includes(pid);
   if(!own){if(fx2Try!==pid){fx2Try=pid;return}fx2Try=null;if((WAL.tokens||0)<x.cost){toast(L('Not enough rupees','ما عندك روبيات كافية'));return}
     if(!(await ebAsk(L(`Buy "${x.en}" for ${x.cost} rupees?`,`تشتري "${x.ar}" بـ${x.cost} روبية؟`),L('Buy','اشترِ'),L('Not now','مو الحين'))))return;WAL.tokens-=x.cost;WAL.owned.push(pid);toast(L(`${x.en} unlocked`,`انفتح لك ${x.ar}`))}
@@ -24930,6 +24930,18 @@ setInterval(tick,400);
 /* when the game's music starts again (a new game) its notes begin as they always did */
 try{const st=MUSIC.start;MUSIC.start=function(){const was=this.playing;const r=st.apply(this,arguments);try{if(!was&&this.playing)this.__q24=0;tick()}catch(e){}return r};const sp=MUSIC.stop;MUSIC.stop=function(){const r=sp.apply(this,arguments);try{this.__q24=0;tick()}catch(e){}return r}}catch(e){}
 }catch(e){console.error('snd24',e)}})();
+
+/* (24 Dec, owner: «في الصفحه الرئيسيه في كلك حق لو بيوقف الموسيقى؟ … حطه مكان الثيمات، ماله داعي عندنا قسم») the home's «الثيمات» link
+   (the store has the themes) is the music's own switch: one press stops it everywhere, another brings it back; the choice is kept
+   as the table's music button keeps it (eb-music). The profile's own themes row is not touched. */
+try{(function(){
+  const NOTE='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-inline-end:5px;color:#c9a44c"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
+  function paint(b){const on=typeof MUSIC!=='undefined'&&MUSIC.on;b.innerHTML=NOTE+'<span style="'+(on?'':'text-decoration:line-through')+'">'+(typeof L==='function'?L('Music','الموسيقى'):'الموسيقى')+'</span>';b.style.opacity=on?'':'.6';b.setAttribute('aria-pressed',on?'true':'false')}
+  function fix(){try{document.querySelectorAll('button[data-hm="skins"]').forEach(b=>{if(b.closest('.me-list'))return;b.dataset.hm='music24';paint(b)});document.querySelectorAll('button[data-hm="music24"]').forEach(b=>{const on=typeof MUSIC!=='undefined'&&MUSIC.on;if(b.getAttribute('aria-pressed')!==(on?'true':'false'))paint(b)})}catch(e){}}
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-hm="music24"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+    try{MUSIC.on=!MUSIC.on;SND.init&&SND.init();try{localStorage.setItem('eb-music',MUSIC.on?'on':'off')}catch(x){}/* on the home the menu's piece comes back by itself (the player's tick); the table's own music is started only when a game is on */if(!MUSIC.on)MUSIC.stop();else if(typeof S!=='undefined'&&S&&!S.over)setTimeout(()=>{try{MUSIC.start()}catch(x){}},50);try{musicIcon()}catch(x){}}catch(x){}paint(b)},true);
+  setInterval(fix,600);fix();
+})()}catch(e){try{console.error('music24',e)}catch(_){}}
 </script>
 
 </body></html>
