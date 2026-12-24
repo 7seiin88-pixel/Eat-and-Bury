@@ -17,7 +17,7 @@ let GIFT_PRICE = {}; try { GIFT_PRICE = require('./gift_prices.json') } catch (e
 const CLEAN = (() => { try { return require('./clean') } catch (e) { return { mask: x => x } } })();
 
 const PUBLIC = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg' };   // (24 Dec, sounds) the recorded sounds and the music
 
 const GZ = new Map(), RATE = new Map();
 const TAGS = new Map(); // file -> { k: size:date, t: mark made from the content }
@@ -86,6 +86,16 @@ const server = http.createServer((req, res) => {
       try { const st = fs.statSync(file), key = file + ':' + st.mtimeMs + ':' + st.size; let z = GZ.get(file);
         if (!z || z.key !== key) { z = { key, buf: require('zlib').gzipSync(data, { level: 6 }) }; GZ.set(file, z) }
         head['Content-Encoding'] = 'gzip'; head['Vary'] = 'Accept-Encoding'; res.writeHead(200, head); res.end(z.buf); return } catch (e) {}
+    }
+    // (24 Dec, sounds) a part of a sound file when the browser asks for one (Safari plays music only from a server that answers so)
+    if (/^audio\//.test(type)) {
+      head['Accept-Ranges'] = 'bytes';
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+      if (m && (m[1] || m[2])) {
+        const a = m[1] ? +m[1] : Math.max(0, data.length - (+m[2])), b = m[1] && m[2] ? Math.min(+m[2], data.length - 1) : data.length - 1;
+        if (a <= b && a < data.length) { head['Content-Range'] = `bytes ${a}-${b}/${data.length}`; res.writeHead(206, head); res.end(data.subarray(a, b + 1)); return }
+        res.writeHead(416, { 'Content-Range': `bytes */${data.length}` }); res.end(); return
+      }
     }
     res.writeHead(200, head);
     res.end(data);

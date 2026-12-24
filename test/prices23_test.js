@@ -16,7 +16,8 @@ const csv = t => t.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean).map(l =
   ok(!!m, 'the web has its last price step (pr23)'); const P = m ? JSON.parse(m[1]) : {};
   { // (23 Dec, batch 106) the phrases' script (ph23) comes after it: it adds phrases only and never reads or writes a price
     const after = page.slice(page.indexOf('<script id="pr23">') + 10).match(/<script[^>]*>/g) || [];
-    ok(after.length <= 1 && after.every(t => t === '<script id="ph23">'), 'and it is the last script of the page that deals with prices (after it: ' + (after.join(' ') || 'nothing') + ')');
+    /* (24 Dec, sounds) and the recorded sounds' script (snd24): it plays sounds and music only and never reads or writes a price */
+    ok(after.length <= 2 && after.every(t => t === '<script id="ph23">' || t === '<script id="snd24">'), 'and it is the last script of the page that deals with prices (after it: ' + (after.join(' ') || 'nothing') + ')');
     const ph = page.slice(page.indexOf('<script id="ph23">')); ok(!/\.cost\b|HITNUMS|THEMES|WAL\./.test(ph.slice(0, ph.indexOf('</script>'))), 'ph23 touches no price and no wallet') }
   let nc = 0, nw = 0; const wrongC = [], wrongW = [];
   for (const r of rows) { const id = r[0], nw_ = r[4]; if (id === 'ما له id') continue; if (nw_ === '') { ok(id === 'ramadan', 'the only row without a new price is ramadan'); continue }

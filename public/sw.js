@@ -31,6 +31,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin === location.origin) {
     if (u.pathname.startsWith('/api/') || u.pathname === '/rooms' || u.pathname === '/health') return; // live data: never kept
+    if (u.pathname.startsWith('/music/') || u.pathname.startsWith('/sounds/m8_') || req.headers.has('range')) return; // (24 Dec, sounds) the music is big and is asked for in parts: straight from the server, never kept here
     if (req.mode === 'navigate') { e.respondWith(fresh(req, u.pathname === '/' || u.pathname === '/index.html' ? '/' : null).catch(OFFLINE)); return } // any address of the game (a room link too) opens the kept game
     e.respondWith(fresh(req)); return;
   }

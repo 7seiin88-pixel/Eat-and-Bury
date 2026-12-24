@@ -1053,7 +1053,7 @@ function endGame(){
     <tbody>${pl.map(x=>`<tr><td>${x.p.name}</td><td>${x.pts}</td><td>${x.wars}</td><td>${x.best}</td></tr>`).join('')}</tbody></table>
     ${big&&big.best>0?`<p class="biggest">${L(`Biggest steal: <b>${big.p.name}</b> took a war worth ${big.best} points.`,`أكبر غنيمة: <b>${big.p.name}</b> ${V(big.p,'ربحت','ربح','ربحت')} حرب قيمتها ${big.best} نقطة.`)}</p>`:''}
     <button id="againBtn">${L('Play again','العب مرة ثانية')}</button>`;
-  $('over').hidden=false;if(won)SND.win();
+  $('over').hidden=false;/* (24 Dec, sounds) a win, a loss and a draw each have their own sound; a draw no longer sounds like a win */if(window.__s24end)window.__s24end(tie,won);else if(won&&!tie)SND.win();
 }
 
 // ---- Effects ----
@@ -6489,12 +6489,12 @@ async function dwInvSheet(){const old=$('dwInv');if(old)old.remove();const w=doc
 // a friend invited me to his diwaniya: ask once
 const dwAsked=new Set();let dwAsking=false;
 async function dwInvites(list){if(dwAsking||!list||!list.length)return;if(typeof NET!=='undefined'&&NET.on)return;const v=list.find(x=>!dwAsked.has(x.id+':'+x.ts));if(!v)return;dwAsked.add(v.id+':'+v.ts);dwAsking=true;
-  try{const ok=await ebAsk(L(`${v.by} invites you to the diwaniya "${v.name}". Join?`,`${v.by} يدعوك لديوانية «${v.name}» ${v.icon||''}. تدخل؟`),L('Join','ادخل'),L('No','لا'));const r=await dwCall('invanswer',{id:v.id,yes:!!ok});if(ok&&r&&r.ok){toast(L('Welcome to the diwaniya','حياك بالديوانية'));DW.id=r.id;DW.ver=0;DW.after=0;DW.chat=[];if(TAB==='diwan')dwOpen($('h2Page'))}}catch(e){}dwAsking=false}
+  try{try{window.__s24&&window.__s24('notify')}catch(e){}const ok=await ebAsk(L(`${v.by} invites you to the diwaniya "${v.name}". Join?`,`${v.by} يدعوك لديوانية «${v.name}» ${v.icon||''}. تدخل؟`),L('Join','ادخل'),L('No','لا'));const r=await dwCall('invanswer',{id:v.id,yes:!!ok});if(ok&&r&&r.ok){toast(L('Welcome to the diwaniya','حياك بالديوانية'));DW.id=r.id;DW.ver=0;DW.after=0;DW.chat=[];if(TAB==='diwan')dwOpen($('h2Page'))}}catch(e){}dwAsking=false}
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='dwAll')DW.allOpen=e.target.open?1:0},true);
 async function dwSend(){const i=$('dwMsg');if(!i)return;const v=i.value.trim();if(!v)return;i.value='';if(await dwCall('chat',{id:DW.id,text:v}))dwPoll()}
 // (16 Dec, designs 18–19) find a diwaniya and ask to join; the host's requests; the word kept for me; gift a member; mute / report from the chat
 const dwMu=()=>{try{return new Set(JSON.parse(localStorage.getItem('eb-muted4')||'[]'))}catch(e){return new Set()}},dwBl=()=>{try{return new Set(JSON.parse(localStorage.getItem('eb-blocked4')||'[]'))}catch(e){return new Set()}};
-function dwNotes(ns){try{const n=(ns||[]).slice(-1)[0];if(!n)return;toast(n.k==='in'?L(`You're in «${n.name}» 🎉`,`انقبلت بديوانية «${n.name}» 🎉`):n.k==='no'?L(`«${n.name}» said no`,`المعزّب ما قبل طلبك بـ«${n.name}»`):L(`You were removed from «${n.name}»`,`انشلت من ديوانية «${n.name}»`))}catch(e){}}
+function dwNotes(ns){try{const n=(ns||[]).slice(-1)[0];if(!n)return;if(n.k==='in'){try{window.__s24&&window.__s24('r4_diwan_join_v3')}catch(e){}}toast(n.k==='in'?L(`You're in «${n.name}» 🎉`,`انقبلت بديوانية «${n.name}» 🎉`):n.k==='no'?L(`«${n.name}» said no`,`المعزّب ما قبل طلبك بـ«${n.name}»`):L(`You were removed from «${n.name}»`,`انشلت من ديوانية «${n.name}»`))}catch(e){}}
 async function dwFind(){const box=$('dwBrowse');if(!box)return;const q=($('dwQ')||{}).value||'';let r;try{r=await api('/api/dw/browse',{q})}catch(e){r=null}if(!$('dwBrowse'))return;const l=(r&&r.list)||[];
   box.innerHTML=l.length?l.slice(0,12).map(x=>`<div class="dw-mem br"><span class="dw-av on" style="background:${esc(x.color)};display:grid;place-items:center;font-size:20px">${esc(x.icon)}</span><div><b>${esc(x.name)}</b><small>${x.n}/${x.max} ${L('members','عضو')} · ${x.on} ${L('online','أونلاين')}</small></div><button type="button" class="dw1-b ${x.asked?'ghost':''}" data-dwq="${esc(x.id)}" data-asked="${x.asked?1:0}">${x.asked?L('Asked ✓','انطلب ✓'):L('Ask to join','اطلب انضمام')}</button></div>`).join('')
     :`<small class="h2-note">${L('No diwaniya by that name','ما لقينا ديوانية بهالاسم')}</small>`}
@@ -7085,7 +7085,7 @@ const SOLDIER=`<svg class="soldier" viewBox="0 0 120 160">
 </svg>`;
 window.SOLDIER=SOLDIER;
 showRankPop=(function(prev){return function(a,b){const r=prev.apply(this,arguments);try{const up=RANKS2.indexOf(rankOf(b))>RANKS2.indexOf(rankOf(a));const p=$('rankPop');
-  if(up&&p&&!p.hidden){const box=p.querySelector('.rpbox');if(box&&!box.querySelector('.soldier')){box.insertAdjacentHTML('afterbegin',`<div class="sd-wrap">${SOLDIER}</div>`);try{if(SND.ok()){const t=SND.ctx.currentTime+.45;SND.hit(t,{f:1800,q:2,gain:.5,decay:.04});SND.hit(t,{type:'lowpass',f:300,gain:.6,decay:.12})}}catch(e){}}}}catch(e){}return r}})(showRankPop);
+  if(up&&p&&!p.hidden){const box=p.querySelector('.rpbox');if(box&&!box.querySelector('.soldier')){box.insertAdjacentHTML('afterbegin',`<div class="sd-wrap">${SOLDIER}</div>`);try{if(SND.ok()&&!window.__s24rank){const t=SND.ctx.currentTime+.45;SND.hit(t,{f:1800,q:2,gain:.5,decay:.04});SND.hit(t,{type:'lowpass',f:300,gain:.6,decay:.12})}}catch(e){}}}}catch(e){}return r}})(showRankPop);
 
 const st=document.createElement('style');st.textContent=`
 .bubble.bub-comic{background:#fff radial-gradient(rgba(0,0,0,.09) 1px,transparent 1.3px) 0 0/6px 6px!important;color:#111!important;border:3px solid #111;border-radius:16px!important;box-shadow:4px 4px 0 #111!important;font-weight:900;overflow:visible}
@@ -9744,7 +9744,7 @@ let chat=null;
 async function openChat(id){chatWith=id;chat=null;lastTs=0;sh.hidden=false;sh.dir=LANG==='ar'?'rtl':'ltr';drawChat();await pull(true);clearInterval(chatTimer);chatTimer=setInterval(()=>{if(sh.hidden||chatWith!==id)return clearInterval(chatTimer);pull()},3000)}
 window.openDM=openChat;
 async function pull(first){const id=chatWith;try{const r=await api('/api/so/chat',{id,after:lastTs});if(chatWith!==id)return;if(r.err){toast(L('Player not found','ما لقيت اللاعب'));return backToList()}
-  if(!chat)chat={who:r.who,msgs:[]};chat.who=r.who;chat.canDm=r.canDm;chat.why=r.why;chat.seenUpTo=r.seenUpTo;if(r.msgs.length){chat.msgs.push(...r.msgs);lastTs=r.msgs[r.msgs.length-1].ts}drawChat(first||r.msgs.length>0)}catch(e){}}
+  if(!chat)chat={who:r.who,msgs:[]};chat.who=r.who;chat.canDm=r.canDm;chat.why=r.why;chat.seenUpTo=r.seenUpTo;if(r.msgs.length){chat.msgs.push(...r.msgs);lastTs=r.msgs[r.msgs.length-1].ts;if(!first&&r.msgs.some(m=>!m.mine)){try{window.__s24&&window.__s24('message_received')}catch(e){}}}drawChat(first||r.msgs.length>0)}catch(e){}}
 function backToList(){chatWith=null;clearInterval(chatTimer);load().then(draw);draw()}
 function drawChat(scroll){const c=chat;if(!c){sh.innerHTML=`<div class="so-top"><button type="button" class="so-x" data-so="back">‹</button><h2>…</h2></div>`;return}
   const w=c.who,keep=sh.querySelector('#soIn'),val=keep?keep.value:'';
@@ -10671,7 +10671,7 @@ async function join(code){try{if(typeof S!=='undefined'&&S&&typeof leaveGame==='
   try{document.getElementById('home').hidden=true;document.getElementById('setup').hidden=true;lobbyCode=code;renderLobby();document.getElementById('lobby').hidden=false;
     const n=document.getElementById('lbName');if(n&&!n.value.trim())n.value=(typeof MYPROF!=='undefined'&&MYPROF.name)||(typeof myName==='function'&&myName())||L('Player','لاعب');const c=document.getElementById('lbCode');if(c)c.value=code;doEnter(false)}catch(e){}}
 async function poll(){if(!logged()||document.hidden)return;if(typeof NET!=='undefined'&&NET.on&&typeof S!=='undefined'&&S&&!S.over)return;try{const r=await api('/api/so/ping');const v=r&&r.inv;if(!v||v.ts===seen)return;seen=v.ts;
-  const nm=v.name||L('Your friend','صاحبك');const ok=await ebAsk(v.chal?L(`⚔️ ${nm} challenges you! His room is ready. Join?`,`⚔️ ${nm} يتحداك! غرفته جاهزة. تدخل؟`):v.dwn?L(`${nm} opened a table in the diwaniya "${v.dwn}". Join?`,`${nm} فتح طاولة بديوانية «${v.dwn}» 🃏. تدخل؟`):L(`${nm} invites you to his room. Join?`,`${nm} يدعوك لغرفته. تدخل؟`),L('Join','ادخل'),L('Not now','مو الحين'));try{api('/api/so/invdone',{})}catch(e){}if(ok){if(typeof NET!=='undefined'&&NET.on&&NET.room!==v.code){try{netSend('leave');netReset();S=null}catch(e){}}join(v.code)}}catch(e){}}
+  const nm=v.name||L('Your friend','صاحبك');try{window.__s24&&window.__s24('notify')}catch(e){}const ok=await ebAsk(v.chal?L(`⚔️ ${nm} challenges you! His room is ready. Join?`,`⚔️ ${nm} يتحداك! غرفته جاهزة. تدخل؟`):v.dwn?L(`${nm} opened a table in the diwaniya "${v.dwn}". Join?`,`${nm} فتح طاولة بديوانية «${v.dwn}» 🃏. تدخل؟`):L(`${nm} invites you to his room. Join?`,`${nm} يدعوك لغرفته. تدخل؟`),L('Join','ادخل'),L('Not now','مو الحين'));try{api('/api/so/invdone',{})}catch(e){}if(ok){if(typeof NET!=='undefined'&&NET.on&&NET.room!==v.code){try{netSend('leave');netReset();S=null}catch(e){}}join(v.code)}}catch(e){}}
 setInterval(poll,7000);setTimeout(poll,3000);
 })();
 
@@ -13653,7 +13653,7 @@ html.eco132 .decor .stm137,html.eco132 .decor .spn137{animation:none;opacity:.5}
 // ---------- 4) the end of the game: "your road to the next rank" — where you were, the points this game, why, and the next rank waiting at the end of the bar ----------
 const fmt=n=>(n>0?'+':'')+n;
 function road(n){try{const g=n&&n.game;const box=document.querySelector('#overSheet .sum120');if(!box||box.querySelector('.road137'))return!!box;
-  const cur=MYPROF.rp||0,gain=g?g.rp||0:0,b0=Math.max(0,cur-gain),rk=rankOf(cur),ix=RANKS2.indexOf(rk),nx=RANKS2[ix+1],rk0=rankOf(b0);
+  const cur=MYPROF.rp||0,gain=g?g.rp||0:0,b0=Math.max(0,cur-gain),rk=rankOf(cur),ix=RANKS2.indexOf(rk),nx=RANKS2[ix+1],rk0=rankOf(b0);try{if(ix>RANKS2.indexOf(rk0)&&window.__s24rank)setTimeout(()=>window.__s24rank(ix),600)}catch(e){}
   const pc=v=>nx?Math.max(0,Math.min(100,(v-rk.min)/(nx.min-rk.min)*100)):100,up=RANKS2.indexOf(rk0)<ix;
   const chips=[];if(g){chips.push([g.won?'🏆':'💔',g.won?L('Win','فوز'):L('Loss','خسارة'),fmt(g.base||0)]);if(g.won&&g.mult>1)chips.push(['🔥',L('Win streak','فوز متتالي'),'×'+g.mult]);(g.parts||[]).forEach(([k,v])=>{const T={wars:['⚔️','حروب'],loot:['💰','غنيمة'],long:['⚡','حرب طويلة'],tw:['🌀','تطويف'],ttw:['🤝','تطويف مع صاحبك'],faz:['🛡️','فزعة'],fazb:['🏰','كومة كبيرة'],jtw:['🃏','تطويفة جوكر'],jkg:['👑','القبعة الذهبية'],badges:['🎖️','شارات']}[k];if(T)chips.push([T[0],T[1],'+'+v])});if(g.boosted)chips.push(['⚡',L('Boost','مضاعف'),'×2'])}
   const el=document.createElement('div');el.className='road137';
@@ -14666,12 +14666,12 @@ const st=document.createElement('style');st.textContent=`
 .chres150{margin:10px auto;max-width:440px;padding:10px 14px;border-radius:16px;background:linear-gradient(120deg,#5a0d18,#1c0a2a);box-shadow:inset 0 0 0 1.5px #e2b04a;color:#f2d27a;font:800 15px/1.7 Cairo,sans-serif;text-align:center;direction:rtl}`;document.head.appendChild(st);
 const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 function close(){const d=document.getElementById('ch150');if(d)d.remove()}
-function list(){close();const pr=load(),d=document.createElement('div');d.id='ch150';
+function list(){close();try{window.__s24&&window.__s24('mn_swell')}catch(e){}const pr=load(),d=document.createElement('div');d.id='ch150';
   d.innerHTML=`<div class="hd"><button type="button" data-ch="x">‹ ${T('Back','رجوع')}</button><span></span></div><h2>${T("Monsters' challenge",'تحدي الوحوش')}</h2><div class="sub">${T('Five stages from our folk tales. Beat one to open the next.','خمس مراحل من حكايات الخليج. اغلب الوحش وتنفتح لك المرحلة اللي بعدها.')}</div>`+
   ST.map((s,k)=>{const open=k===0||pr[k-1]>=1,got=pr[k]||0;return `<button type="button" class="stg${open?'':' lock'}" data-ch="${open?k:'lock'}"><span class="bx">${ART[k]}</span><span><b>${k+1} · ${T(s.n[0],s.n[1])}${open?'':' 🔒'}</b><small>${s.room} · ${s.mode==='3v3'?T('3 v 3','3 ضد 3'):T('2 v 2','2 ضد 2')}</small></span><span class="rw"><i>${stars(got)}</i>${s.pay.toLocaleString('en')} ${T('rupees','روبية')}</span></button>`}).join('')+
   `<div class="sub" style="margin-top:14px">${T('Free to enter. One star for a win, two for a win by 100 points, three by 200. Rank points do not change here.','الدخول ببلاش. نجمة للفوز، نجمتين للفوز بفرق 100 نقطة، وثلاث بفرق 200. نقاط الرتبة ما تتغير هني.')}</div>`;
   document.body.appendChild(d)}
-function intro(k){const s=ST[k],d=document.getElementById('ch150');if(!d)return;const fl=[];for(let i=0;i<s.f.length;i+=2)fl.push(T(s.f[i],s.f[i+1]));
+function intro(k){const s=ST[k],d=document.getElementById('ch150');if(!d)return;try{window.__s24&&window.__s24(['mn_steps','mn_door_oldopen','mn_whisper','mn_heart','mn_horns'][k])}catch(e){}const fl=[];for(let i=0;i<s.f.length;i+=2)fl.push(T(s.f[i],s.f[i+1]));
   d.innerHTML=`<div class="hd"><button type="button" data-ch="list">‹ ${T('Stages','المراحل')}</button><span></span></div><div class="intro"><div class="big">${ART[k]}</div><div class="say"><b>${T(s.n[0],s.n[1])}</b>«${T(s.say[0],s.say[1])}»</div>
    <div class="row"><span>${s.room}</span><span>${s.mode==='3v3'?T('3 v 3','3 ضد 3'):T('2 v 2','2 ضد 2')}</span><span>${T('with him: ','معاه: ')}${fl.join('، ')}</span><span>${s.pay.toLocaleString('en')} ${T('rupees','روبية')}</span></div>
    <button type="button" class="go" data-ch="go${k}">${T('Start the challenge','ابدأ التحدي')}</button></div>`;d.scrollTop=0}
@@ -16750,7 +16750,7 @@ try{if(typeof NET!=='undefined'&&NET.handlers&&typeof NET.handlers.room==='funct
 @keyframes join181{0%{opacity:0;translate:0 -14px}8%,86%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -8px}}
 .seat.in181 .tile{animation:in181 1.6s ease 2}@keyframes in181{0%,100%{filter:none}50%{filter:drop-shadow(0 0 10px #5fd07a) drop-shadow(0 0 3px #fff)}}`;document.head.appendChild(st);
   const say=(name,seat)=>{try{const o=document.getElementById('join181');if(o)o.remove();const d=document.createElement('div');d.id='join181';d.dir=T('ltr','rtl');d.innerHTML='<i></i><b></b><span>'+T('sat down at the table','دش الطاولة')+'</span>';d.querySelector('b').textContent=name;document.body.appendChild(d);setTimeout(()=>d.remove(),3500);
-    try{if(typeof SND!=='undefined'&&SND.ok&&SND.ok()){const t=SND.ctx.currentTime;SND.tone(t,660,880,.12,{gain:.06});SND.tone(t+.11,880,1175,.16,{gain:.05})}}catch(e){}
+    try{if(typeof SND!=='undefined'&&SND.ok&&SND.ok()&&!(window.__s24&&window.__s24('r8_join_knock_v2'))){const t=SND.ctx.currentTime;SND.tone(t,660,880,.12,{gain:.06});SND.tone(t+.11,880,1175,.16,{gain:.05})}}catch(e){}
     setTimeout(()=>{try{const n=S.players.length,my=NET.mySeat||0,local=((seat-my)%n+n)%n,el=document.querySelector('#seats .seat[data-seat="'+local+'"]');if(el){el.classList.add('in181');setTimeout(()=>el.classList.remove('in181'),3400)}}catch(e){}},500)}catch(e){}};
   NET.handlers.room=function(r){try{if(r&&r.code!==code){code=r.code;known=null}
       const now=new Map((r.members||[]).filter(m=>!m.watch).map(m=>[m.sid,m]));
@@ -17016,7 +17016,7 @@ try{if(typeof MUSIC!=='undefined'&&MUSIC.start){let over=false,told=false,was=fa
   setInterval(()=>{const m=mic();if(m&&!was){over=false;if(MUSIC.playing){try{MUSIC.stop()}catch(e){}if(!told){told=true;try{toast(typeof LANG!=='undefined'&&LANG==='en'?'Music paused while your mic is on':'الموسيقى وقفت دام المايك شغال')}catch(e){}}}}
     if(!m&&was){over=false;if(MUSIC.on)setTimeout(()=>{try{MUSIC.start()}catch(e){}},400)}was=m},600)}}catch(e){}
 // on a normal eat or a cut, three eat effects make no sound of their own (only the card slap); with the fire button they keep it (asked for)
-try{const prev=window.fxSound||(typeof fxSound==='function'?fxSound:null);if(prev){window.fxSound=function(id,pw){try{if(pw!==3&&['firering','fworks','wave'].includes(id))return}catch(e){}return prev.apply(this,arguments)};try{fxSound=window.fxSound}catch(e){}}}catch(e){}
+try{const prev=window.fxSound||(typeof fxSound==='function'?fxSound:null);if(prev){window.fxSound=function(id,pw){/* (24 Dec, sounds) the three sound on an eat too: firering has its new recording, fworks and wave their own old sound */return prev.apply(this,arguments)};try{fxSound=window.fxSound}catch(e){}}}catch(e){}
 window.__perf188=()=>JSON.stringify(P);window.__perf188r=()=>report(true);
 })();
 }catch(e){try{console.error('extras188.js',e)}catch(_){}}
@@ -17202,6 +17202,10 @@ window.__snd191=play;
 addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('button,[role=button],.stall168,.seg label,summary');if(!t||t.disabled)return;
  if(t.closest('#slamBtn')){if(!t.disabled&&!t.classList.contains('off'))play('cut');return}
  if(t.closest('#soundBtn,.card,#hand,[data-nosnd]'))return;
+ /* (24 Dec, sounds) the monsters' button, «العب أونلاين» and wearing an item have their own sound, without the wooden tap */
+ if(t.matches('.chbtn150')){if(!(window.__s24&&window.__s24('el_loss')))play('wood');return}
+ if(t.closest('[data-agit]'))return;
+ if(t.matches('#home .hub145 .go')&&window.__s24&&window.__s24('el_win'))return;
  const send=t.matches('#chatSend,[data-chat167],#dwSend');if(send){const i=t.id==='chatSend'?document.getElementById('chatIn'):t.id==='dwSend'?document.getElementById('dwMsg'):t.closest('.row')&&t.closest('.row').querySelector('input');if(!i||!(TY.get(i)||i.value).trim())return;lastSent.t=(TY.get(i)||i.value).trim();TY.set(i,'')}
  play(send?'send':t.matches('#home .hub145 .go')?'online':'wood')},{capture:true,passive:true});
 // what is in each chat box, kept as it is typed: the room's send button empties the box before this listener runs
@@ -18945,7 +18949,7 @@ try{(function(){const OUT=['inferno','firering'];if(typeof SFX!=='undefined')for
 try{(function(){if(typeof SND==='undefined'||typeof SND.slap!=='function')return;const MINE=['plain','blaze','fire'];let hot=0,last=0;
  const idOf=i=>{try{if(window.fxOff&&window.fxOff())return 'blaze';return (typeof sfxOf==='function'&&sfxOf(i))||'blaze'}catch(e){return 'blaze'}};
  const inner=SND.slap;
- const strong=()=>{try{const now=performance.now();if(now-last<450)return;last=now;if(!SND.ok())return;inner.call(SND,2);const t=SND.ctx.currentTime,n=5,q=(n+1.3)*.7;
+ const strong=()=>{try{const now=performance.now();if(now-last<450)return;last=now;if(!SND.ok())return;if(window.__s24&&window.__s24('el_fire'))return;inner.call(SND,2);const t=SND.ctx.currentTime,n=5,q=(n+1.3)*.7;
    try{const o=SND.out&&SND.out();if(o&&o.gain){const base=window.__mBase||(window.__mBase=o.gain.value||2.6);o.gain.cancelScheduledValues(t);o.gain.setValueAtTime(base*(1.5+n*.34),t);o.gain.setTargetAtTime(base,t+.3,.15)}}catch(e){}
    SND.hit(t+.006,{f:900,q:1.2,gain:.4*q,decay:.07});SND.tone(t,70,38,.35+n*.05,{gain:.3*q});SND.hit(t+.02,{type:'lowpass',f:90,gain:.6*q,decay:.5})}catch(e){}};
  if(typeof fireSlam==='function')fireSlam=(function(p){return function(i){try{hot=MINE.includes(idOf(i))?performance.now():0}catch(e){}return p.apply(this,arguments)}})(fireSlam);
@@ -21998,7 +22002,7 @@ function team(a,b,d){const A=who(a),B=who(b);return `<div class="vt"><div class=
 function show(){try{if(document.getElementById('vs15'))return;
   const el=document.createElement('div');el.id='vs15';
   el.innerHTML=team(2,0,0)+`<div class="vs"><i></i>${L('VS','ضد')}<i></i></div>`+team(1,3,.25);
-  document.body.appendChild(el);const bye=()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)};el.addEventListener('click',bye);setTimeout(bye,3000)}catch(e){console.error('vs15',e)}}
+  document.body.appendChild(el);try{window.__s24&&window.__s24('mn_vs_riser_fit')}catch(e){}const bye=()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)};el.addEventListener('click',bye);setTimeout(bye,3000)}catch(e){console.error('vs15',e)}}
 window.vs15show=show;
 const _r=NET.handlers.room;NET.handlers.room=r=>{if(r&&r.qmode!=null)NET.qmode=r.qmode;_r&&_r(r)};
 const _s=NET.handlers.started;NET.handlers.started=d=>{_s&&_s(d);try{if(!NET.quick||(NET.qmode||'2v2')!=='2v2')return;let n=0;const t=setInterval(()=>{if((S&&S.players&&S.players.length===4)||++n>20){clearInterval(t);if(S&&S.players&&S.players.length===4)show()}},100)}catch(e){}};
@@ -22117,7 +22121,7 @@ function openGift(g){const o=document.createElement('div');o.className='g16-gift
     rain(g.n,()=>{try{applyMe(m,true)}catch(x){}try{const t=$q('.hm-tok');if(t){t.classList.remove('g16-pulse');void t.offsetWidth;t.classList.add('g16-pulse')}}catch(x){}reply(g)})}}
 function rain(n,done){const W=innerWidth,H=innerHeight,els=[];
   const plus=document.createElement('div');plus.className='g16-plus';plus.textContent='+'+N(n);const sub=document.createElement('div');sub.className='g16-sub';sub.textContent=LL('The notes are falling and being counted','الأوراق تطيح وتتعد قدامك');document.body.append(plus,sub);
-  try{if(typeof sfx==='function')sfx('coin')}catch(e){}
+  try{if(typeof sfx==='function')sfx('goldnotes')}catch(e){}
   for(let i=0;i<9;i++){const d=document.createElement('div');d.className='g16-fall';d.innerHTML=G.note(N(n));const x=W*.1+Math.random()*W*.8-60,r=Math.random()*60-30;d.style.left=x+'px';d.style.top='-90px';document.body.appendChild(d);els.push(d);
     d.animate([{transform:`translateY(0) rotate(${r}deg)`},{transform:`translateY(${H*.45+Math.random()*H*.2}px) rotate(${r+Math.random()*40-20}deg)`}],{duration:900+i*90,delay:i*70,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'})}
   setTimeout(()=>{const t=$q('.hm-tok'),tr=t&&t.offsetParent?t.getBoundingClientRect():{left:W-90,top:14,width:70,height:30};
@@ -22213,7 +22217,7 @@ window.T16={open:async function(){let m;try{m=await api('/api/me')}catch(e){retu
   const o=document.createElement('div');o.className='t16-ov';o.dir=LL('ltr','rtl');o.innerHTML=`<div class="t16-sh"><span class="t16-x" data-x="1">✕</span><h3>${LL("Today's tasks",'مهام اليوم')}</h3><div class="t16-sub">${LL('New ones at midnight, Makkah time','تتجدد 12 بالليل بتوقيت مكة')}</div><div id="t16b"></div></div>`;
   document.body.appendChild(o);draw(o);
   o.addEventListener('click',async e=>{if(e.target===o||e.target.closest('[data-x]'))return o.remove();const b=e.target.closest('[data-k]');if(!b)return;b.disabled=true;let r;try{r=await api('/api/task/claim',{k:b.dataset.k})}catch(x){b.disabled=false;return toast(LL('No connection · code E-TASK-NET','ما في اتصال · رمز E-TASK-NET'))}
-    try{applyMe(r,true)}catch(x){}if(r.tasks)T=r.tasks;draw(o);mark();if(r.note&&r.note.task&&r.note.task.pay){toast(LL(`+${r.note.task.pay} task done`,`+${r.note.task.pay} مهمة خلصت`));try{if(typeof sfx==='function')sfx('coin')}catch(x){}}})}};
+    try{applyMe(r,true)}catch(x){}if(r.tasks)T=r.tasks;draw(o);mark();if(r.note&&r.note.task&&r.note.task.pay){toast(LL(`+${r.note.task.pay} task done`,`+${r.note.task.pay} مهمة خلصت`));try{if(typeof sfx==='function')sfx('task')}catch(x){}}})}};
 try{if(typeof applyMe==='function')applyMe=(function(p){return function(m){const r=p.apply(this,arguments);try{if(m&&m.tasks){T=m.tasks;mark()}}catch(e){}return r}})(applyMe)}catch(e){}
 try{if(typeof renderProfile==='function')renderProfile=(function(p){return function(i){const r=p.apply(this,arguments);try{if(i===0){const row=$q('#profBox .g16-pbtn');if(row&&!row.querySelector('[data-t16]')){row.insertAdjacentHTML('beforeend',`<button type="button" class="g16-btn g16-gh" data-t16="1">📋 ${LL("Today's tasks",'مهام اليوم')}</button>`);row.style.flexWrap='wrap';row.querySelectorAll('.g16-btn').forEach(x=>x.style.flex='1 1 40%');row.querySelector('[data-t16]').style.flex='1 1 100%';row.querySelector('[data-t16]').onclick=e=>{e.stopPropagation();T16.open()};mark()}}}catch(e){}return r}})(renderProfile)}catch(e){}
 })();
@@ -22329,7 +22333,7 @@ async function open(){let m;try{m=await api('/api/me')}catch(e){return toast(LL(
   o.addEventListener('click',async e=>{if(e.target===o||e.target.closest('[data-x]'))return o.remove();
     if(e.target.closest('[data-gold]')){if(!P.test)return toast(LL('From the app (Apple)','من التطبيق (أبل)'));let r;try{r=await api('/api/pass/test',{})}catch(x){return toast(LL('No connection · code E-PASS-NET','ما في اتصال · رمز E-PASS-NET'))}try{applyMe(r,true)}catch(x){}if(r.pass)P=r.pass;draw(o);place();pop('👑');return toast(LL('The gold is open 👑','انفتحت الذهبية 👑'))}
     const c=e.target.closest('[data-cl]');if(!c)return;const [tr,l]=c.dataset.cl.split(':');c.removeAttribute('data-cl');let r;try{r=await api('/api/pass/claim',{lv:+l,track:tr})}catch(x){return toast(LL('No connection · code E-PASS-NET','ما في اتصال · رمز E-PASS-NET'))}
-    try{applyMe(r,true)}catch(x){}if(r.pass)P=r.pass;draw(o);place();const nt=r.note&&r.note.pass;if(nt&&!nt.refused){try{if(typeof sfx==='function')sfx('coin')}catch(x){}pop(nt.n?'+'+N(nt.n):'🎁');toast(nt.dup?LL(`You already have it: +${N(nt.dup)} rupees instead`,`عندك هالغرض، خذ بداله ${N(nt.dup)} روبية`):nt.n?LL(`+${N(nt.n)} rupees`,`+${N(nt.n)} روبية`):LL(`${NAME[nt.kind]||'Item'} is yours`,`${NAME[nt.kind]||'الغرض'} صار لك`))}})}
+    try{applyMe(r,true)}catch(x){}if(r.pass)P=r.pass;draw(o);place();const nt=r.note&&r.note.pass;if(nt&&!nt.refused){try{if(typeof sfx==='function')sfx('reward')}catch(x){}pop(nt.n?'+'+N(nt.n):'🎁');toast(nt.dup?LL(`You already have it: +${N(nt.dup)} rupees instead`,`عندك هالغرض، خذ بداله ${N(nt.dup)} روبية`):nt.n?LL(`+${N(nt.n)} rupees`,`+${N(nt.n)} روبية`):LL(`${NAME[nt.kind]||'Item'} is yours`,`${NAME[nt.kind]||'الغرض'} صار لك`))}})}
 window.P16={open};
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-p16]');if(!t)return;e.stopPropagation();e.preventDefault();open()},true);
 try{if(typeof applyMe==='function')applyMe=(function(p){return function(m){const r=p.apply(this,arguments);try{if(m&&m.pass){P=m.pass;place()}}catch(e){}return r}})(applyMe)}catch(e){}
@@ -22458,7 +22462,7 @@ function what(t){ // → {name, cost, owned} or null (not a purchase this module
     if(t.dataset.bdbuy){const tile=t.closest('.bdc,.item,div');const tx=tile?tile.innerText:'';const m=tx.match(/([\d,]{3,})\s*(?:روبية|rupees)/);const name=tile&&tile.querySelector('b,strong,h4');return m?{name:name?name.textContent.trim():'',cost:+m[1].replace(/,/g,''),owned:own('bd-'+t.dataset.bdbuy)}:null}
   }catch(e){}return null}
 let pass=null;
-function short(x){const d=document.createElement('div');d.className='bs16';d.dir=LL('ltr','rtl');
+function short(x){try{window.__s24&&window.__s24('r4_error_v2_loud')}catch(e){}const d=document.createElement('div');d.className='bs16';d.dir=LL('ltr','rtl');
   d.innerHTML=`<div class="bx"><h3>${LL('Not enough rupees','روبياتك ما تكفي')}</h3><p>${LL(`${x.name} costs ${N(x.cost)}. Your balance is ${N(WAL.tokens)}.`,`«${x.name}» بـ ${N(x.cost)}، ورصيدك ${N(WAL.tokens)}.`)}</p><div class="bt"><button type="button" class="ok">${LL('Top up','اشحن')}</button><button type="button" class="no">${LL('Not now','مو الحين')}</button></div></div>`;
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.no'))return d.remove();if(e.target.closest('.ok')){d.remove();try{document.querySelectorAll('.overlay:not([hidden])').forEach(o=>{if(o.id!=='shopSheet')o.hidden=true});openShop('store')}catch(x){}}});document.body.appendChild(d)}
 window.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-efbuy],[data-tbuy],[data-tpvbuy],[data-skin],[data-face],[data-joker],[data-frame],[data-bdbuy]');if(!t)return;
@@ -23520,7 +23524,7 @@ function end(){clr();clearTimeout(autoT);if(root){root.remove();root=null}try{co
   if(SNAP){const sn=SNAP;SNAP=null;try{localStorage.setItem('eb-tut18','1');localStorage.setItem('eb-tut','1')}catch(e){}try{S=JSON.parse(sn)}catch(e){}freeze(false);try{if(S&&S.war&&WLEFT!=null&&!window.NET_ON)S.war.deadline=performance.now()+WLEFT;WLEFT=null}catch(e){}try{render()}catch(e){}return}
   freeze(false);try{localStorage.setItem('eb-tut18','1');localStorage.setItem('eb-tut','1')}catch(e){}/* (19 Dec) both keys: the old auto-open must not bring it back */ /* the practice table goes; a fresh game is dealt */try{if(typeof S!=='undefined'&&S&&S.cfg&&!window.NET_ON)newGame(Object.assign({},S.cfg))}catch(e){}}
 function start(){if(typeof S==='undefined'||!S||!S.players){return false}if(root&&root.isConnected)return true;/* (19 Dec, team review) never two lessons at once */SNAP=null;WLEFT=null;if(!window.__t18prac){try{/* (23 Dec, owner «موافق ومتأكد», batch 23) the lesson opened in the middle of a war: what is left of the war's time is kept, and given back when the lesson closes */if(S.war&&S.war.deadline&&!window.NET_ON)WLEFT=Math.max(0,S.war.deadline-performance.now());SNAP=JSON.stringify(S)}catch(e){SNAP=null}}window.__t18prac=false;k=0;freeze(true);root=document.createElement('div');root.id='t18';document.body.appendChild(root);
-  root.addEventListener('click',e=>{const b=e.target.closest('[data-t18]');if(!b)return;e.stopPropagation();if(b.dataset.t18==='n'){k++;draw()}else if(b.dataset.t18==='b'){k=Math.max(0,k-1);draw()}else end()},true);draw();return true}
+  root.addEventListener('click',e=>{const b=e.target.closest('[data-t18]');if(!b)return;e.stopPropagation();if(b.dataset.t18==='n'){k++;draw()}else if(b.dataset.t18==='b'){k=Math.max(0,k-1);draw()}else end()},true);draw();try{window.__s24&&window.__s24('r4_lesson_v1')}catch(e){}return true}
 addEventListener('resize',()=>{if(root)setTimeout(draw,200)});
 window.tut18={start,end,go:i=>{k=i;draw()},auto:ms=>{const n=()=>{if(!root)return;if(k>=STEPS().length-1){autoT=setTimeout(end,ms);return}k++;draw();autoT=setTimeout(n,ms)};autoT=setTimeout(n,ms)}};
 })();</script>
@@ -23800,7 +23804,7 @@ window.showDaily7=function(n,step,days,again){try{/* (20 Dec, team check D5) ope
   const hero=n>0?`<div class="amt"><span class="stack"><span class="coin s1"></span><span class="coin s2"></span><span class="coin s3"></span></span><span class="num">${again?'+'+n:'+0'}</span></div><small>${again?LL('Taken today ✓ · come back tomorrow','خذيتها اليوم ✓ · تعال باجر'):LL('rupees in your wallet','روبية دخلت محفظتك')}</small>`:`<div class="amt" style="font-size:30px"><span class="stack"><span class="coin s1"></span><span class="coin s2"></span><span class="coin s3"></span></span></div><small>${LL('Your gift comes when you open the game each day','هديتك توصلك أول ما تدخل كل يوم')}</small>`;
   w.innerHTML=`<div class="box"><div class="rib">${LL("Today's gift",'هدية اليوم')}</div><div class="rays"></div>${coins}<div class="hero">${hero}</div><div class="days">${cells}</div><div class="nx">${next}</div><button class="go" type="button">${n>0&&!again?LL('Take it','خذها'):LL('OK','تمام')}</button></div>`;
   document.body.appendChild(w);
-  if(again)w.querySelectorAll('.coin.fall').forEach(c=>c.remove());const num=!again&&w.querySelector('.num');if(num){const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900);num.textContent='+'+Math.round(n*(1-Math.pow(1-k,3)));if(k<1&&document.body.contains(num))requestAnimationFrame(f)};requestAnimationFrame(f)}
+  if(again)w.querySelectorAll('.coin.fall').forEach(c=>c.remove());const num=!again&&w.querySelector('.num');if(num){try{window.__s24&&window.__s24('r5_count_up_a_v1_fit')}catch(e){}const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900);num.textContent='+'+Math.round(n*(1-Math.pow(1-k,3)));if(k<1&&document.body.contains(num))requestAnimationFrame(f)};requestAnimationFrame(f)}
   const close=()=>{w.style.transition='opacity .2s';w.style.opacity='0';setTimeout(()=>w.remove(),200)};
   w.querySelector('.go').onclick=()=>{try{if(n>0&&!again&&typeof sfx==='function')sfx('win')}catch(e){}close()};w.addEventListener('click',e=>{if(e.target===w)close()});
  }catch(e){try{console.error('d19',e)}catch(_){}if(old)return old.apply(this,arguments)}};
@@ -24438,7 +24442,7 @@ function render(box,anim){const L=S();const h0=box.offsetHeight;if(h0)box.style.
   if(anim&&anim!=='in'){const el=box.querySelector(['b','f','j'].includes(anim)?'.ag-fan [data-ag="'+anim+'"]':'[data-agslot="'+anim+'"]');if(el){el.classList.add('ag-pop');setTimeout(()=>el.classList.remove('ag-pop'),700)}}}
 function burst(x,y){for(let i=0;i<14;i++){const s=document.createElement('i');s.className='ag19sp';const a=Math.PI*2*i/14,r=40+Math.random()*30;s.style.left=x+'px';s.style.top=y+'px';s.style.setProperty('--x',Math.cos(a)*r+'px');s.style.setProperty('--y',Math.sin(a)*r+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),750)}}
 function wear(box,btn){if(flying)return;const id=btn.dataset.agit,L=S(),o=L.find(x=>x.k===cur);if(!o||o.cur()===id)return;const x=o.list.find(z=>z.id===id);if(!x)return;
-  try{typeof sfx==='function'&&sfx('tap')}catch(e){}
+  try{typeof sfx==='function'&&sfx('wear')}catch(e){}
   const r=btn.querySelector('.ag-pic').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);
   const tgt=box.querySelector(['b','f','j'].includes(cur)?'.ag-fan [data-ag="'+cur+'"]':'[data-agslot="'+cur+'"]');
   const done=()=>{const keep=[];for(let e=box.parentElement;e;e=e.parentElement)if(e.scrollHeight>e.clientHeight+4)keep.push([e,e.scrollTop]);const wy=scrollY;
@@ -24826,4 +24830,106 @@ hide();let k='';setInterval(()=>{const n=typeof WAL!=='undefined'&&WAL.owned?Str
    ['That wasn\'t a war, it was a feast!','دي مش حرب، دي وليمة!'],
    ['As if you\'re not even here','ولا كأنك موجود']);
 }catch(e){console.error('ph23',e)}})();</script>
+<script id="snd24">
+/* (24 Dec, the sound channel's final batch, owner «موافق» 14:02 and «متأكد» 14:03) the recorded sounds and the music by theme.
+   Every file plays at its own level on its bus: short sounds follow the sound button and the game volume, music follows the music
+   button, the music volume and the microphone. Nothing here changes how the game is played. Shared sounds (SND.win, wood, recv,
+   SND.slap(3)) are left as they are: each new sound is called where its moment happens. */
+(function(){try{
+const SHORT=['el_fire','el_loss','el_tick','el_wear','el_win','game_open','game_win','message_received','mn_door_close_fit','mn_door_oldopen','mn_heart','mn_horns','mn_steps','mn_swell','mn_vs_riser_fit','mn_whisper','notify','purchase','r10_e_crystalh_v2','r10_e_firering_v2','r10_e_galaxy_v1','r10_e_halo_v1','r10_e_jkconf_v1','r10_e_radar_v2','r10_e_roseq_v1','r10_e_shuriken_v3','r10_e_stars_v1','r10_f_bloodfire_v1','r10_f_candyblast_v1','r10_f_fstorm_v1','r10_f_galaxy_v3','r10_f_glow_v1','r10_f_halo_v3','r10_f_istorm_v1','r10_f_tank_v3','r10_f_tsunami_v3','r10_f_wandspell_v2','r12_e_s1snow_v2','r12_e_s2spark_v3','r12_e_s3mirage_v3','r12_e_s4rain_v1','r12_f_s1ember_v3','r12_f_s2fire_v1','r12_f_s3sun_v3','r12_f_s4storm_v1','r3_game_loss_v1','r4_cup_start_v3','r4_diwan_join_v3','r4_error_v2_loud','r4_lesson_v1','r4_public_chat_v1','r4_task_done_v1','r5_count_up_a_v1_fit','r5_draw_a_v1','r5_gold_notes_a_v2_fit','r5_joker_b_v1','r5_other_turn_b_v2','r5_purchase_fail_v1','r5_reward_a_v1','r8_join_knock_v2','rank_1','rank_2','rank_3','rank_4'];
+const buf={},pend={},last={};
+const gvol=()=>{try{return typeof AUD!=='undefined'&&AUD.game!=null?Math.max(0,Math.min(1.5,+AUD.game)):1}catch(e){return 1}};
+const mvol=()=>{try{return typeof AUD!=='undefined'&&AUD.music!=null?Math.max(0,Math.min(1.5,+AUD.music)):1}catch(e){return 1}};
+function load(n,then){try{const c=SND.ctx;if(!c||buf[n]||pend[n]||!SHORT.includes(n))return;pend[n]=1;
+  fetch('sounds/'+n+'.m4a').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,bad)=>{const p=c.decodeAudioData(a,ok,bad);if(p&&p.catch)p.catch(bad)})).then(b=>{buf[n]=b;pend[n]=0;then&&then()}).catch(()=>{pend[n]=0})}catch(e){pend[n]=0}}
+function out(n,g){const c=SND.ctx,s=c.createBufferSource();s.buffer=buf[n];const gn=c.createGain();gn.gain.value=(g==null?1:g)*gvol();s.connect(gn).connect(c.destination);s.start(c.currentTime+.01);return s}
+/* one short sound by its file's name. true = it is the sound of this moment (playing now, or the very first time in a moment, once
+   its file has come); false = the sound is off or the file cannot play, and the caller keeps its old sound */
+function play(n,g){try{if(!SHORT.includes(n)||typeof SND==='undefined'||!SND.ok())return false;const t=performance.now();if(t-(last[n]||0)<350)return true;last[n]=t;window.__s24at=t;window.__s24last=n;
+  if(buf[n]){out(n,g);return true}
+  load(n,()=>{try{if(performance.now()-t<1500&&SND.ok())out(n,g)}catch(e){}});return !!pend[n]}catch(e){return false}}
+window.__s24=play;window.__s24log=[];
+/* every file is fetched once, quietly, after the first press (a sound has to be ready at its moment) */
+let warmed=false;function warm(){if(warmed||!SND.ctx)return;warmed=true;let i=0;const step=()=>{if(i>=SHORT.length)return;const n=SHORT[i++];if(buf[n]||pend[n])return step();load(n,()=>setTimeout(step,60));setTimeout(()=>{if(pend[n])step()},4000)};setTimeout(step,1200)}
+
+/* ---- sfx(name): called in six places and never defined, so those moments were silent ---- */
+const SFX={goldnotes:'r5_gold_notes_a_v2_fit',task:'r4_task_done_v1',reward:'r5_reward_a_v1',chat:'r4_public_chat_v1',win:'r5_reward_a_v1',wear:'el_wear'};
+window.sfx=function(name){try{const f=SFX[name];if(f){if(f!=='el_wear'&&f!=='r4_public_chat_v1')window.__s24gift=performance.now();play(f)}}catch(e){}};
+
+/* ---- the game's end: a win, a loss and a draw each have their own (a draw used to sound like a win) ---- */
+window.__s24end=function(tie,won){try{if(!play(tie?'r5_draw_a_v1':won?'game_win':'r3_game_loss_v1')&&won&&!tie)SND.win()}catch(e){}};
+/* ---- another player's turn ---- */
+try{const o=SND.otherTurn;SND.otherTurn=function(){if(!play('r5_other_turn_b_v2'))return o.apply(this,arguments)}}catch(e){}
+/* ---- the joker comes down: its own sound over the eat's ---- */
+try{if(typeof slapFx==='function')slapFx=(function(p){return function(card){try{if(card&&card.r==='JK')play('r5_joker_b_v1')}catch(e){}return p.apply(this,arguments)}})(slapFx)}catch(e){}
+/* ---- the warning before the computer takes a seat ---- */
+try{if(typeof playFx==='function')playFx=(function(p){return function(e){try{if(e&&e.t==='idle'&&e.s===0&&!e.back)play('el_tick')}catch(x){}return p.apply(this,arguments)}})(playFx)}catch(e){}
+try{const k=window.__kick20;if(typeof k==='function')window.__kick20=function(kind){try{if(kind==='warn')play('el_tick')}catch(e){}return k.apply(this,arguments)}}catch(e){}
+/* ---- a seat taken / left in the online room's lobby (never during a game) ---- */
+try{if(typeof NET!=='undefined'&&NET.handlers&&typeof NET.handlers.room==='function'){const h=NET.handlers.room;let n0=null,code0='';
+  NET.handlers.room=function(r){const x=h.apply(this,arguments);try{const code=(r&&r.code)||NET.code||'';const n=(NET.members||[]).length;const live=typeof S!=='undefined'&&S&&!S.over;
+    if(code!==code0){code0=code;n0=n}else{if(n0!=null&&!live&&NET.on){if(n>n0)play('r8_join_knock_v2');else if(n<n0)play('mn_door_close_fit')}n0=n}}catch(e){}return x}}}catch(e){}
+/* ---- rank up: the rank reached picks the sound (RANKS2: جندي 0, عريف 1 … مشير 10) ---- */
+window.__s24rank=function(ix){try{const g=ix<=2?1:ix<=4?2:ix<=7?3:4;if(ix>=1)play('rank_'+g)}catch(e){}};
+try{if(typeof showRankPop==='function')showRankPop=(function(p){return function(a,b){const r=p.apply(this,arguments);try{const i0=RANKS2.indexOf(rankOf(a)),i1=RANKS2.indexOf(rankOf(b));if(i1>i0)setTimeout(()=>window.__s24rank(i1),450)}catch(e){}return r}})(showRankPop)}catch(e){}
+/* ---- the store: bought (the list of what I own grew after a press of mine), could not buy, not enough rupees ---- */
+let press=0;addEventListener('pointerdown',()=>{press=performance.now()},{capture:true,passive:true});
+try{if(typeof saveWal==='function'){let own=-1;saveWal=(function(p){return function(){const r=p.apply(this,arguments);try{const n=(WAL.owned||[]).length;if(own>=0&&n>own&&performance.now()-press<12000){const t=performance.now();setTimeout(()=>{if((window.__s24gift||0)<t-50)play('purchase')},260)}own=n}catch(e){}return r}})(saveWal);try{own=(WAL.owned||[]).length}catch(e){}}}catch(e){}
+try{const T0=toast;toast=function(txt){try{const s=String(txt);if(/E-BUY/.test(s))play('r5_purchase_fail_v1');else if(/روبيات كافية|روبياتك ما تكفي|روبية كافية|Not enough rupees/.test(s))play('r4_error_v2_loud')}catch(e){}return T0.apply(this,arguments)}}catch(e){}
+
+/* ---- the eat and fire effects' own recordings (this wrapper is the last one, so it wins) ---- */
+const FE={stars:'r10_e_stars_v1',galaxy:'r10_e_galaxy_v1',firering:'r10_e_firering_v2',halo:'r10_e_halo_v1',jkconf:'r10_e_jkconf_v1',roseq:'r10_e_roseq_v1',crystalh:'r10_e_crystalh_v2',radar:'r10_e_radar_v2',shuriken:'r10_e_shuriken_v3',
+  s1snow:'r12_e_s1snow_v2',s2spark:'r12_e_s2spark_v3',s3mirage:'r12_e_s3mirage_v3',s4rain:'r12_e_s4rain_v1'};
+const FF={galaxy:'r10_f_galaxy_v3',halo:'r10_f_halo_v3',glow:'r10_f_glow_v1',tank:'r10_f_tank_v3',fstorm:'r10_f_fstorm_v1',istorm:'r10_f_istorm_v1',candyblast:'r10_f_candyblast_v1',tsunami:'r10_f_tsunami_v3',wandspell:'r10_f_wandspell_v2',bloodfire:'r10_f_bloodfire_v1',
+  s1ember:'r12_f_s1ember_v3',s2fire:'r12_f_s2fire_v1',s3sun:'r12_f_s3sun_v3',s4storm:'r12_f_s4storm_v1'};
+try{const pv=window.fxSound||(typeof fxSound==='function'?fxSound:null);if(pv){window.fxSound=function(id,pw){try{const f=pw===3?(FF[id]||FE[id]):(FE[id]||(id==='glow'?null:FF[id]));if(f&&play(f))return}catch(e){}return pv.apply(this,arguments)};try{fxSound=window.fxSound}catch(e){}}}catch(e){}
+
+/* ================= music: the table's by its theme, the monsters', the menu's ================= */
+const G24=24000;
+const LISTS={snowpal:{f:['music/snow','music/palace'],gap:G24},palace:{f:['music/palace'],gap:G24},drac:{f:['music/monster_dracula'],gap:G24},d1:{f:['music/desert1'],gap:G24},
+  d13:{f:['music/desert1','music/desert3'],gap:G24},d3:{f:['music/desert3'],gap:G24},sea:{f:['music/sea'],gap:G24},old:{f:['music/old_times'],gap:0},
+  chtantal:{f:['music/monster_tantal'],gap:G24,fo:2000},chgayla:{f:['music/monster_humarat'],gap:G24,fo:2000},chsaaf:{f:['music/monster_umsaaf'],gap:G24,fo:2000},chdaryah:{f:['music/monster_budaryah'],gap:G24,fo:2000},chjoker:{f:['music/monster_joker'],gap:G24,fo:2000},
+  menu:{f:['sounds/m8_welcome_orch_v1','sounds/m8_welcome_orch_v2','sounds/m8_welcome_cine_v1'],gap:0,xf:2000,fo:500}};
+const TH={};const put=(k,ids)=>ids.split(' ').forEach(i=>{TH[i]=k});
+put('snowpal','frost30 winter snowy cabin');put('palace','diamhall palace lounge goldpal jkpalace jknight jkstage jkblack jkjail noir castle blkbasic blkspec blklux champpearl pearlnude blushpearl rosegold diamond tarab');
+put('drac','drac');put('d1','camp');put('d13','rain3 army warroom kashta wasm');put('d3','rain storm');put('sea','sea chalet pearl dive tide summer');put('old','old teen toon');
+['chtantal','chgayla','chsaaf','chdaryah','chjoker'].forEach(i=>{TH[i]=i});
+/* every other theme (night, sadu, teal, classic, royal, andal, emerald, turq, diwan2, modern, neo, ramadan, henna, dojo, felt, house,
+   herit, white, garden, sapph, saduR, oud, egypt, moroc, greek, west) keeps the game's own music */
+const MP={cur:null,key:'',tm:null,i:0,spec:null,bad:{},
+  node(src){const a=new Audio();a.preload='auto';a.src=src+'.m4a';let g=null;try{const c=SND.ctx,s=c.createMediaElementSource(a);g=c.createGain();g.gain.value=0;s.connect(g).connect(c.destination)}catch(e){g=null;try{a.volume=0}catch(x){}}return {a,g,v:0,iv:null}},
+  setv(n,v){n.v=v;const x=Math.max(0,v*mvol());try{if(n.g)n.g.gain.value=x;else n.a.volume=Math.min(1,x)}catch(e){}},
+  fade(n,to,ms,done){clearInterval(n.iv);const v0=n.v,t0=performance.now();n.iv=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/Math.max(1,ms));this.setv(n,v0+(to-v0)*k);if(k>=1){clearInterval(n.iv);done&&done()}},50)},
+  kill(n,ms){if(!n)return;n.dead=1;this.fade(n,0,ms,()=>{try{n.a.pause();n.a.removeAttribute('src');n.a.load();if(n.g)n.g.disconnect()}catch(e){}})},
+  play(key){this.stop(this.spec&&this.spec.fo||1000);const sp=LISTS[key];if(!sp)return;this.key=key;this.spec=sp;this.i=0;this.go(250)},
+  go(wait){clearTimeout(this.tm);const key=this.key,sp=this.spec;this.tm=setTimeout(()=>{if(this.key!==key)return;const n=this.node(sp.f[this.i%sp.f.length]);this.cur=n;
+    const fail=()=>{if(this.cur!==n)return;this.bad[key]=performance.now();this.cur=null;this.key='';this.kill(n,50)};
+    n.a.addEventListener('ended',()=>{if(this.cur!==n||n.dead)return;this.i++;this.go(sp.gap||0)});
+    n.a.addEventListener('error',fail);
+    if(sp.xf)n.a.addEventListener('timeupdate',()=>{if(this.cur!==n||n.dead||n.x)return;const d=n.a.duration;if(d&&d-n.a.currentTime<sp.xf/1000){n.x=1;this.kill(n,sp.xf);this.i++;this.go(0)}});
+    const pr=n.a.play();if(pr&&pr.then)pr.then(()=>{this.fade(n,1,sp.xf||1000)}).catch(fail);else this.fade(n,1,1000)},wait||0)},
+  stop(ms){clearTimeout(this.tm);const n=this.cur;this.cur=null;this.key='';if(n)this.kill(n,ms==null?1000:ms)}};
+window.__s24mp=MP;
+const mic=()=>{try{return typeof VOICE!=='undefined'&&!!VOICE.on}catch(e){return false}};
+const gen=on=>{try{if(!MUSIC.playing)return;if(on){if(MUSIC.__q24){MUSIC.__q24=0;clearInterval(MUSIC.timer);MUSIC.next=SND.ctx.currentTime+.15;MUSIC.timer=setInterval(()=>MUSIC.sched(),90)}}else if(!MUSIC.__q24){MUSIC.__q24=1;clearInterval(MUSIC.timer)}}catch(e){}};
+/* the opening: the curtain with the first press (a browser plays nothing before one), the menu's music after it */
+let opened=0;
+function tick(){try{if(typeof SND==='undefined'||!SND.ctx||SND.ctx.state!=='running')return;warm();
+  const inGame=typeof S!=='undefined'&&S&&!S.over,home=(()=>{try{const h=document.getElementById('home');return !!h&&!h.hidden&&h.getClientRects().length>0&&getComputedStyle(h).display!=='none'}catch(e){return false}})();
+  if(!opened){opened=performance.now();if(!inGame&&home)play('game_open')}
+  let want='';
+  if(MUSIC.on&&!document.hidden){
+    if(MUSIC.playing){const k=TH[(typeof WAL!=='undefined'&&WAL.theme)||''];want=k&&!(MP.bad[k]&&performance.now()-MP.bad[k]<60000)?k:'gen'}
+    else if(!inGame&&home&&!mic()&&performance.now()-opened>5200&&!(typeof NET!=='undefined'&&NET.on&&typeof S!=='undefined'&&S))want='menu'}
+  if(want==='gen'){if(MP.key)MP.stop();gen(true)}
+  else if(want){if(MUSIC.playing)gen(false);if(MP.key!==want)MP.play(want)}
+  else{if(MP.key)MP.stop(MP.key==='menu'?500:MP.spec&&MP.spec.fo||800)}
+  if(MP.cur&&!MP.cur.iv)MP.setv(MP.cur,MP.cur.v)}catch(e){}}
+setInterval(tick,400);
+['pointerdown','touchend','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(tick,120),true));
+/* when the game's music starts again (a new game) its notes begin as they always did */
+try{const st=MUSIC.start;MUSIC.start=function(){const was=this.playing;const r=st.apply(this,arguments);try{if(!was&&this.playing)this.__q24=0;tick()}catch(e){}return r};const sp=MUSIC.stop;MUSIC.stop=function(){const r=sp.apply(this,arguments);try{this.__q24=0;tick()}catch(e){}return r}}catch(e){}
+}catch(e){console.error('snd24',e)}})();
+</script>
+
 </body></html>
