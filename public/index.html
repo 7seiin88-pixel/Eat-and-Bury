@@ -12085,8 +12085,9 @@ function draw(){const b=document.getElementById('roomsBox');if(!b)return;b.dir=L
     const seats=pos.map((q,k)=>'<i class="'+(k<o.sit?'':'o')+'" style="'+q.split(',').map(x=>{const [a,v]=x.split(':');return ({l:'left',r:'right',t:'top',b:'bottom'})[a]+':'+v+'px'}).join(';')+'"></i>').join('');
     const tag=o.busy?['f',L('playing','يلعبون')]:o.started?['s',L('free seat','فيها مكان')]:o.sit>=n?['f',L('full','مليانه')]:['',o.priv?L('private','خاصة'):L('open','مفتوحه')];
     return `<div class="rm-t" data-rm-${o.busy?'watch':'join'}="${esc2(o.code)}"><span class="tg ${tag[0]}">${tag[1]}</span><div class="mt">${seats}<b></b></div><strong>${esc2(name)}</strong><small>${sub}</small><div class="bt">${o.started&&!o.busy?`<button type="button" class="g" data-rm-watch="${esc2(o.code)}">${L('Watch','تفرّج')}</button>`:''}<button type="button" class="${o.busy?'g':''}" data-rm-${o.busy?'watch':'join'}="${esc2(o.code)}">${o.busy?L('Watch','تفرّج'):o.started?L('Take a seat','خذ مقعد'):L('Join','ادخل')}</button></div></div>`};
-  const frHTML=frRooms.length?'<div class="rm-g">'+frRooms.map(f=>{const r=f.room,busy=r.started&&!r.free,n=r.n||4;
-      return tbl(f.name||'',r.started?(busy?L('playing now','يلعبون الحين'):L(`${r.free} free`,`${r.free} مقعد فاضي`)):L(`${r.players} of ${n}`,`${r.players} من ${n}`),{code:r.code,busy,started:r.started,priv:r.priv,n,sit:r.started?n-(r.free||0):r.players})}).join('')+'</div>'
+  /* (24 Dec, owner chose design «أ») my friends' rooms as round pictures in one row: a press sits me there, or lets me watch when the table is full */
+  const frHTML=frRooms.length?'<div class="rm-fr24">'+frRooms.map(f=>{const r=f.room,busy=r.started&&!r.free,n=r.n||4,nm=f.name||'';
+      return `<div class="fp" role="button" tabindex="0" data-rm-${busy?'watch':'join'}="${esc2(r.code)}"><span class="av">${esc2((nm||'?').trim().charAt(0))}</span><b>${esc2(nm)}</b><small>${r.started?(busy?L('playing now','يلعبون الحين'):L(`${r.free} free`,`${r.free} مقعد فاضي`)):L(`${r.players} of ${n}`,`${r.players} من ${n}`)}</small></div>`}).join('')+'</div>'
     :`<p class="rm-empty">${ACCT&&ACCT.on?L('When a friend opens a room, it shows up here.','لما يفتح أحد من ربعك غرفة، تطلع لك هني.'):L('Sign in to see your friends\' rooms here.','سجّل دخول عشان تشوف غرف ربعك هني.')}</p>`;
   const pubHTML=pub.length?'<div class="rm-g">'+pub.slice(0,12).map(r=>{const busy=r.started&&!r.free,k=r.players.length,n=r.started?k+(r.free||0):(r.qmode==='3v3'||k>4?6:4);
       return tbl(r.host||r.code,(r.quick?'⚡ ':'')+(r.started?(busy?L('playing now','يلعبون الحين'):L(`${r.free} free`,`${r.free} مقعد فاضي`)):L(`${k} of ${n}`,`${k} من ${n}`)),{code:r.code,busy,started:r.started,n,sit:k})}).join('')+'</div>'
@@ -24953,6 +24954,46 @@ try{(function(){
     if(!h.classList.contains('watching')||h.classList.contains('land205')){if(b.style.bottom)b.style.bottom='';return}
     const r=document.getElementById('myrow');if(!r)return;const t=r.getBoundingClientRect().top;if(!(t>0))return;const v=Math.round(innerHeight-t-28)+'px';/* its top 12 above the hand's row: clear of the war's box at the table's bottom */if(b.style.bottom!==v)b.style.bottom=v}catch(e){}},500);
 })()}catch(e){try{console.error('watch24',e)}catch(_){}}
+
+/* (24 Dec, owner: «مو عاجبتني صفحه الغرف … غير تصميمها»; he chose design «أ», the title's ribbon kept as it is and the gold card in the
+   ribbon's own gold) the rooms page: two tiles side by side (make a room · enter by code), friends' rooms as round pictures, the open
+   rooms as rows. Only the look: every button does what it did. */
+try{(function(){const st=document.createElement('style');st.id='rooms24';st.textContent=`
+html body #roomsSheet #roomsBox.rm2{display:grid!important;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);column-gap:10px;align-content:start}
+html body #roomsSheet #roomsBox.rm2>*{grid-column:1/-1;min-width:0}
+html body #roomsSheet #roomsBox.rm2>#rmMake1{grid-column:1;flex-direction:column-reverse!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px;min-height:124px;margin:6px 0 12px!important;padding:13px 14px!important;border-radius:20px!important;background:linear-gradient(180deg,#f7dc8e,#d1a245 55%,#b98a2f)!important;box-shadow:0 5px 0 #8a6420,0 12px 22px rgba(0,0,0,.45)!important}
+html body #roomsSheet #roomsBox.rm2>#rmMake1 b{font:900 18px Cairo,Tahoma,sans-serif!important}
+html body #roomsSheet #roomsBox.rm2>#rmMake1 small{font:700 11.5px/1.35 Cairo,Tahoma,sans-serif!important}
+html body #roomsSheet #roomsBox.rm2>#rmMake1 i{width:40px!important;height:40px!important;border-radius:13px!important;font-size:24px!important;background:rgba(255,255,255,.38)!important}
+html body #roomsSheet #roomsBox.rm2>.rm-code1{grid-column:2;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:space-between!important;row-gap:8px!important;margin:6px 0 12px!important;padding:12px 10px!important;border-radius:20px!important;background:linear-gradient(180deg,#2a1210,#170a09)!important;box-shadow:inset 0 0 0 1.5px #6b4a1e!important}
+html body #roomsSheet #roomsBox.rm2>.rm-code1[hidden]{display:none!important}
+html body #roomsSheet #roomsBox.rm2>.rm-code1 .lb{flex:none!important;text-align:start!important;font:900 13.5px/1.3 Cairo,Tahoma,sans-serif!important;color:#f2d27a!important}
+html body #roomsSheet #roomsBox.rm2>.rm-code1 .lb br{display:none}
+html body #roomsSheet #roomsBox.rm2>.rm-code1 input{width:134px!important;max-width:100%!important;height:36px!important;margin:0 auto!important;padding:0 0 0 6.5px!important;font:900 15px/36px ui-monospace,Menlo,monospace!important;letter-spacing:17px!important;background:repeating-linear-gradient(90deg,rgba(0,0,0,.55) 0 22px,transparent 22px 26px) 0 0/126px 100% no-repeat!important}
+html body #roomsSheet #roomsBox.rm2>.rm-code1 input:focus{background:repeating-linear-gradient(90deg,rgba(242,210,122,.2) 0 22px,transparent 22px 26px) 0 0/126px 100% no-repeat!important}
+html body #roomsSheet #roomsBox.rm2>.rm-code1 #rmJoin{height:36px!important;width:100%;padding:0!important}
+#roomsBox.rm2 .rm-fr24{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+#roomsBox.rm2 .rm-fr24::-webkit-scrollbar{display:none}
+#roomsBox.rm2 .rm-fr24 .fp{flex:none;width:68px;text-align:center;cursor:pointer}
+#roomsBox.rm2 .rm-fr24 .av{position:relative;display:grid;place-items:center;width:56px;height:56px;margin:0 auto 4px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#7a2030,#3a0d16);box-shadow:0 0 0 2.5px #e2bd5c;font:900 20px Cairo,Tahoma,sans-serif;color:#f6dc8c}
+#roomsBox.rm2 .rm-fr24 .av::after{content:'';position:absolute;bottom:0;left:2px;width:13px;height:13px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 2px #2a0a10}
+#roomsBox.rm2 .rm-fr24 b{display:block;font:800 11.5px Cairo,Tahoma,sans-serif;color:#f1e4c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#roomsBox.rm2 .rm-fr24 small{display:block;font:700 10px Cairo,Tahoma,sans-serif;color:#bfae93;white-space:nowrap}
+#roomsBox.rm2 .rm-g{grid-template-columns:minmax(0,1fr)!important;gap:9px!important}
+#roomsBox.rm2 .rm-g .rm-t{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"mt nm bt" "mt sm bt";align-items:center;column-gap:10px;row-gap:1px;text-align:start!important;padding:9px 12px!important;border-radius:18px!important;background:linear-gradient(180deg,rgba(60,20,22,.75),rgba(24,9,9,.92))!important;box-shadow:inset 0 0 0 1.5px #6b4a1e,0 3px 8px rgba(0,0,0,.35)!important}
+#roomsBox.rm2 .rm-g .rm-t .mt{grid-area:mt;zoom:.62;margin:0!important}
+#roomsBox.rm2 .rm-g .rm-t strong{grid-area:nm;align-self:end;font:900 15px Cairo,Tahoma,sans-serif!important;padding-inline-end:70px;text-align:start}
+#roomsBox.rm2 .rm-g .rm-t small{grid-area:sm;align-self:start;margin:0!important;text-align:start}
+#roomsBox.rm2 .rm-g .rm-t .tg{position:static!important;grid-area:nm;justify-self:end;align-self:end;margin-bottom:2px;white-space:nowrap}
+#roomsBox.rm2 .rm-g .rm-t .bt{grid-area:bt;display:flex!important;gap:6px;align-items:center}
+#roomsBox.rm2 .rm-g .rm-t .bt button{flex:none!important;max-width:none!important;height:34px!important;min-width:66px;padding:0 14px!important}
+#roomsBox.rm2 .rm-g .rm-t .bt .wch22c{min-width:0!important;width:34px!important;padding:0!important;font-size:0!important;border-radius:50%!important;background:rgba(0,0,0,.35)!important;border:1.5px solid #6b4a1e!important}
+#roomsBox.rm2 .rm-g .rm-t .bt .wch22c::before{content:'\\1F4AC';font-size:15px}
+#roomsBox.rm2 .rm-g .rm-t .bt .wch22c i{font:900 10px Cairo,Tahoma,sans-serif}
+`;document.head.appendChild(st);
+  /* a friend's round picture is pressed with the keyboard too */
+  document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.classList&&e.target.classList.contains('fp')&&e.target.closest('#roomsBox')){e.preventDefault();e.target.click()}});
+})()}catch(e){try{console.error('rooms24',e)}catch(_){}}
 </script>
 
 </body></html>
