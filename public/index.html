@@ -14666,7 +14666,7 @@ const st=document.createElement('style');st.textContent=`
 .chres150{margin:10px auto;max-width:440px;padding:10px 14px;border-radius:16px;background:linear-gradient(120deg,#5a0d18,#1c0a2a);box-shadow:inset 0 0 0 1.5px #e2b04a;color:#f2d27a;font:800 15px/1.7 Cairo,sans-serif;text-align:center;direction:rtl}`;document.head.appendChild(st);
 const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 function close(){const d=document.getElementById('ch150');if(d)d.remove()}
-function list(){close();try{window.__s24&&window.__s24('mn_swell')}catch(e){}const pr=load(),d=document.createElement('div');d.id='ch150';
+function list(){close();try{window.__s24&&window.__s24('mn_swell',3.2);/* (24 Dec, owner: «صوت صفحه الوحوش خفيفه … اغنيه صفحه الوحوش تروح») louder, and it goes on while the list is open */clearInterval(window.__mn24);window.__mn24=setInterval(()=>{try{const d=document.getElementById('ch150');if(!d||!d.querySelector('.stg')){clearInterval(window.__mn24);return}window.__s24('mn_swell',3.2)}catch(e){}},20500)}catch(e){}const pr=load(),d=document.createElement('div');d.id='ch150';
   d.innerHTML=`<div class="hd"><button type="button" data-ch="x">‹ ${T('Back','رجوع')}</button><span></span></div><h2>${T("Monsters' challenge",'تحدي الوحوش')}</h2><div class="sub">${T('Five stages from our folk tales. Beat one to open the next.','خمس مراحل من حكايات الخليج. اغلب الوحش وتنفتح لك المرحلة اللي بعدها.')}</div>`+
   ST.map((s,k)=>{const open=k===0||pr[k-1]>=1,got=pr[k]||0;return `<button type="button" class="stg${open?'':' lock'}" data-ch="${open?k:'lock'}"><span class="bx">${ART[k]}</span><span><b>${k+1} · ${T(s.n[0],s.n[1])}${open?'':' 🔒'}</b><small>${s.room} · ${s.mode==='3v3'?T('3 v 3','3 ضد 3'):T('2 v 2','2 ضد 2')}</small></span><span class="rw"><i>${stars(got)}</i>${s.pay.toLocaleString('en')} ${T('rupees','روبية')}</span></button>`}).join('')+
   `<div class="sub" style="margin-top:14px">${T('Free to enter. One star for a win, two for a win by 100 points, three by 200. Rank points do not change here.','الدخول ببلاش. نجمة للفوز، نجمتين للفوز بفرق 100 نقطة، وثلاث بفرق 200. نقاط الرتبة ما تتغير هني.')}</div>`;
@@ -24859,7 +24859,7 @@ window.sfx=function(name){try{const f=SFX[name];if(f){if(f!=='el_wear'&&f!=='r4_
 /* ---- the game's end: a win, a loss and a draw each have their own (a draw used to sound like a win) ---- */
 window.__s24end=function(tie,won){try{if(!play(tie?'r5_draw_a_v1':won?'game_win':'r3_game_loss_v1')&&won&&!tie)SND.win()}catch(e){}};
 /* ---- another player's turn ---- */
-try{const o=SND.otherTurn;SND.otherTurn=function(){if(!play('r5_other_turn_b_v2'))return o.apply(this,arguments)}}catch(e){}
+try{SND.otherTurn=function(){}}catch(e){}/* (24 Dec, owner: «شيل صوت اذا خلص دورك والاعب الي وراك لعب») no sound when the turn passes to another player */
 /* ---- the joker comes down: its own sound over the eat's ---- */
 try{if(typeof slapFx==='function')slapFx=(function(p){return function(card){try{if(card&&card.r==='JK')play('r5_joker_b_v1')}catch(e){}return p.apply(this,arguments)}})(slapFx)}catch(e){}
 /* ---- the warning before the computer takes a seat ---- */
@@ -24921,7 +24921,7 @@ function tick(){try{if(typeof SND==='undefined'||!SND.ctx||SND.ctx.state!=='runn
   let want='';
   if(MUSIC.on&&!document.hidden){
     if(MUSIC.playing){const k=TH[(typeof WAL!=='undefined'&&WAL.theme)||''];want=k&&!(MP.bad[k]&&performance.now()-MP.bad[k]<60000)?k:'gen'}
-    else if(!inGame&&home&&!mic()&&performance.now()-opened>5200&&!(typeof NET!=='undefined'&&NET.on&&typeof S!=='undefined'&&S))want='menu'}
+    else if(!inGame&&home&&!mic()&&performance.now()-opened>5200&&!document.getElementById('ch150')/* the monsters' page keeps its own sound */&&!(typeof NET!=='undefined'&&NET.on&&typeof S!=='undefined'&&S))want='menu'}
   if(want==='gen'){if(MP.key)MP.stop();gen(true)}
   else if(want){if(MUSIC.playing)gen(false);if(MP.key!==want)MP.play(want)}
   else{if(MP.key)MP.stop(MP.key==='menu'?500:MP.spec&&MP.spec.fo||800)}
