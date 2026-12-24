@@ -57,6 +57,11 @@ async function http(req, res, url, body, live) {
     const list = await Promise.all(reports.slice(-300).reverse().map(async x => ({ ...x, byName: ((await cardOf(x.by)) || {}).name, whoName: ((await cardOf(x.who)) || {}).name })));
     return send(200, { n: reports.length, list });
   }
+  if (act === 'report-close') { // (24 Dec, team batch 47) the owner marks a report done («خلص»): 90 days later the daily clean-up removes it; open: true opens it again
+    if (!process.env.ADMIN_KEY || req.headers['x-admin-key'] !== process.env.ADMIN_KEY) return send(403, { err: 'no' });
+    const b47 = body || {}; const x = reports.find(r => r.by === String(b47.by || '') && r.who === String(b47.who || '') && r.ts === +b47.ts); if (!x) return send(404, { err: 'nf' });
+    if (b47.open) delete x.closed; else if (!x.closed) x.closed = Date.now(); touch('reports'); return send(200, { ok: true, closed: x.closed || 0 });
+  }
   const a = await ACC.load(String(req.headers.authorization || '').replace(/^Bearer /, '')); if (!a) return send(401, { err: 'auth' });
   const me = R(a.id), now = Date.now(); if (now - me.seen > 30000) { me.seen = now; touch('u:' + a.id) } cache.set(a.id, { card: card(a), at: now });
   const status = id => { const s = live && live.status ? live.status(id) : 'off'; return s !== 'off' ? s : (now - (R(id).seen || 0) < 60000 ? 'on' : 'off') };
@@ -124,7 +129,7 @@ async function http(req, res, url, body, live) {
       const ctx = { room: short(body.room, 8), where: short(body.where, 12) };
       const d = dms.get(pairKey(a.id, id)); if (d) ctx.dm = d.slice(-10).map(m => ({ from: m.f === a.id ? 'reporter' : 'reported', t: m.t, ts: m.ts }));
       if (Array.isArray(body.chat)) ctx.chat = body.chat.slice(-10).map(x => short(x, 150)); // (23 Dec, batch 50) the offender's own words: «name: line», up to 150 each
-      reports.push({ by: a.id, who: id, reason: why, note: short(body.note, 300), ts: now, ctx }); if (reports.length > REPORTS_KEEP) reports.splice(0, reports.length - REPORTS_KEEP); touch('reports');
+      reports.push({ by: a.id, who: id, reason: why, note: short(body.note, 300), ts: now, ctx }); await capReports(now); touch('reports');
       console.log('REPORT', why, a.id, '->', id); return send(200, { ok: true }) }
     return send(404, { err: 'nf' });
   } catch (e) { console.error('so', e); return send(500, { err: 'server' }) }
@@ -142,9 +147,21 @@ const notify = (to, o) => { invites.set(to, { ...o, ts: Date.now() }) };
 // round 348: an account was deleted by its owner: his record, his private messages, and his place in everyone's friends / blocked / requests lists all go
 function forget(id) { try { rec.delete(id); touch('u:' + id); for (const k of [...dms.keys()]) if (k.split('|').includes(id) || k.split(':').includes(id) || k.includes(id)) { dms.delete(k); touch('d:' + k) }
   for (const [k, v] of rec) { let ch = false; for (const f of Object.keys(v || {})) { const o = v[f]; if (o && typeof o === 'object' && !Array.isArray(o) && id in o) { delete o[id]; ch = true } else if (Array.isArray(o)) { const n = o.filter(x => x !== id && !(x && (x.id === id || x.from === id))); if (n.length !== o.length) { v[f] = n; ch = true } } } if (ch) touch('u:' + k) } } catch (e) { console.error('forget', e.message) } }
+// ---------- (24 Dec, team batch 47) reports: closed, kept 90 days, then gone ----------
+const REPORT_HOLD = 90 * 864e5;
+const banned = async (id, now) => { try { const t = await ACC.byId(id); return !!(t && t.ban && t.ban > now) } catch (e) { return true /* cannot tell: keep */ } };
+/** the reports the clean-up may remove: closed 90 days ago, and the reported player is under no ban now (a ban for good keeps its report) */
+async function purgeReports(dry, now) { now = now || Date.now(); const out = { all: reports.length, open: 0, closedYoung: 0, banKept: 0, del: 0 }; const go = new Set();
+  for (const r of reports) { if (!r.closed) { out.open++; continue } if (now - r.closed < REPORT_HOLD) { out.closedYoung++; continue } if (await banned(r.who, now)) { out.banKept++; continue } go.add(r) }
+  out.del = go.size; if (!dry && go.size) { reports = reports.filter(r => !go.has(r)); touch('reports') } return out }
+/** REPORTS_KEEP stays the upper limit, but never at the cost of an open report or one under a ban: the oldest closed ones go first, and when none may go the list grows */
+async function capReports(now) { let over = reports.length - REPORTS_KEEP; if (over <= 0) return; const go = new Set();
+  for (const r of reports) { if (over <= 0) break; if (!r.closed || await banned(r.who, now)) continue; go.add(r); over-- }
+  if (go.size) reports = reports.filter(r => !go.has(r)) }
+const openReportOn = id => reports.some(r => !r.closed && (r.by === id || r.who === id));
 // (15 Dec) for gold notes: a player's friends, and whether either of two players blocked the other
 const friendsOf = id => Object.keys(R(id).friends || {});
 const blockedOf = id => { const r = rec.get(id); return r ? Object.keys(r.blocked || {}) : [] }; // (23 Dec, batch 52) the players he blocked: sent with /api/me so every chat on every phone hides them
 const blockedEither = (x, y) => !!(R(x).blocked[y] || R(y).blocked[x]);
 function counts() { const day = Date.now() - 864e5, wk = Date.now() - 7 * 864e5; return { feedback: feedback.length, feedback24h: feedback.filter(x => x.ts > day).length, bugs7d: feedback.filter(x => x.kind === 'bug' && x.ts > wk).length, reports: reports.length, reports24h: reports.filter(x => x.ts > day).length } }
-module.exports = { counts, friendsOf, blockedOf, blockedEither, forget, http, seenNow, ready, canWatch, isFriend, notify };
+module.exports = { purgeReports, openReportOn, _reports47: { get: () => reports, set: v => { reports = v } } /* for the tests */, counts, friendsOf, blockedOf, blockedEither, forget, http, seenNow, ready, canWatch, isFriend, notify };

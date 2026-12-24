@@ -59,7 +59,14 @@ class FileStore {
   // (19 Dec, team review) a refunded purchase: the gifts its buyer sent since, still unopened, are called back (newest first, up to n)
   async giftVoidOpen(src, since, n) { let back = 0; const L = this.gload().filter(g => g.src === src && !g.got && g.at >= since).sort((x, y) => y.id - x.id); for (const g of L) { if (back >= n) break; g.got = Date.now(); g.kind = 'refund'; back += g.n } if (back) this.gsave(); return back }
   async giftsGotSince(src, since) { return this.gload().filter(g => g.src === src && g.got && g.kind !== 'refund' && g.at >= since).sort((x, y) => y.id - x.id).map(g => ({ ...g })) }
-  async iapMark(tx, k, v) { const L = this.iload(); if (L[tx]) { L[tx][k] = v; try { fs.writeFileSync(this.ifile(), JSON.stringify(L)) } catch (e) {} } }
+  async iapMark(tx, k, v) { const L = this.iload(); if (L[tx]) { L[tx][k] = k === 'revoked' ? Date.now() : v; try { fs.writeFileSync(this.ifile(), JSON.stringify(L)) } catch (e) {} } }
+  // (24 Dec, team batch 47) the daily clean-up: the old rows it looks at, and their removal
+  async iapOld(cut) { const L = this.iload(); return Object.keys(L).filter(tx => (L[tx].at || 0) < cut).map(tx => ({ tx, acct: L[tx].acct, at: L[tx].at || 0, revoked: L[tx].revoked ? (L[tx].revoked > 1 ? L[tx].revoked : L[tx].at || 0) : 0 })) }
+  async iapDel(txs) { const L = this.iload(); let n = 0; for (const tx of txs) if (L[tx]) { delete L[tx]; n++ } if (n) try { fs.writeFileSync(this.ifile(), JSON.stringify(L)) } catch (e) { console.error('iap save', e) } return n }
+  async giftsOld(cut) { return this.gload().filter(g => (g.got || g.at) < cut).map(g => ({ ...g })) }
+  async giftDel(ids) { const S = new Set(ids), n0 = this.gload().length; this.gifts = this.gifts.filter(g => !S.has(g.id)); if (this.gifts.length !== n0) this.gsave(); return n0 - this.gifts.length }
+  /** an unopened gift past its year: its rupees go back to the sender (a, already locked) and the row goes, in one step; null when it is no longer there or was opened meanwhile */
+  async giftBack(a, id) { const g = this.gload().find(x => x.id === id && !x.got); if (!g) return null; credit(a, g.n); this.gifts = this.gifts.filter(x => x.id !== id); this.gsave(); await this.put(a); return g.n }
   async put(a) { this.map.set(a.id, JSON.parse(JSON.stringify(a))); this.tok.set(a.token, a.id); (a.tk2 || []).forEach(t => this.tok.set(t, a.id)); if (!this.t) this.t = setTimeout(() => { this.t = null; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify([...this.map.values()])) } catch (e) { console.error('save', e) } }, 500) }
 }
 class PgStore {
@@ -98,6 +105,12 @@ class PgStore {
     for (const g of r.rows) { if (back >= n) break; ids.push(+g.id); back += g.n } if (ids.length) await c.query("UPDATE gifts SET got=now(), kind='refund' WHERE id = ANY($1::bigint[])", [ids]); return back }) }
   async giftsGotSince(src, since) { const r = await this.pool.query("SELECT id, dst, n FROM gifts WHERE src=$1 AND got IS NOT NULL AND kind <> 'refund' AND at >= to_timestamp($2/1000.0) ORDER BY id DESC", [src, since]); return r.rows.map(g => ({ ...g, id: +g.id })) }
   async iapMark(tx, k, v) { if (k === 'revoked') await this.pool.query('UPDATE iap SET revoked=now() WHERE tx=$1', [tx]); else if (k === 'gave') await this.pool.query('UPDATE iap SET gave=$2 WHERE tx=$1', [tx, v]) }
+  // (24 Dec, team batch 47) the daily clean-up: the old rows it looks at, and their removal
+  async iapOld(cut) { const r = await this.pool.query('SELECT tx, acct, extract(epoch from at)*1000 AS at, extract(epoch from revoked)*1000 AS revoked FROM iap WHERE at < to_timestamp($1/1000.0)', [cut]); return r.rows.map(x => ({ tx: x.tx, acct: x.acct, at: +x.at, revoked: x.revoked ? +x.revoked : 0 })) }
+  async iapDel(txs) { if (!txs.length) return 0; const r = await this.pool.query('DELETE FROM iap WHERE tx = ANY($1::text[])', [txs]); return r.rowCount }
+  async giftsOld(cut) { const r = await this.pool.query('SELECT id, src, dst, n, kind, extract(epoch from at)*1000 AS at, extract(epoch from got)*1000 AS got FROM gifts WHERE COALESCE(got, at) < to_timestamp($1/1000.0) ORDER BY id', [cut]); return r.rows.map(g => ({ ...g, id: +g.id, at: +g.at, got: g.got ? +g.got : 0 })) }
+  async giftDel(ids) { if (!ids.length) return 0; const r = await this.pool.query('DELETE FROM gifts WHERE id = ANY($1::bigint[])', [ids]); return r.rowCount }
+  async giftBack(a, id) { return this.tx(async c => { const r = await c.query('DELETE FROM gifts WHERE id=$1 AND got IS NULL RETURNING n', [id]); if (!r.rows[0]) return null; credit(a, r.rows[0].n); await c.query('UPDATE accounts SET data=$2, updated=now() WHERE id=$1', [a.id, a]); return r.rows[0].n }) }
   async put(a) { await this.pool.query('INSERT INTO accounts (id, token, data, updated) VALUES ($1,$2,$3,now()) ON CONFLICT (id) DO UPDATE SET data=$3, token=$2, updated=now()', [a.id, a.token, a]) }
 }
 const store = process.env.DATABASE_URL ? new PgStore(process.env.DATABASE_URL) : new FileStore(path.join(__dirname, 'data', 'accounts.json'));
@@ -692,5 +705,36 @@ async function http(req, res, url) {
   } catch (e) { console.error('api', e); return send(500, { err: 'server' }) }
 }
 async function withToken(token, fn) { const a0 = await load(token); if (!a0) return fn(null); return lockId(a0.id, async () => fn(await store.byId(a0.id))) } // load, change and save one account with nobody else writing it meanwhile
+// ---------- (24 Dec, team batch 47, the lawyer's text) the daily clean-up ----------
+// purchases: a row goes 5 years after the purchase, unless Apple took it back in the last 90 days, or its buyer has a compensation not yet seen or an open report
+// gold notes: a row goes a year after it was opened (or, never opened, a year after it was sent: its rupees go back to the sender once, if his account is
+// still there); a gift called back by a refund chase (kind 'refund') stays 90 days from that day
+// reports: social.js (90 days after they were closed). `dry` only counts: nothing is removed and no rupee moves.
+const P47 = { iapMs: 5 * 365 * 864e5, giftMs: 365 * 864e5, holdMs: 90 * 864e5 };
+async function purge47(dry, now) { now = now || Date.now(); await ready; const SO = require('./social');
+  const out = { dry: !!dry, at: now, iap: { old: 0, del: 0, kept: 0 }, gifts: { old: 0, del: 0, kept: 0, back: [], backSum: 0, noSender: 0 }, reports: null };
+  { const rows = await store.iapOld(now - P47.iapMs); out.iap.old = rows.length; const go = [];
+    for (const r of rows) { let keep = !!(r.revoked && now - r.revoked < P47.holdMs);
+      if (!keep) { const t = await store.byId(r.acct); keep = !!(t && (t.comp || []).some(c => !c.seen)) || SO.openReportOn(r.acct) }
+      if (keep) out.iap.kept++; else go.push(r.tx) }
+    out.iap.del = dry ? go.length : await store.iapDel(go) }
+  { const rows = await store.giftsOld(now - P47.giftMs); out.gifts.old = rows.length; const go = [];
+    for (const g of rows) {
+      if (g.kind === 'refund' && g.got && now - g.got < P47.holdMs) { out.gifts.kept++; continue }
+      if (g.got) { go.push(g.id); continue }
+      const snd = await store.byId(g.src);
+      if (!snd) { out.gifts.noSender++; go.push(g.id); continue }
+      if (dry) { out.gifts.back.push({ to: g.src, n: g.n, id: g.id }); out.gifts.backSum += g.n; out.gifts.del++; continue }
+      const n = await lockId(g.src, async () => { const a = await store.byId(g.src); return a ? store.giftBack(a, g.id) : null });
+      if (n != null) { out.gifts.back.push({ to: g.src, n, id: g.id }); out.gifts.backSum += n; out.gifts.del++ } else out.gifts.kept++ /* opened or gone meanwhile: looked at again tomorrow */ }
+    out.gifts.del += dry ? go.length : await store.giftDel(go) }
+  out.reports = await SO.purgeReports(dry, now);
+  return out }
+/** the day's run (server.js calls it every minute): only when PURGE47 is set (count: counts only; on: removes), once a day at 4 in the morning in Kuwait; the very first run only counts, whatever the setting */
+async function purge47Tick(now) { const mode = process.env.PURGE47; if (mode !== 'on' && mode !== 'count') return null; now = now || Date.now();
+  const kw = new Date(now + 3 * 36e5), day = kw.toISOString().slice(0, 10); if (kw.getUTCHours() !== 4) return null;
+  await ready; const m = (await store.metaGet('purge47')) || {}; if (m.day === day) return null;
+  const dry = mode !== 'on' || !m.runs; await store.metaSet('purge47', { day, runs: (m.runs || 0) + 1 });
+  const r = await purge47(dry, now); console.log('PURGE47', JSON.stringify({ ...r, gifts: { ...r.gifts, back: r.gifts.back.slice(0, 200) } })); return r }
 const byId = async id => { await ready; return /^[0-9a-f]{12}$/.test(String(id)) ? store.byId(String(id)) : null };
-module.exports = { _pass: { SEASONS, passTof, set: id => Object.assign(PASS, SEASONS.find(x => x.id === id)) } /* for the tests */, kiramClose, kiramWeek: kwWeek, kiramGift, cupPrize, withToken, lockId, GIFT, _g: { verify: gVerify, signIn: gSignIn, setCerts: k => { GCERT = { at: Date.now(), keys: k } } }, byId, titleOf, SLAM_COST, spend, isVip, http, load, pub, me, warWon, gameOver, save, CAT, ready };
+module.exports = { purge47, purge47Tick, _store47: store /* for the tests */, _pass: { SEASONS, passTof, set: id => Object.assign(PASS, SEASONS.find(x => x.id === id)) } /* for the tests */, kiramClose, kiramWeek: kwWeek, kiramGift, cupPrize, withToken, lockId, GIFT, _g: { verify: gVerify, signIn: gSignIn, setCerts: k => { GCERT = { at: Date.now(), keys: k } } }, byId, titleOf, SLAM_COST, spend, isVip, http, load, pub, me, warWon, gameOver, save, CAT, ready };

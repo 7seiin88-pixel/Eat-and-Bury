@@ -435,5 +435,7 @@ process.on('uncaughtException', e => console.error('uncaught', e));
 process.on('unhandledRejection', e => console.error('unhandled', e));
 // keep "last seen" fresh for everyone connected
 setInterval(() => { for (const aid of online.keys()) try { SO.seenNow(aid) } catch (e) {} }, 60000);
+// (24 Dec, team batch 47) the daily clean-up (4 in the morning, Kuwait): it runs only when PURGE47 is set on the server (count / on)
+setInterval(() => { ACC.purge47Tick().catch(e => console.error('purge47', e)) }, 60e3).unref();
 // (16 Dec, owner design 8) «كريم الأسبوع»: when a new week starts, the first three of the week before get the badge for a week
 ACC.ready.then(() => { const go = () => ACC.kiramClose().then(r => { if (r) console.log('kiram week', r.week, r.ids) }).catch(e => console.error('kiram close', e)); go(); setInterval(go, 10 * 60e3).unref() });
