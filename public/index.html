@@ -24943,6 +24943,16 @@ try{(function(){
     try{MUSIC.on=!MUSIC.on;SND.init&&SND.init();try{localStorage.setItem('eb-music',MUSIC.on?'on':'off')}catch(x){}/* on the home the menu's piece comes back by itself (the player's tick); the table's own music is started only when a game is on */if(!MUSIC.on)MUSIC.stop();else if(typeof S!=='undefined'&&S&&!S.over)setTimeout(()=>{try{MUSIC.start()}catch(x){}},50);try{musicIcon()}catch(x){}}catch(x){}paint(b)},true);
   setInterval(fix,600);fix();
 })()}catch(e){try{console.error('music24',e)}catch(_){}}
+
+/* (24 Dec, owner, watching a table: «تفرج مغطيه عل سكور الاعب الي تحت») the watcher's pill and the watchers' chat button stood over
+   the bottom player's picture, pile and score. The chat button goes to the other corner (a watcher has no fire button there), and
+   on upright screens the pill sits on the table's bottom edge, over the top of his hidden cards' backs. */
+try{(function(){
+  const st=document.createElement('style');st.textContent='html.watching #wch22b{inset-inline-start:auto!important;left:auto!important;right:14px!important}html.watching #slamBtn,html.watching #slamBtn *{display:none!important}';document.head.appendChild(st);
+  setInterval(()=>{try{const b=document.getElementById('watchBanner');if(!b)return;const h=document.documentElement;
+    if(!h.classList.contains('watching')||h.classList.contains('land205')){if(b.style.bottom)b.style.bottom='';return}
+    const r=document.getElementById('myrow');if(!r)return;const t=r.getBoundingClientRect().top;if(!(t>0))return;const v=Math.round(innerHeight-t-28)+'px';/* its top 12 above the hand's row: clear of the war's box at the table's bottom */if(b.style.bottom!==v)b.style.bottom=v}catch(e){}},500);
+})()}catch(e){try{console.error('watch24',e)}catch(_){}}
 </script>
 
 </body></html>
