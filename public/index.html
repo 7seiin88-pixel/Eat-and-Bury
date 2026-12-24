@@ -6675,7 +6675,7 @@ try{
 const SLAM_COST=50;window.SLAM_COST=SLAM_COST;
 // effects: the better the effect, the higher the price
 const TIER=[[L('Basic','عادي'),'#9aa4b0'],[L('Special','مميز'),'#5fd38a'],[L('Rare','نادر'),'#4fa3ff'],[L('Epic','ملحمي'),'#c070ff'],[L('Legendary','أسطوري'),'#ffb02e']];
-const EP={blue:[1000,0],purple:[1000,0],green:[1000,0],pink:[1000,0],stars:[2000,1],hearts:[2000,1],smoke:[2000,1],fire:[3000,2],bolt:[3000,2],money:[4000,3],frost:[4000,3],galaxy:[6000,4]};
+const EP={blue:[1000,0],purple:[1000,0],green:[1000,0],pink:[1000,0],stars:[2000,1],hearts:[2000,1],smoke:[2000,1],fire:[3000,2],bolt:[3000,2],money:[4000,3],frost:[4000,3],galaxy:[4500,3]};
 const SP={ice:[3000,1],royal:[3000,1],thunder:[4500,2],galaxy:[4500,2],inferno:[6000,3],money:[6000,3],meteor:[8000,4]};
 try{EFX.forEach(x=>{const p=EP[x.id];if(p){x.cost=p[0];x.tier=p[1]}});SFX.forEach(x=>{const p=SP[x.id];if(p){x.cost=p[0];x.tier=p[1]}})}catch(e){}
 renderShop=(function(prev){return function(){prev.apply(this,arguments);if(shopTab!=='efx')return;
@@ -7048,7 +7048,7 @@ try{
 // ===================== Round 65: fewer effects (no space ones), comic bubbles, phrase preview in the shop, a saluting soldier =====================
 (function(){
 // effects the players did not like: gone from the shop
-const GONE=['galaxy','phoenix','dragon','blackhole'];
+const GONE=['phoenix','dragon','blackhole'];/* (24 Dec, owner: «وين المجره؟ … رجعهم») the galaxy is back in the shop, as an eat effect and as a fire effect, 4,500 each (owner: «اوك») */
 [EFX,SFX].forEach(list=>{for(let k=list.length-1;k>=0;k--)if(GONE.includes(list[k].id))list.splice(k,1)});
 setTimeout(()=>{let ch=false;if(GONE.includes(MYPROF.efx)){MYPROF.efx='none';ch=true}if(GONE.includes(MYPROF.sfx)){MYPROF.sfx='blaze';ch=true}if(ch)try{saveProf()}catch(e){}},1500);
 
