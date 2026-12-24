@@ -4112,7 +4112,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#soundUnlock')&&!(ty
 // ---------- Watchers: see the host's cards face down, team names on the score, 👁 always shown online ----------
 const _cardW=cardHTML;cardHTML=function(c,extra='',attrs=''){if(c&&c.r==='?')return `<div class="card backcard ${extra}" ${attrs}><div class="cardback"></div></div>`;return _cardW(c,extra,attrs)};
 const _rW=render;render=function(){_rW();if(!S||!S.players)return;
-  if(typeof amWatch==='function'&&amWatch()&&S.teams){const b=$('board');if(b)b.querySelectorAll('.col .t').forEach((t,k)=>{const names=S.players.filter(p=>p.team===k).map(p=>p.name).join(L(' & ',' و'));const ar=t.querySelector('.ar');if(ar)ar.textContent=names;else t.lastChild.textContent=names})}};
+  if(typeof amWatch==='function'&&amWatch()&&S.teams){const b=$('board');if(b)b.querySelectorAll('.col .t').forEach((t,k)=>{/* (24 Dec, owner, watching: «السكور فوق مو مرتب») every name of a team did not fit the score's capsule (three names in 3v3 ran out of it): a watcher reads «فريق <first player>», the dot's colour is the team's ring on the table */const tp=S.players.filter(p=>p.team===k),n0=String((tp[0]||{}).name||'').split(' ')[0].slice(0,9),names=L('Team ','فريق ')+n0;const ar=t.querySelector('.ar');if(ar)ar.textContent=names;else t.lastChild.textContent=names})}};
 eyesUI=(function(prev){return function(){prev();const b=$('eyesBtn');if(b&&typeof NET!=='undefined'&&NET.on&&S)b.hidden=false}})(eyesUI);
 (function(){const st=document.createElement('style');st.textContent=`
 html.watching #myrow .hand{visibility:visible!important;pointer-events:none}
@@ -24948,7 +24948,7 @@ try{(function(){
    the bottom player's picture, pile and score. The chat button goes to the other corner (a watcher has no fire button there), and
    on upright screens the pill sits on the table's bottom edge, over the top of his hidden cards' backs. */
 try{(function(){
-  const st=document.createElement('style');st.textContent='html.watching #wch22b{inset-inline-start:auto!important;left:auto!important;right:14px!important}html.watching #slamBtn,html.watching #slamBtn *{display:none!important}';document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent='html.watching #wch22b{inset-inline-start:auto!important;left:auto!important;right:14px!important}html.watching #slamBtn,html.watching #slamBtn *{display:none!important}html.p6.land205 #eyesBtn{right:auto!important;left:50%!important;transform:translateX(-50%)!important}/* six at a sideways table: the count of watchers stood on the bottom-right player */';document.head.appendChild(st);
   setInterval(()=>{try{const b=document.getElementById('watchBanner');if(!b)return;const h=document.documentElement;
     if(!h.classList.contains('watching')||h.classList.contains('land205')){if(b.style.bottom)b.style.bottom='';return}
     const r=document.getElementById('myrow');if(!r)return;const t=r.getBoundingClientRect().top;if(!(t>0))return;const v=Math.round(innerHeight-t-28)+'px';/* its top 12 above the hand's row: clear of the war's box at the table's bottom */if(b.style.bottom!==v)b.style.bottom=v}catch(e){}},500);
